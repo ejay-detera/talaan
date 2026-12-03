@@ -51,7 +51,7 @@ flowchart LR
   end
   subgraph B ["B — Prepare (Extract & Check)"]
     B1["✅ Upload Photo + sharp prep"]
-    B2["✅ Meta Muse Glimmer 30B extract_rows / flag_unreadable"]
+    B2["✅ Gemini API (3.1 + 2.5) extract_rows / flag_unreadable"]
     B3["✅ src/lib/ledger centavo discrepancy check"]
   end
   subgraph C ["C — Confirm (Human Review)"]
@@ -102,7 +102,7 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 | Next.js 16.4.3 App Shell & Landing Page (`/`) | Must | ✅ | `src/app/layout.tsx`, `src/app/page.tsx`, `src/components/landing/` | `npm run lint`, `npx tsc --noEmit`, `npm test` (`T-004`) |
 | 1. Full Auth: Brevo SMTP OTP & 1-Click Confirmation (`/auth/confirm`), Password Reset (`/reset-password`) | Must | ✅ | `src/app/login/page.tsx`, `src/app/auth/confirm/route.ts`, `src/app/reset-password/page.tsx`, `templates/email/` (`TAL-01`) | `npm test` (`auth/confirm/__tests__/route.test.ts`), `npx tsc --noEmit`, `npm run lint` |
 | 2. Photo Upload & `sharp` Image Prep | Must | ✅ | `src/app/api/pages/extract/route.ts`, `src/lib/image.ts` (`TAL-02`) | `npm run lint`, `npx tsc --noEmit` |
-| 3. Structured Extraction (`credit`/`payment`/`cash_sale`, confidence, model badge) | Must | 🟡 partial | `src/lib/model.ts`, `src/lib/schemas.ts`, `src/app/api/pages/extract/route.ts` (`TAL-02`, `TAL-03`) | `npm run lint`, `npx tsc --noEmit` (Glimmer gate in `TAL-03`) |
+| 3. Structured Extraction (`credit`/`payment`/`cash_sale`, confidence, model logged) | Must | ✅ | `src/lib/model.ts`, `src/lib/schemas.ts`, `src/app/api/pages/extract/route.ts` (`TAL-02`, `TAL-13`) | `npm test` (`model.test.ts`), live `smoke-test-extract.mjs` on Gemini 3.1 |
 | 4. Unreadable Page Retake Request (`flag_unreadable`) | Must | ✅ | `src/app/api/pages/extract/route.ts`, `src/lib/schemas.ts` (`TAL-02`) | `npm run lint`, `npx tsc --noEmit` |
 | 5. Two-Level Deterministic Discrepancy Finder | Must | ✅ | `src/lib/ledger/math.ts` (`TAL-04`) | `npm test` (`T-003`, `T-004`) |
 | 6. Review Screen (Red Margin Gutter, Two-Ply Proof Bar, Confirm API) | Must | ✅ | `src/app/pages/[id]/review/page.tsx`, `src/app/api/pages/[id]/confirm/route.ts` (`TAL-05`) | `npm test` (`T-005`), `npx tsc --noEmit` |
@@ -122,6 +122,7 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 | 18b. Paper Motion & Animation Stack (Lenis, GSAP, Motion, FormKit, Impeccable) | Must | ✅ | `src/components/providers/SmoothScrollProvider.tsx`, `src/components/landing/GsapPaperChoreography.tsx`, `motion/react`, `@formkit/auto-animate` | `npm run lint`, `npx tsc --noEmit`, `npm run build` |
 | 18c. OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest (`TAL-11`, `ADR-0004`) | Must | ✅ (code & SQL ready; push `0003_`/`0004_` to Supabase & set Vercel env vars) | `src/proxy.ts`, `next.config.ts`, `src/lib/security/*`, `src/app/api/pages/[id]/image/route.ts`, `supabase/migrations/0004_security_hardening.sql` | `npm audit --omit=dev` (0 vulns), `npm run lint`, `npx tsc --noEmit`, `npm test` (171/171, `T-010`–`T-016`), `npm run build` |
 | 18d. Automated Encrypted Monthly Full + Daily Differential Backups & DR (`TAL-12`, `ADR-0005`) | Must | ✅ (code, SQL & workflow ready; push `0005_` & set `BACKUP_ENCRYPTION_KEY`) | `src/lib/backup/*`, `src/app/api/cron/backup/route.ts`, `.github/workflows/scheduled-backup.yml`, `scripts/*-backup*.ts`, `supabase/migrations/0005_backup_storage_bucket.sql` | `npm test` (`T-017`–`T-019`, 182/182), `actionlint` (0 errors), `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| 18e. Gemini API Migration (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup) (`TAL-13`, `ADR-0006`) | Must | ✅ (code & `0006_` ready; push `0006_` to Supabase) | `src/lib/model.ts`, `src/app/api/pages/extract/route.ts`, `src/app/api/reminders/draft/route.ts`, `src/lib/ask/agent.ts`, `supabase/migrations/0006_gemini_default_model.sql` | `npm test` (`T-020`), `smoke-test-extract.mjs` (live Gemini 3.1) |
 | 19. Shelf Photo Stock Count (Experimental) | Could | ⬜ roadmap | Deferred (`US-08`) | — |
 | 20–23. Voice input, Auto-SMS sending, External payment rails, Credit scoring, Native app | Won't | ❌ out of scope | Excluded by `S-01` §3, §8 | — |
 
@@ -131,7 +132,7 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 
 | Behavior | Mark | What exists | What does not | Switch / Gate | Rules |
 |---|---|---|---|---|---|
-| **Pure Model Provider (`meta/muse-glimmer-30b`)** | ✅ | `src/lib/model.ts` pointing exclusively to Meta Muse Glimmer 30B via NVIDIA NIM / Kaggle | None (live verified) | `GLIMMER_BASE_URL` and `GLIMMER_API_KEY` env vars | Pure open-weights execution. Gemini completely retired (`ADR-0003`). Fails closed with `"The Model is currently unavailable, please try again later."` if endpoint unavailable. |
+| **Gemini API (`gemini-3.1-flash-lite` + `gemini-2.5-flash` backup)** | ✅ | `src/lib/model.ts` pointing to Google Gemini API OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`) with automatic failover | None (live verified) | `GEMINI_API_KEY` env var (`GEMINI_MODEL`, `GEMINI_BACKUP_MODEL`, `GEMINI_BASE_URL` optional) | Supersedes `ADR-0003` per `ADR-0006` for Vercel SAM deployment. Fails over automatically from primary (`gemini-3.1-flash-lite`) to backup (`gemini-2.5-flash`) on provider errors; fails closed with `"The Model is currently unavailable, please try again later."` if both fail. |
 
 ---
 
@@ -171,7 +172,7 @@ flowchart TB
   U1["Store Owner (store_owner)"] -.->|"✅ Upload, Review, Confirm, Balances, Reminders"| APP["Talaan Web App"]
   U2["Anonymous Visitor (anon)"] -.->|"✅ 1-Tap Demo Login (/login)"| APP
   APP -.->|"✅ RLS Postgres + Private Storage"| DB["Supabase"]
-  APP -.->|"✅ Exclusive Vision & Tool Inference"| GLIM["Meta Muse Glimmer 30B (NVIDIA NIM / Kaggle)"]
+  APP -.->|"✅ Primary 3.1 + Backup 2.5 Inference"| GLIM["Google Gemini API (gemini-3.1-flash-lite / gemini-2.5-flash)"]
 ```
 
 ---

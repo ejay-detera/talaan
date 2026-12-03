@@ -291,6 +291,26 @@
 
 ---
 
+### TAL-13 — Migrate AI Engine to Google Gemini API (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup, SAM Phase 3)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 3 |
+| Status | ✅ Done (live-verified `smoke-test-extract.mjs` + unit tests `T-020`; push `0006_` & set Vercel `GEMINI_API_KEY`) |
+| Developer | Dev Ejay |
+| Traces | `ADR-0006` · `foundation.md` `Q6` · tests `T-020` |
+
+> **As a System Administrator (SAM)** deploying Talaan on Vercel, I want all AI calls migrated from ephemeral Meta Muse Glimmer 30B tunnels to Google Gemini API (`gemini-3.1-flash-lite` primary with automatic `gemini-2.5-flash` backup failover).
+
+**Acceptance criteria:**
+- [x] Update `src/lib/model.ts` to use Google Gemini OpenAI-compatible endpoint (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.1-flash-lite`, `GEMINI_BACKUP_MODEL=gemini-2.5-flash`) with `createChatCompletionWithFallback()` and SSRF validation (`assertSafeOutboundUrl`).
+- [x] Wire `createChatCompletionWithFallback()` in `/api/pages/extract`, `/api/reminders/draft`, `src/lib/ask/agent.ts`, and `scripts/`.
+- [x] Add `supabase/migrations/0006_gemini_default_model.sql` updating DB defaults on `pages.model` & `reminders.model`.
+- [x] Verify `T-020` (`src/lib/__tests__/model.test.ts`), live `smoke-test-extract.mjs`, full test suite, `tsc`, `lint`, `npm run build`, and sync `ADR-0006` + core docs.
+
+---
+
 ## §4. Hackathon Sprint Schedule (`S-01` §11)
 
 | Sprint | Dates | Goal | Status |
@@ -341,6 +361,7 @@
 | 2026-11-01 | Delivered TAL-09: Customer E-Resibo itemized statement slip modal (`CustomerReceiptModal`), CustomerBalanceCard integration, Pamalengke restock checklist modal (`PamalengkeChecklistModal`) with localStorage check persistence, and deterministic text formatters (`formatResiboText`, `formatPamalengkeListText`). | Story delivery (`TAL-09`) | `TAL-09` |
 | 2026-12-03 | Delivered TAL-11: OWASP Top 10:2021 security hardening baseline & AES-256-GCM encryption at rest for SAM Vercel deployment (`ADR-0004`). Patched `next@^16.5.0` (0 vulns), added `src/proxy.ts`, `next.config.ts` security headers/CSP/HSTS, `src/lib/security/*`, `GET /api/pages/[id]/image`, `0003_`/`0004_` migrations, and 33 new security tests (171/171 passing across 35 files). | SAM Phase 1 security hardening | `TAL-11` |
 | 2026-12-03 | Delivered TAL-12: Automated AES-256-GCM Monthly Full + Daily Differential backups & Disaster Recovery (`ADR-0005`). Added `0005_backup_storage_bucket.sql`, `src/lib/backup/*`, `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml` (`actionlint` clean), Admin CLI scripts, and tests `T-017`–`T-019` (182/182 passing across 38 files). | SAM Phase 2 backups & DR | `TAL-12` |
+| 2026-12-03 | Delivered TAL-13: Migrated AI engine from Meta Muse Glimmer 30B to Google Gemini API (`gemini-3.1-flash-lite` primary + automatic `gemini-2.5-flash` backup failover, `ADR-0006`), added `0006_gemini_default_model.sql`, verified live extraction (`2184ms`) and 187/187 tests (`T-020`). | SAM Phase 3 Gemini migration | `TAL-13` |
 
 
 ---

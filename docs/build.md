@@ -56,9 +56,10 @@ Names and purpose only. **Never commit or paste a real secret value.**
 
 | Variable | Purpose | Notes |
 |---|---|---|
-| `GLIMMER_BASE_URL` | Endpoint URL (NVIDIA NIM or Kaggle `llama-server` tunnel, e.g., `https://<tunnel>/v1`) | Canonical exclusive endpoint; keep in `.env.local` |
-| `GLIMMER_API_KEY` | API key / bearer token for endpoint | Required for inference authentication (`T-04`) |
-| `GLIMMER_MODEL` | Optional model name override | Defaults to `meta/muse-glimmer-30b` |
+| `GEMINI_API_KEY` | Google Gemini API key | Required for vision extraction, reminder drafting, and Ask Talaan (`ADR-0006`) |
+| `GEMINI_MODEL` | Primary Gemini model override | Defaults to `gemini-3.1-flash-lite` |
+| `GEMINI_BACKUP_MODEL` | Automatic failover backup model | Defaults to `gemini-2.5-flash` |
+| `GEMINI_BASE_URL` | Gemini OpenAI-compatible HTTPS URL | Defaults to `https://generativelanguage.googleapis.com/v1beta/openai/` (SSRF-validated) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase privileged key | Required in production for Postgres rate limiting (`check_rate_limit`), append-only `audit_logs`, and demo cleanup cron; never expose to client |
 | `BACKUP_ENCRYPTION_KEY` / `_PREVIOUS` | Dedicated 256-bit AES-256-GCM key (+ rotation key) for encrypted `.talaan.enc` backup archives | Required for `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml`, and `npm run backup*` (`ADR-0005`) |
 | `BACKUP_RETENTION_DAYS` | Retention window in days (default `60` — 2 monthly chains) | Chain-aware pruning protects active Full baselines |
@@ -200,7 +201,7 @@ For the hackathon demo recording, running `npm run dev` locally against the acti
 ## 12. Safety Rules
 
 Detail in [`security.md`](security.md) and [`modules/payments-ledger.md`](modules/payments-ledger.md):
-- **Pure Meta Muse Glimmer 30B execution** (`meta/muse-glimmer-30b`); Gemini is completely retired suite-wide (`ADR-0003`).
+- **Google Gemini API (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` backup, `ADR-0006`)** replaces Meta Muse Glimmer 30B for Vercel SAM deployment.
 - **Never compute arithmetic in the LLM**; all math runs in `src/lib/ledger/` in integer centavos.
 - **Never update customer balances without human confirmation** (`confirmed_by_user = true`).
 - **Never commit real unredacted customer names, notebook photos, or `.env.local` secrets.**

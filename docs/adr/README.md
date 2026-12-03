@@ -38,9 +38,10 @@ Do **not** write one for reversible implementation detail.
 | `ADR-0001` | Two-Phase Split (`Prepare` vs. `Confirm`) and Deterministic Centavo Ledger Math (`src/lib/ledger`) | Accepted | 2026-10-27 | Foundation `Q1`, `Q2`, `Q3` | — | `foundation.md`, `sad.md`, `sdd.md`, `data-model.md`, `api.md`, `modules/payments-ledger.md` |
 | `ADR-0002` | Dual Model Provider Switch (`MODEL_PROVIDER=glimmer\|gemini`) with Mandatory Glimmer Gate/Eval/Demo Policy | Superseded by `ADR-0003` | 2026-10-27 | Foundation `Q5` | — | `foundation.md`, `sad.md`, `sdd.md`, `modules/ai-component.md`, `test-plan.md` |
 | `ADR-0003` (a) | Atomic Ledger Confirmation via Postgres RPC (`confirm_page`) | Accepted | 2026-10-28 | Foundation `Q1`, `Q2` | — | `data-model.md`, `api.md`, `sdd.md`, `security.md` |
-| `ADR-0003` (b) | Pure Meta Muse Glimmer 30B Open-Weights Execution (Retiring Gemini) | Accepted | 2026-11-02 | Foundation `Q6` | `ADR-0002` | `foundation.md`, `sad.md`, `sdd.md`, `modules/ai-component.md`, `build.md`, `ops.md`, `evidence.md` |
+| `ADR-0003` (b) | Pure Meta Muse Glimmer 30B Open-Weights Execution (Retiring Gemini) | Superseded by `ADR-0006` | 2026-11-02 | Foundation `Q6` | `ADR-0002` | `foundation.md`, `sad.md`, `sdd.md`, `modules/ai-component.md`, `build.md`, `ops.md`, `evidence.md` |
 | `ADR-0004` | OWASP Top 10:2021 Security Hardening Baseline & AES-256-GCM Encryption at Rest (SAM Deployed System) | Accepted | 2026-12-03 | Security §10 #1, #2 | — | `foundation.md`, `security.md`, `data-model.md`, `api.md`, `ops.md`, `test-plan.md`, `flow.md`, `build.md`, `evidence.md`, `sprint.md` |
 | `ADR-0005` | Encrypted Monthly Full + Daily Differential Backups & Disaster Recovery (SAM Phase 2) | Accepted | 2026-12-03 | SAM Phase 2 | — | `ops.md`, `security.md`, `data-model.md`, `api.md`, `build.md`, `test-plan.md`, `flow.md`, `sprint.md` |
+| `ADR-0006` | Migrate AI Engine to Google Gemini API (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup) | Accepted | 2026-12-03 | Foundation `Q6` (SAM Phase 3) | `ADR-0003` (b) | `foundation.md`, `sad.md`, `sdd.md`, `modules/ai-component.md`, `api.md`, `build.md`, `ops.md`, `security.md`, `evidence.md`, `flow.md`, `test-plan.md`, `sprint.md` |
 
 ## 4. Decision Ownership
 

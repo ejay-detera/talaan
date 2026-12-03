@@ -14,9 +14,14 @@ vi.mock("@/lib/model", () => ({
         },
       },
     },
-    model: "meta/muse-glimmer-30b",
-    provider: "glimmer",
+    model: "gemini-3.1-flash-lite",
+    backupModel: "gemini-2.5-flash",
+    provider: "gemini",
   }),
+  createChatCompletionWithFallback: async (params: unknown, opts?: unknown) => {
+    const response = await mockCreate(params, opts);
+    return { response, model: "gemini-3.1-flash-lite", usedFallback: false };
+  },
 }));
 
 vi.mock("../tools", async (importOriginal) => {

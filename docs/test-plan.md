@@ -63,6 +63,7 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 | **SAM Phase 2 / TAL-12** | Encrypted backup (`TLBK` AES-256-GCM + gzip + SHA-256 + centavo checksum), tamper rejection, and `BACKUP_ENCRYPTION_KEY_PREVIOUS` rotation | **T-017** | Unit | **Passing** | 2026-12-03 | `npm test` (`bundle.test.ts`) |
 | **SAM Phase 2 / TAL-12** | Monthly Full (day 1) + Daily Differential planning, chain-aware pruning, `--dry-run` zero-write guarantee, and Full+Diff chain mismatch rejection | **T-018** | Unit / Integration | **Passing** | 2026-12-03 | `npm test` (`service.test.ts`) |
 | **SAM Phase 2 / TAL-12** | `GET /api/cron/backup` constant-time `CRON_SECRET`, sanitized `500` misconfig, and verified snapshot + prune response | **T-019** | Integration | **Passing** | 2026-12-03 | `npm test` (`cron/backup/__tests__/route.test.ts`) |
+| **SAM Phase 3 / TAL-13** | Google Gemini API client (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` automatic backup failover, fail-closed missing key, SSRF check, abort respect) | **T-020** | Unit / Live Smoke | **Passing** | 2026-12-03 | `npm test` (`model.test.ts`), `smoke-test-extract.mjs` (`2184ms`) |
 
 ---
 
@@ -70,8 +71,8 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 
 | Metric | Target | Baseline (`2026-12-03`) |
 |---|---|---|
-| `src/lib/ledger/`, `src/lib/eval/`, `src/lib/security/` & `src/lib/backup/` test suite | **100% of arithmetic, discrepancy, summary, scoring, OWASP security & backup/DR modules** | 182 passing unit & integration tests across 38 test files (`0` failures) |
-| Requirements, OWASP & SAM controls mapped (§3) | **100% of Must requirements (`BR-01`–`BR-07`), `US-08`, `TAL-11` (`T-010`–`T-016`), `TAL-12` (`T-017`–`T-019`)** | 19 / 19 mapped (`19 Passing`) |
+| `src/lib/ledger/`, `src/lib/eval/`, `src/lib/security/`, `src/lib/backup/` & `src/lib/model.ts` | **100% of arithmetic, discrepancy, summary, scoring, OWASP security, backup/DR & Gemini failover logic** | 187 passing unit & integration tests across 39 test files (`0` failures) |
+| Requirements, OWASP & SAM controls mapped (§3) | **100% of Must requirements (`BR-01`–`BR-07`), `US-08`, `TAL-11`–`TAL-13`** | 20 / 20 mapped (`20 Passing`) |
 
 ---
 

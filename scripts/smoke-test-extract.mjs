@@ -1,17 +1,18 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { getModelClient } from "../src/lib/model.ts";
+import { createChatCompletionWithFallback, getModelClient } from "../src/lib/model.ts";
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TOOLS } from "../src/lib/prompts/extraction.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const { client, model } = getModelClient();
+const { client, model, backupModel } = getModelClient();
 
 console.log("=== Talaan Vision Extraction Smoke Test ===");
-console.log("Engine: Meta Muse Glimmer 30B");
-console.log("Model:", model);
+console.log("Engine: Google Gemini API");
+console.log("Primary Model:", model);
+console.log("Backup Model:", backupModel);
 console.log("Base URL:", client.baseURL);
 
 const imagePath = path.join(__dirname, "../public/sample-notebook-test.jpg");
@@ -26,11 +27,10 @@ const dataUrl = `data:image/jpeg;base64,${base64Data}`;
 
 async function run() {
   const startTime = Date.now();
-  console.log("\nSending image to Meta Muse Glimmer 30B via OpenAI client...");
+  console.log(`\nSending image to ${model} (backup: ${backupModel})...`);
 
   try {
-    const response = await client.chat.completions.create({
-      model,
+    const { response, model: usedModel, usedFallback } = await createChatCompletionWithFallback({
       messages: [
         { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
         {
@@ -47,7 +47,7 @@ async function run() {
     });
 
     const latency = Date.now() - startTime;
-    console.log(`Inference completed in ${latency}ms`);
+    console.log(`Inference completed in ${latency}ms via ${usedModel} (fallback=${usedFallback})`);
 
     const choice = response.choices[0];
     const toolCall = choice?.message?.tool_calls?.[0];

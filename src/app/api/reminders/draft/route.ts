@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DraftReminderRequestSchema, ReminderDraftSchema } from "@/lib/schemas";
 import { computeCustomerBalance, toCentavos } from "@/lib/ledger/math";
 import { validateAnswerWithGuard } from "@/lib/ask/guard";
-import { getModelClient } from "@/lib/model";
+import { createChatCompletionWithFallback } from "@/lib/model";
 import { REMINDER_SYSTEM_PROMPT, REMINDER_TOOLS } from "@/lib/prompts/reminder";
 import { encryptText } from "@/lib/security/crypto";
 import { safeErrorResponse } from "@/lib/security/http";
@@ -141,11 +141,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
     let usedModel = "template-fallback";
 
     try {
-      const { client, model } = getModelClient();
-      usedModel = model;
-
-      const response = await client.chat.completions.create({
-        model,
+      const { response, model } = await createChatCompletionWithFallback({
         messages: [
           { role: "system", content: REMINDER_SYSTEM_PROMPT },
           { role: "user", content: userPrompt },
@@ -154,6 +150,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
         tool_choice: "auto",
         temperature: 0.3,
       });
+      usedModel = model;
 
       const choice = response.choices?.[0];
       const toolCall = choice?.message?.tool_calls?.[0];

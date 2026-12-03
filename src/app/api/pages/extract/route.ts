@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getModelClient } from "@/lib/model";
+import { createChatCompletionWithFallback } from "@/lib/model";
 import { normalizeNotebookImage } from "@/lib/image";
 import { PageExtractionSchema, RetakeRequestSchema } from "@/lib/schemas";
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TOOLS } from "@/lib/prompts/extraction";
@@ -97,12 +97,8 @@ export async function POST(request: NextRequest) {
     const base64Data = normalized.buffer.toString("base64");
     const dataUrl = `data:${normalized.mimeType};base64,${base64Data}`;
 
-    // 4. Obtain model client
-    const { client, model } = getModelClient();
-
-    // 5. Invoke multimodal vision tool completion
-    const response = await client.chat.completions.create({
-      model,
+    // 4-5. Invoke multimodal vision tool completion (Gemini 3.1 primary -> 2.5 backup)
+    const { response, model } = await createChatCompletionWithFallback({
       messages: [
         { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
         {

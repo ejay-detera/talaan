@@ -124,7 +124,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-only key for rate limiting, audit logs, and cron cleanup | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
 | `CRON_SECRET` | Authenticates Vercel Cron `GET /api/cron/cleanup-demo` | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
 | `ENABLE_DEMO_AUTH` | Kill-switch (`"false"` default in production) | Vercel Env (server-only) | N/A (feature flag) | Dev Ejay |
-| `GLIMMER_API_KEY` / `GLIMMER_BASE_URL` | Inference endpoint credentials & HTTPS URL | `.env` / Vercel Env (server-only) | Per session / deployment | Dev Ejay |
+| `GEMINI_API_KEY` / `GEMINI_BASE_URL` / `GEMINI_MODEL` / `GEMINI_BACKUP_MODEL` | Google Gemini API key, HTTPS endpoint, and 3.1/2.5 model config | `.env` / Vercel Env (server-only) | SAM Phase 3 (`2026-12-03`) | Dev Ejay |
 | `SMS_API_KEY` / `SMS_API_URL` | SMS API PH key & HTTPS endpoint | `.env` / Vercel Env (server-only) | Per deployment | Dev Ejay |
 | `MAIL_*` / `BREVO_*` | Custom Brevo SMTP relay credentials | `.env` / Supabase Auth SMTP | Per deployment | Dev Ejay |
 

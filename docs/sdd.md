@@ -37,7 +37,7 @@ Each screen or component exceeding ~150 lines is split into a modular folder per
 
 | Service / module | Location | Responsibility | Auth | Status |
 |---|---|---|---|---|
-| Model client | `src/lib/model.ts` | Single `OpenAI` client pointed exclusively at Meta Muse Glimmer 30B (`meta/muse-glimmer-30b`; `ADR-0003`) | Server-only | ✅ Built (`TAL-02`) |
+| Model client | `src/lib/model.ts` | Single `OpenAI` client targeting Google Gemini API (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` backup; `ADR-0006`) | Server-only | ✅ Built (`TAL-02`, `TAL-13`) |
 | Agent prompts & tool schemas | `src/lib/prompts/` | Versioned system prompts and tool definitions (`extract_rows`, `flag_unreadable`, `draft_reminder`, `restock_list`) | Server-only | ⬜ Planned (`TAL-02`, `TAL-06`) |
 | Image pre-processor | `src/lib/image.ts` | `sharp` pipeline: auto-orient via EXIF, resize to max dimension, normalize contrast, encode compressed image | Server-only | ✅ Built (`TAL-02`) |
 | Deterministic ledger math | `src/lib/ledger/math.ts`, `src/lib/ledger/match.ts` | Integer-centavo row check (`qty * unit_price === amount`), page check (`computed_total === written_total`), customer balance math, and fuzzy customer name matching | Pure TS | ✅ Built & Tested (`TAL-04`) |
@@ -55,7 +55,7 @@ Each screen or component exceeding ~150 lines is split into a modular folder per
 
 | Service | Used for | Integration status | Pinned version |
 |---|---|---|---|
-| **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b` via OpenAI-compatible endpoint) | Canonical exclusive vision extraction & Taglish reminder tool calls | ✅ Built (`TAL-02`, `TAL-03`) | `meta/muse-glimmer-30b` ([`evidence.md`](evidence.md) §5) |
+| **Google Gemini API** (`gemini-3.1-flash-lite` + `gemini-2.5-flash`) | Vision extraction, Taglish reminder & Ask tool calling | ✅ Built & Live-verified (`TAL-13`) | OpenAI-compat `/v1beta/openai/` ([`evidence.md`](evidence.md) §5) |
 | **Supabase** (Postgres, Auth, Private Storage) | Database persistence, RLS auth, private notebook photo storage | ✅ Built (`TAL-01`) | [`evidence.md`](evidence.md) §5 |
 
 ---
@@ -106,7 +106,7 @@ sequenceDiagram
 
 | Behavior | Status | Why | Switch (file / env var) | Rules |
 |---|---|---|---|---|
-| **Pure Model Provider (`meta/muse-glimmer-30b`)** | ✅ Built (`TAL-02`) | Exclusive canonical engine for all extractions and tool calls | `GLIMMER_BASE_URL` and `GLIMMER_API_KEY` | Dedicated exclusively to Meta Muse Glimmer 30B (`ADR-0003`). Fails closed with `"The Model is currently unavailable, please try again later."` if credentials or endpoint are missing. |
+| **Gemini API (`gemini-3.1-flash-lite` + `gemini-2.5-flash` backup)** | ✅ Built (`TAL-13`) | Primary extraction, reminder, and Ask LLM with automatic backup failover (`ADR-0006`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_BACKUP_MODEL`, `GEMINI_BASE_URL` | Fails closed with `"The Model is currently unavailable, please try again later."` if `GEMINI_API_KEY` missing or URL fails SSRF validation. |
 
 ---
 
@@ -131,9 +131,10 @@ Entities, fields, states, and migrations: [`data-model.md`](data-model.md). Poli
 
 **Backend server-only environment variables** (git-ignored `.env.local`):
 - `SUPABASE_SERVICE_ROLE_KEY` (if needed for signed storage helpers; otherwise use user-scoped server client)
-- `GLIMMER_BASE_URL` (NVIDIA NIM or Cloudflare / ngrok tunnel URL to Kaggle `llama-server`)
-- `GLIMMER_API_KEY` (API key / bearer token for endpoint)
-- `GLIMMER_MODEL` (Optional model name override; defaults to `meta/muse-glimmer-30b`)
+- `GEMINI_API_KEY` (Google Gemini API key)
+- `GEMINI_MODEL` (Primary model, defaults to `gemini-3.1-flash-lite`)
+- `GEMINI_BACKUP_MODEL` (Backup failover model, defaults to `gemini-2.5-flash`)
+- `GEMINI_BASE_URL` (Defaults to `https://generativelanguage.googleapis.com/v1beta/openai/`, SSRF-validated)
 
 Environments: [`ops.md`](ops.md) §1.
 

@@ -25,7 +25,7 @@
 1. **Mobile-First Web Client (`src/app/`, `src/components/`)** — React 19 + Tailwind CSS v4 interface ("The Notebook, Kept" with Red Margin Gutter per [`docs/design.md`](design.md)) for capturing notebook photos, reviewing staged rows, inspecting customer balances, and copying/sharing Taglish reminders.
 2. **Server Route Handlers & Deterministic Ledger Engine (`src/app/api/`, `src/lib/ledger/`, `src/lib/image.ts`, `src/lib/schemas.ts`)** — Next.js server endpoints that pre-process images with `sharp`, validate model responses with Zod, and execute centavo-exact row and page arithmetic checks in TypeScript.
 3. **Data & Storage Tier (Supabase Postgres + Private Storage + Auth/RLS)** — Persistent tenant-isolated storage for `stores`, `customers`, `pages`, `entries`, and `reminders` (`numeric(10,2)` money columns) plus private storage for notebook photos.
-4. **Multimodal Inference Tier (`src/lib/model.ts` → Meta Muse Glimmer 30B)** — OpenAI-compatible client pointing natively at **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b` via NVIDIA NIM or Kaggle 2x T4 GPU) as the exclusive canonical engine suite-wide (`ADR-0003`).
+4. **Multimodal Inference Tier (`src/lib/model.ts` → Google Gemini API)** — OpenAI-compatible client targeting **`gemini-3.1-flash-lite`** (primary) with automatic failover to **`gemini-2.5-flash`** (backup) (`ADR-0006`).
 
 ### 1.2 The load-bearing architectural decision
 
@@ -42,7 +42,7 @@
 | Client services & hooks | `src/services/`, `src/hooks/` | Typed API callers and state hooks for upload, review, balances, and reminders | ⬜ Planned (`TAL-05`, `TAL-06`) |
 | Shared domain types & Zod schemas | `src/types/`, `src/lib/schemas.ts` | Canonical TypeScript interfaces and Zod runtime validators (`PageExtractionSchema`, etc.) | ✅ Built (`TAL-02`) |
 | Deterministic ledger engine | `src/lib/ledger/` | Integer-centavo row check (`qty * unit_price === amount`), page check (`computed_total === written_total`), and customer balance math | ✅ Built & Tested (`TAL-04`) |
-| Unified AI client & prompts | `src/lib/model.ts`, `src/lib/prompts/` | Single `openai` client dedicated exclusively to Meta Muse Glimmer 30B (`meta/muse-glimmer-30b`) + tool schemas | ✅ Built (`TAL-02`) |
+| Unified AI client & prompts | `src/lib/model.ts`, `src/lib/prompts/` | Single `openai` client targeting Google Gemini API (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` backup, `ADR-0006`) + tool schemas | ✅ Built (`TAL-02`, `TAL-13`) |
 | Image pre-processor | `src/lib/image.ts` | Server-side `sharp` resize, auto-orientation, contrast enhancement, and cropping | ✅ Built (`TAL-02`) |
 | API Route Handlers | `src/app/api/` | `POST /api/pages/extract`, `POST /api/auth/demo`, `POST /api/pages/[id]/confirm`, `GET /api/customers`, `POST /api/reminders/draft` | 🟡 Demo Auth & Extract API built; confirm, customer & reminder routes planned |
 | Database migrations & RLS | `supabase/migrations/` | DDL for `stores`, `customers`, `pages`, `entries`, `reminders`, indexes, and RLS policies | ✅ Built (`TAL-01`) |
@@ -61,7 +61,7 @@ Pinned versions come from `package.json` (`S-10`); planned packages are tracked 
 | Styling | **Tailwind CSS** | `^4` (✅ Installed) | CSS-first token authority in `src/app/globals.css` |
 | Language | **TypeScript** | `^5` (✅ Installed) | Strict end-to-end type safety |
 | Database, Auth & Storage | **Supabase (`@supabase/supabase-js`)** | `^2.118.0` (✅ Installed) | Managed Postgres (`numeric(10,2)`), Auth + RLS tenant isolation, and private Storage bucket with signed URLs |
-| Primary Vision & Tool LLM | **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b`) | Served via NVIDIA NIM / Kaggle 2x T4 GPU | Canonical exclusive engine: open weights (Apache 2.0), multimodal vision + tool calling (`C-07`) |
+| Primary & Backup Vision/Tool LLM | **Google Gemini API** (`gemini-3.1-flash-lite` + `gemini-2.5-flash`) | OpenAI-compatible `/v1beta/openai/` | Reliable Vercel serverless multimodal vision & tool calling with automatic 3.1 → 2.5 failover (`ADR-0006`) |
 | Model SDK | **`openai` npm package** | `^4.85.4` (✅ Installed) | OpenAI-compatible client pointing to `GLIMMER_BASE_URL` |
 | Validation | **Zod** | ⬜ Planned (`TAL-02`) | Rejects malformed LLM JSON before any ledger or DB logic runs |
 | Image Processing | **`sharp`** | ⬜ Planned (`TAL-02`) | Shrinks image token count and boosts handwriting contrast before calling 2x T4 GPU |
@@ -197,7 +197,10 @@ Recorded in [`adr/README.md`](adr/README.md):
 |---|---|---|
 | `ADR-0001` | Two-Phase Split (`Prepare` vs. `Confirm`) and Deterministic Centavo Ledger Math (`src/lib/ledger`) | Accepted (2026-10-27) |
 | `ADR-0002` | Dual Model Provider Switch (`MODEL_PROVIDER=glimmer\|gemini`) | Superseded by `ADR-0003` |
-| `ADR-0003` | Pure Meta Muse Glimmer 30B Open-Weights Execution (Retiring Gemini) | Accepted (2026-11-02) |
+| `ADR-0003` (b) | Pure Meta Muse Glimmer 30B Open-Weights Execution (Retiring Gemini) | Superseded by `ADR-0006` |
+| `ADR-0004` | OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest | Accepted (2026-12-03) |
+| `ADR-0005` | Encrypted Monthly Full + Daily Differential Backups & DR | Accepted (2026-12-03) |
+| `ADR-0006` | Google Gemini API (`gemini-3.1-flash-lite` + `gemini-2.5-flash` backup) | Accepted (2026-12-03) |
 
 ---
 

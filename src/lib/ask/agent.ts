@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { getModelClient } from "@/lib/model";
+import { createChatCompletionWithFallback, getModelClient } from "@/lib/model";
 import { ASK_TOOLS, executeAskTool, type ToolExecutionOutput } from "./tools";
 import { validateAnswerWithGuard } from "./guard";
 import { generateFallbackAnswer } from "./fallback";
@@ -22,7 +22,7 @@ export interface RunAskAgentOptions {
 }
 
 /**
- * Runs the Tanungin si Talaan conversational loop using Meta Muse Glimmer 30B.
+ * Runs the Tanungin si Talaan conversational loop using Gemini API (3.1 primary + 2.5 backup).
  * Yields streaming events in real-time:
  * 1. Status ("Sinusuri...")
  * 2. Tool identification & Execution
@@ -37,17 +37,14 @@ export async function* runAskAgent({
 }: RunAskAgentOptions): AsyncGenerator<AskStreamEvent, void, unknown> {
   yield { type: "status", message: "Sinusuri ang tanong sa talaan..." };
 
-  let modelClient;
   try {
-    modelClient = getModelClient();
+    getModelClient();
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "The Model is currently unavailable, please try again later.";
     yield { type: "error", error: message };
     yield { type: "done" };
     return;
   }
-
-  const { client, model } = modelClient;
 
   const messages: ChatCompletionMessageParam[] = [
     {
@@ -63,9 +60,8 @@ export async function* runAskAgent({
 
   let res1;
   try {
-    res1 = await client.chat.completions.create(
+    const completion1 = await createChatCompletionWithFallback(
       {
-        model,
         messages,
         tools: ASK_TOOLS,
         tool_choice: "auto",
@@ -73,6 +69,7 @@ export async function* runAskAgent({
       },
       { signal }
     );
+    res1 = completion1.response;
   } catch (err: unknown) {
     console.error("[Ask Talaan] Call #1 failed:", err);
     yield {
@@ -190,15 +187,14 @@ export async function* runAskAgent({
   let synthesisFailed = false;
 
   try {
-    const res2 = await client.chat.completions.create(
+    const completion2 = await createChatCompletionWithFallback(
       {
-        model,
         messages,
         max_tokens: 512,
       },
       { signal }
     );
-    synthesisText = (res2.choices[0]?.message?.content || "").trim();
+    synthesisText = (completion2.response.choices[0]?.message?.content || "").trim();
   } catch (err: unknown) {
     console.error("[Ask Talaan] Call #2 synthesis failed:", err);
     synthesisFailed = true;

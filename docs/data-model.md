@@ -92,7 +92,7 @@ Purpose: Represents an uploaded notebook page, supplier receipt, or typed list a
 | `has_page_discrepancy` | `boolean` | No | `false` | — | No | `true` when `written_total IS NOT NULL AND computed_total <> written_total` |
 | `status` | `text` | No | `'processing'` | `CHECK (status IN ('processing', 'needs_review', 'retake_requested', 'confirmed'))` | No | Lifecycle state ([`glossary.md`](glossary.md) §3) |
 | `retake_reason` | `text` | Yes | `null` | — | No | Populated when `flag_unreadable` sets `status = 'retake_requested'` |
-| `model` | `text` | No | `'muse-glimmer'` | — | No | Model identifier logged for provenance and eval filtering (`S-01` §4) |
+| `model` | `text` | No | `'gemini-3.1-flash-lite'` | — | No | Model identifier logged for provenance and eval filtering (`0006_`, `ADR-0006`) |
 | `latency_ms` | `integer` | Yes | `null` | `CHECK (latency_ms >= 0)` | No | End-to-end model extraction latency in milliseconds |
 | `created_at` | `timestamptz` | No | `now()` | — | No | Upload timestamp |
 | `confirmed_at` | `timestamptz` | Yes | `null` | — | No | Timestamp when owner confirmed the page |
@@ -130,7 +130,7 @@ Purpose: Stores drafted Taglish payment reminders generated for a customer.
 | `customer_id` | `uuid` | No | — | FK → `customers(id) ON DELETE CASCADE`, Indexed | No | Target customer |
 | `tone` | `text` | No | `'friendly'` | `CHECK (tone IN ('friendly', 'firm'))` | No | `'friendly'` (*Malumanay*) or `'firm'` (*Pormal*) |
 | `message` | `text` | No | — | — | Yes | Drafted Taglish message text |
-| `model` | `text` | No | `'muse-glimmer'` | — | No | Model that drafted the reminder |
+| `model` | `text` | No | `'gemini-3.1-flash-lite'` | — | No | Model that drafted the reminder (`0006_`, `ADR-0006`) |
 | `created_at` | `timestamptz` | No | `now()` | — | No | Creation timestamp |
 
 ### 3.6 `rate_limits` (`0004_security_hardening.sql` — OWASP A04)
@@ -226,7 +226,7 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_ha
 
 | Topic | Rule |
 |---|---|
-| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0005` in repo; unique monotonic prefixes) |
+| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0006` in repo; unique monotonic prefixes) |
 | Direction | Forward-only SQL migrations |
 | Who runs them | Developer via Supabase CLI (`npx supabase db push` / SQL Editor) |
 | Edited after merge? | Never. Add a new migration file |

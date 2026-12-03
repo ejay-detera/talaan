@@ -69,7 +69,7 @@ Every agent operating on this codebase must adhere to these five universal execu
 Active in `docs/foundation.md` §0; their rules are non-negotiable:
 
 - **Payments and ledger (`docs/modules/payments-ledger.md`):** Active for Talaan's Two-Phase Bookkeeping & *Utang* Ledger (`Prepare` extraction via `POST /api/pages/extract` → human `Confirm` via `POST /api/pages/[id]/confirm`, confirmation idempotency, fail-closed integer-centavo math in `src/lib/ledger/` and `numeric(10,2)` in Postgres, zero LLM arithmetic).
-- **AI component (`docs/modules/ai-component.md`):** Active exclusively for **Meta Muse Glimmer 30B** via `src/lib/model.ts` (mandatory human-in-the-loop confirmation before DB balance updates, Zod schema validation in `src/lib/schemas.ts`, no UI pills/badges exposing raw LLM names, `model` column logged on `pages` server-side, and 30+ page evaluation strictly on Muse Glimmer).
+- **AI component (`docs/modules/ai-component.md`):** Active for **Google Gemini API** via `src/lib/model.ts` (`gemini-3.1-flash-lite` primary + automatic `gemini-2.5-flash` backup failover per `ADR-0006`; mandatory human-in-the-loop confirmation before DB balance updates, Zod schema validation in `src/lib/schemas.ts`, no UI pills/badges exposing raw LLM names, `model` column logged on `pages` and `reminders` server-side).
 - **Mobile client:** Inactive (deleted; Talaan is a mobile-first Next.js web app governed by `docs/design.md`).
 
 ---
@@ -136,7 +136,7 @@ Rules:
 ## 7. Environments & Secrets
 
 - **Never put a secret in client-bundled variables (`NEXT_PUBLIC_*`)**, repository files, logs, or chat.
-- **Never use unverified models.** Meta Muse Glimmer 30B is the exclusive canonical engine (`GLIMMER_BASE_URL` via NVIDIA NIM or Kaggle tunnel). The Day 3 gate, 30+ page evaluation, and final demo run strictly on Muse Glimmer.
+- **Never use unverified models.** Google Gemini API (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` automatic backup via `GEMINI_API_KEY`) is the canonical engine (`ADR-0006`).
 - **Hosted non-production environments** are demo/test only (`docs/build.md` §13). Never describe them as "live" or "in production."
 - **Irreversible commands** (`supabase db reset`, `DROP TABLE`, `git push --force`): ask before running.
 - Default to local/dev stack for all seed and migration scripts. Confirm targets before running.

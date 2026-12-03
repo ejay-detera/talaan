@@ -262,14 +262,22 @@ export function aggregateEvalReport(
   pages: PageScoreResult[],
   metadata: EvalRunMetadata
 ): AggregateEvalReport {
-  const isOfficial =
+  const isOfficialGemini =
+    metadata.isOfficialMuseGlimmer &&
+    metadata.provider === "gemini" &&
+    metadata.model.startsWith("gemini-");
+  const isOfficialGlimmer =
     metadata.isOfficialMuseGlimmer &&
     metadata.provider === "glimmer" &&
     (metadata.model === "muse-glimmer" || metadata.model === "meta/muse-glimmer-30b");
 
-  const watermark = isOfficial
+  const isOfficial = isOfficialGemini || isOfficialGlimmer;
+
+  const watermark = isOfficialGemini
+    ? `OFFICIAL GEMINI API EVALUATION (${metadata.model})`
+    : isOfficialGlimmer
     ? "OFFICIAL META MUSE GLIMMER 30B EVALUATION"
-    : `DRY RUN — UNOFFICIAL RUN (NOT MUSE GLIMMER) [provider=${metadata.provider}, model=${metadata.model}]`;
+    : `DRY RUN — UNOFFICIAL RUN [provider=${metadata.provider}, model=${metadata.model}]`;
 
   const totalPages = pages.length;
   let totalExpectedEntries = 0;

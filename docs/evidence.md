@@ -93,7 +93,7 @@ Pinned versions come from `package.json` / `package-lock.json` (`S-10`). Planned
 | `zod` | `4.6.7` | `package-lock.json` | `https://zod.dev` | 2026-10-27 | Schema validation of model tool calls and API inputs |
 | `sharp` | `0.35.5` | `package-lock.json` | `https://sharp.pixelplumbing.com` | 2026-10-27 | Server-side image resize, auto-rotate, contrast, crop |
 | `vitest` | `5.0.5` | `package-lock.json` | `https://vitest.dev` | 2026-10-27 | Unit test runner for `src/lib/ledger` and evaluation harness |
-| Meta Muse Glimmer 30B (`meta/muse-glimmer-30b`) | `30B` (NVIDIA NIM / Kaggle 2x T4) | External API / Server | `S-08` | 2026-10-27 | Canonical exclusive multimodal handwriting & tool-calling model (`ADR-0003`) |
+| Google Gemini API (`gemini-3.1-flash-lite` + `gemini-2.5-flash`) | OpenAI-compat `/v1beta/openai/` | External API | `https://ai.google.dev/gemini-api/docs` | 2026-12-03 | Live-verified `extract_rows` (`2184ms`) & 2-turn tool calling on `gemini-3.1-flash-lite` and `gemini-2.5-flash` (`ADR-0006`) |
 | **Brevo Custom SMTP Relay** | `smtp-relay.brevo.com:587` | External SMTP | `https://developers.brevo.com` | 2026-11-02 | Transactional SMTP relay for 6-digit OTP codes and password reset emails |
 | **SMS API PH** | `v1` REST API | External Gateway | `https://smsapiph.netlify.app` | 2026-11-02 | Automated SMS gateway for customer payment reminders (`src/lib/sms.ts`) |
 
@@ -105,7 +105,7 @@ Organizations, agencies, vendors, and competitors named anywhere in the suite.
 
 | Entity | Category | Relationship status | Evidence | Date | Notes |
 |---|---|---|---|---|---|
-| **Meta** | Hackathon Organizer / Model Creator | **Prospective target** (Competition Host) | `S-01`, `S-08` | 2026-10-27 | Creator of open-weights Muse Glimmer model and host of Meta Global AI Developer Hackathon |
+| **Google** | AI Model API Provider | **Standard Developer Tier** | `.env` / Live probe `2026-12-03` | 2026-12-03 | Hosts `gemini-3.1-flash-lite` (primary) and `gemini-2.5-flash` (backup) (`ADR-0006`) |
 | **Packworks (Sari.PH Pro)** | Competitor | **Prospective target** (Competitor) | `S-01` §6, `S-04` | 2026-10-27 | Named competitor in sari-sari store digitization (~23% claimed coverage); no affiliation |
 | **Department of Trade and Industry (DTI)** | Government Agency | **Prospective target** | `S-01` §2, `S-03` | 2026-10-27 | Referenced for June 2024 MSME digital accounting push; no endorsement or partnership |
 | **Philippine Sari-Sari Store Owners** | End User Segment | **Prospective target** | `S-01` §2, §11 | 2026-10-27 | 3–5 discovery interviews planned; zero live commercial customers |
@@ -125,7 +125,7 @@ Claims removed or prohibited so they are not re-introduced.
 |---|---|---|---|---|
 | R-01 | Treating illustrative TAM/SAM/SOM (`₱1.54B / ₱594M / ₱5.9M`) as validated market forecasts | 2026-10-27 | Explicitly labeled illustrative in `S-01` §7 based on unvalidated assumptions `A-02..A-04` | Kept only as labeled illustrative assumptions in `C-08` / `bpd.md` §3.1 |
 | R-02 | Presenting Gemini API outputs or benchmarks as Muse Glimmer results | 2026-10-27 | Explicitly prohibited by `S-01` §4 and §9 model policy | Prohibited suite-wide |
-| R-03 | Operating a dual model switch (`glimmer` vs. `gemini`); Gemini is completely retired suite-wide | 2026-11-02 | Unifying 100% on Meta Muse Glimmer 30B open weights (`ADR-0003`) | Supersedes `ADR-0002` |
+| R-03 | Operating a dual model switch (`glimmer` vs. `gemini`); Gemini is completely retired suite-wide | 2026-11-02 | Unifying 100% on Meta Muse Glimmer 30B open weights (`ADR-0003`) | Superseded on `2026-12-03` by `ADR-0006` for Vercel SAM deployment |
 
 ---
 
