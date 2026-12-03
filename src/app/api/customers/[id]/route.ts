@@ -2,9 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhilippinePhone } from "@/lib/sms";
+import { encryptText } from "@/lib/security/crypto";
+import { isValidUuid, safeErrorResponse } from "@/lib/security/http";
+import { recordAuditEvent } from "@/lib/security/audit";
 
 const updateCustomerSchema = z.object({
-  phone: z.string().trim().nullable().optional(),
+  phone: z.string().trim().max(32).nullable().optional(),
 });
 
 interface RouteParams {
@@ -14,11 +17,8 @@ interface RouteParams {
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    if (!id) {
-      return NextResponse.json(
-        { error: { code: "BAD_REQUEST", message: "Customer ID is required." } },
-        { status: 400 }
-      );
+    if (!isValidUuid(id)) {
+      return safeErrorResponse("INVALID_ID", "Valid customer UUID is required.", 400);
     }
 
     const supabase = await createClient();
@@ -27,10 +27,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Authentication required." } },
-        { status: 401 }
-      );
+      return safeErrorResponse("UNAUTHORIZED", "Authentication required.", 401);
     }
 
     const body = await request.json().catch(() => null);
@@ -45,7 +42,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
             details: parsed.error.format(),
           },
         },
-        { status: 400 }
+        { status: 400, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -55,18 +52,12 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (phone) {
       const normalized = normalizePhilippinePhone(phone);
       if (!normalized) {
-        return NextResponse.json(
-          {
-            error: {
-              code: "BAD_REQUEST",
-              message:
-                "Invalid Philippine mobile number. Use 09XXXXXXXXX or +639XXXXXXXXX.",
-            },
-          },
-          { status: 400 }
+        return safeErrorResponse(
+          "BAD_REQUEST",
+          "Invalid Philippine mobile number. Use 09XXXXXXXXX or +639XXXXXXXXX.",
+          400
         );
       }
-      // Store standard 11-digit local mobile or E.164
       formattedPhone = normalized.startsWith("+63")
         ? `0${normalized.slice(3)}`
         : normalized;
@@ -80,43 +71,58 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       .maybeSingle();
 
     if (fetchError || !customer) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Customer not found." } },
-        { status: 404 }
-      );
+      return safeErrorResponse("NOT_FOUND", "Customer not found.", 404);
     }
 
-    // Update customer phone
+    // Encrypt customer phone at rest with AES-256-GCM bound to tenant + customer ID (OWASP A02)
+    const encryptedPhone = formattedPhone
+      ? encryptText(formattedPhone, `customer_phone:${customer.store_id}:${customer.id}`)
+      : null;
+
     const { data: updatedCustomer, error: updateError } = await supabase
       .from("customers")
-      .update({ phone_optional: formattedPhone })
+      .update({ phone_optional: encryptedPhone })
       .eq("id", id)
       .select("id, name, phone_optional")
       .single();
 
     if (updateError || !updatedCustomer) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "UPDATE_FAILED",
-            message: updateError?.message || "Failed to update customer phone.",
-          },
-        },
-        { status: 500 }
+      return safeErrorResponse(
+        "UPDATE_FAILED",
+        "Failed to update customer phone.",
+        500,
+        { route: "/api/customers/[id]", err: updateError }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      customer: updatedCustomer,
-    });
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error occurred.";
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message } },
-      { status: 500 }
+    void recordAuditEvent(
+      {
+        action: "customer_phone_updated",
+        actorId: user.id,
+        storeId: customer.store_id,
+        targetType: "customer",
+        targetId: customer.id,
+        status: "success",
+        metadata: { has_phone: Boolean(formattedPhone) },
+      },
+      supabase
     );
+
+    return NextResponse.json(
+      {
+        success: true,
+        customer: {
+          id: updatedCustomer.id,
+          name: updatedCustomer.name,
+          phone_optional: formattedPhone,
+        },
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err: unknown) {
+    return safeErrorResponse("INTERNAL_ERROR", "Failed to update customer.", 500, {
+      route: "/api/customers/[id]",
+      err,
+    });
   }
 }
-

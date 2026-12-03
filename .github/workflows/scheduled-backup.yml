@@ -1,0 +1,63 @@
+name: Scheduled Encrypted Backup & Verify Drill
+
+on:
+  schedule:
+    # Monthly Full on day 1 & Daily Differential on days 2-31 at 02:00 AM PHT (18:00 UTC)
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      backup_type:
+        description: "Backup mode (auto = Monthly Full on day 1, Daily Differential otherwise)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - full
+          - differential
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-backup-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create encrypted backup archive and run verify drill
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: "${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}"
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}"
+          SUPABASE_SERVICE_ROLE_KEY: "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
+          BACKUP_ENCRYPTION_KEY: "${{ secrets.BACKUP_ENCRYPTION_KEY }}"
+          BACKUP_ENCRYPTION_KEY_PREVIOUS: "${{ secrets.BACKUP_ENCRYPTION_KEY_PREVIOUS }}"
+          BACKUP_RETENTION_DAYS: "60"
+          BACKUP_TYPE: "${{ github.event.inputs.backup_type || 'auto' }}"
+        run: |
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY}" ] || [ -z "${BACKUP_ENCRYPTION_KEY}" ]; then
+            echo "Missing required backup secrets in repository settings."
+            exit 1
+          fi
+          npx tsx scripts/backup-system.ts "--type=${BACKUP_TYPE}" --out-dir=backups
+          ARCHIVE_PATH=$(ls -1t backups/*.talaan.enc | head -n 1)
+          npx tsx scripts/verify-backup.ts "${ARCHIVE_PATH}"
+
+      - name: Upload off-provider encrypted backup artifact (60-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: "talaan-encrypted-backup-${{ github.run_number }}"
+          path: "backups/*.talaan.enc"
+          retention-days: 60
+          if-no-files-found: error

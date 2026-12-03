@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getModelClient } from "@/lib/model";
+import { createChatCompletionWithFallback } from "@/lib/model";
 import { normalizeNotebookImage } from "@/lib/image";
 import { PageExtractionSchema, RetakeRequestSchema } from "@/lib/schemas";
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TOOLS } from "@/lib/prompts/extraction";
 import { checkRowDiscrepancy, computePageTotals } from "@/lib/ledger/math";
 import { createClient } from "@/lib/supabase/server";
 import { persistExtraction } from "@/services/pages";
+import { validateUploadedImage } from "@/lib/security/upload";
+import { safeErrorResponse } from "@/lib/security/http";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { recordAuditEvent } from "@/lib/security/audit";
 import type { ExtractedRow, ExtractionResponse } from "@/types/ledger";
 
 export const maxDuration = 60; // Allow sufficient time for vision inference
@@ -19,10 +27,30 @@ export async function POST(request: NextRequest) {
     const { data: authData } = await supabase.auth.getUser();
 
     if (!authData?.user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Kailangan mag-sign in para mag-upload ng notebook page." } },
-        { status: 401 }
+      return safeErrorResponse(
+        "UNAUTHORIZED",
+        "Authentication required to upload a notebook page.",
+        401
       );
+    }
+
+    // 1b. Rate-limit costly vision extraction (OWASP A04)
+    const rateCheck = await checkRateLimit({
+      key: `extract:${authData.user.id}`,
+      ...RATE_LIMITS.extract,
+    });
+    if (!rateCheck.allowed) {
+      void recordAuditEvent(
+        {
+          action: "rate_limit_exceeded",
+          actorId: authData.user.id,
+          targetType: "route",
+          targetId: "/api/pages/extract",
+          status: "denied",
+        },
+        supabase
+      );
+      return rateLimitExceededResponse(rateCheck.retryAfterSeconds);
     }
 
     let { data: store } = await supabase
@@ -47,43 +75,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. Validate uploaded file at trust boundary
+    // 2. Validate uploaded file via MIME allowlist & magic bytes (OWASP A03 / A04)
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
-      return NextResponse.json(
-        { error: { code: "BAD_REQUEST", message: "No image file provided in 'file' field" } },
-        { status: 400 }
-      );
-    }
-
-    if (!file.type.startsWith("image/")) {
-      return NextResponse.json(
-        { error: { code: "BAD_REQUEST", message: "Larawan (image file) lamang ang maaaring i-upload." } },
-        { status: 400 }
-      );
+      return safeErrorResponse("BAD_REQUEST", "No image file provided in 'file' field.", 400);
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json(
-        { error: { code: "BAD_REQUEST", message: "Masyadong malaki ang larawan. Hanggang 10 MB lamang." } },
-        { status: 400 }
-      );
+      return safeErrorResponse("BAD_REQUEST", "Image exceeds the 10 MB size limit.", 400);
     }
 
-    // 3. Pre-process image with sharp
+    // 3. Validate binary magic headers then pre-process image with sharp
     const inputBuffer = Buffer.from(await file.arrayBuffer());
+    const validation = validateUploadedImage(inputBuffer, file.type);
+    if (!validation.ok) {
+      return safeErrorResponse("BAD_REQUEST", validation.message, 400);
+    }
     const normalized = await normalizeNotebookImage(inputBuffer);
     const base64Data = normalized.buffer.toString("base64");
     const dataUrl = `data:${normalized.mimeType};base64,${base64Data}`;
 
-    // 4. Obtain model client
-    const { client, model } = getModelClient();
-
-    // 5. Invoke multimodal vision tool completion
-    const response = await client.chat.completions.create({
-      model,
+    // 4-5. Invoke multimodal vision tool completion (Gemini 3.1 primary -> 2.5 backup)
+    const { response, model } = await createChatCompletionWithFallback({
       messages: [
         { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
         {
@@ -129,8 +144,7 @@ export async function POST(request: NextRequest) {
           supabase,
           store.id,
           result,
-          normalized.buffer,
-          normalized.mimeType
+          normalized.buffer
         );
         result.page_id = pageId;
 
@@ -176,10 +190,21 @@ export async function POST(request: NextRequest) {
           supabase,
           store.id,
           result,
-          normalized.buffer,
-          normalized.mimeType
+          normalized.buffer
         );
         result.page_id = pageId;
+        void recordAuditEvent(
+          {
+            action: "page_extracted",
+            actorId: authData.user.id,
+            storeId: store.id,
+            targetType: "page",
+            targetId: pageId,
+            status: "success",
+            metadata: { outcome: "needs_review", row_count: processedRows.length },
+          },
+          supabase
+        );
 
         return NextResponse.json(result);
       }
@@ -221,8 +246,7 @@ export async function POST(request: NextRequest) {
             supabase,
             store.id,
             result,
-            normalized.buffer,
-            normalized.mimeType
+            normalized.buffer
           );
           result.page_id = pageId;
 
@@ -243,18 +267,11 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   } catch (err: unknown) {
-    const latency_ms = Date.now() - startTime;
-    const errorMessage = err instanceof Error ? err.message : "Unknown extraction error";
-
-    return NextResponse.json(
-      {
-        error: {
-          code: "SERVER_ERROR",
-          message: errorMessage,
-          latency_ms,
-        },
-      },
-      { status: 500 }
+    return safeErrorResponse(
+      "SERVER_ERROR",
+      "Unable to extract notebook page. Please try again.",
+      500,
+      { route: "/api/pages/extract", err }
     );
   }
 }

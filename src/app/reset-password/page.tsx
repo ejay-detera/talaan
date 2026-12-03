@@ -23,8 +23,8 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters.");
+    if (password.length < 12 || password.length > 128) {
+      setErrorMessage("Password must be between 12 and 128 characters.");
       return;
     }
 
@@ -38,7 +38,9 @@ export default function ResetPasswordPage() {
       const { error } = await supabase.auth.updateUser({ password });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(
+          "Unable to update password. Please request a fresh recovery link."
+        );
       } else {
         setSuccess(true);
         setTimeout(() => {
@@ -138,7 +140,9 @@ export default function ResetPasswordPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder="At least 12 characters"
+                  minLength={12}
+                  maxLength={128}
                   required
                   autoFocus
                   className="w-full min-h-[48px] pl-10 pr-10 py-2.5 bg-sheet border border-rule rounded-row text-sm text-pencil placeholder:text-muted focus:border-ink focus:ring-1 focus:ring-ink outline-none transition-all"

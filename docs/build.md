@@ -56,10 +56,18 @@ Names and purpose only. **Never commit or paste a real secret value.**
 
 | Variable | Purpose | Notes |
 |---|---|---|
-| `GLIMMER_BASE_URL` | Endpoint URL (NVIDIA NIM or Kaggle `llama-server` tunnel, e.g., `https://<tunnel>/v1`) | Canonical exclusive endpoint; keep in `.env.local` |
-| `GLIMMER_API_KEY` | API key / bearer token for endpoint | Required for inference authentication (`T-04`) |
-| `GLIMMER_MODEL` | Optional model name override | Defaults to `meta/muse-glimmer-30b` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase privileged key | Used only for local seed scripts or server-side signed storage URLs; never expose to client |
+| `GEMINI_API_KEY` | Google Gemini API key | Required for vision extraction, reminder drafting, and Ask Talaan (`ADR-0006`) |
+| `GEMINI_MODEL` | Primary Gemini model override | Defaults to `gemini-3.1-flash-lite` |
+| `GEMINI_BACKUP_MODEL` | Automatic failover backup model | Defaults to `gemini-2.5-flash` |
+| `GEMINI_BASE_URL` | Gemini OpenAI-compatible HTTPS URL | Defaults to `https://generativelanguage.googleapis.com/v1beta/openai/` (SSRF-validated) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase privileged key | Required in production for Postgres rate limiting (`check_rate_limit`), append-only `audit_logs`, and demo cleanup cron; never expose to client |
+| `BACKUP_ENCRYPTION_KEY` / `_PREVIOUS` | Dedicated 256-bit AES-256-GCM key (+ rotation key) for encrypted `.talaan.enc` backup archives | Required for `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml`, and `npm run backup*` (`ADR-0005`) |
+| `BACKUP_RETENTION_DAYS` | Retention window in days (default `60` — 2 monthly chains) | Chain-aware pruning protects active Full baselines |
+| `DATA_ENCRYPTION_KEY` | 32-byte (256-bit) hex or base64 key for AES-256-GCM at-rest encryption | Required server-only key encrypting `customers.phone_optional`, `reminders.message`, and `notebook-pages` photo blobs (`ADR-0004`, OWASP A02) |
+| `DATA_ENCRYPTION_KEY_PREVIOUS` | Optional prior 32-byte AES-256 key | Enables zero-downtime key rotation during decryption fallback (`src/lib/security/crypto.ts`) |
+| `CRON_SECRET` | 32+ random bytes secret token | Authenticates Vercel Cron `GET /api/cron/cleanup-demo` via constant-time `safeTimingEqual` |
+| `ENABLE_DEMO_AUTH` | `"true"` or `"false"` (default `"false"`) | Production kill-switch for anonymous `POST /api/auth/demo` (`403 DEMO_DISABLED` when unset/false) |
+| `SMS_API_KEY` / `SMS_API_URL` | SMS API PH key & HTTPS endpoint | Server-only; `SMS_API_URL` validated against SSRF (`assertSafeOutboundUrl`, OWASP A10) |
 
 ---
 
@@ -139,6 +147,7 @@ Per `S-01` §4 and §8, **Meta Muse Glimmer 30B** runs on a Kaggle notebook with
 | 1 | Domain dependencies (`@supabase/supabase-js`, `openai`, `zod`, `sharp`, `vitest`) are not yet installed in `package.json` | Scheduled for installation in `TAL-01`, `TAL-02`, and `TAL-04` | ✅ Resolved 2026-10-27 |
 | 2 | `src/app/globals.css` currently contains default `create-next-app` variables and a dark-mode media query instead of [`docs/design.md`](design.md) Daylight tokens | Scheduled for replacement in `TAL-05` | ✅ Resolved 2026-10-27 |
 | 3 | Template placeholders (`[PROJECT_NAME]`, etc.) across all 19 `docs/` files | Resolved on `2026-10-27` across full suite | ✅ Resolved 2026-10-27 |
+| 4 | `supabase/.temp/*` tracked in Git and duplicate `0002_` migration prefix prevented `credit_limit` migration from applying | Untracked `supabase/.temp/`, added to `.gitignore`, renamed unapplied migration to `0003_counter_payments_and_credit_limit.sql`, added `0004_security_hardening.sql` | ✅ Resolved 2026-12-03 |
 
 ---
 
@@ -164,7 +173,10 @@ npm run dev      # Start Next.js development server
 npm run build    # Production Next.js build
 npm run start    # Start built Next.js server
 npm run lint     # Run ESLint (zero warnings tolerated)
-npm test         # Run Vitest unit & contract tests (25 passing tests)
+npm test         # Run Vitest unit & contract tests
+npm run backup         # Create & verify Monthly Full / Daily Differential encrypted backup
+npm run backup:verify  # Verify encrypted archive integrity & centavo checksum
+npm run backup:restore # Dry-run verify (add --confirm-restore to execute restore)
 ```
 
 Planned scripts (`TAL-03`, `TAL-07`):
@@ -189,7 +201,7 @@ For the hackathon demo recording, running `npm run dev` locally against the acti
 ## 12. Safety Rules
 
 Detail in [`security.md`](security.md) and [`modules/payments-ledger.md`](modules/payments-ledger.md):
-- **Pure Meta Muse Glimmer 30B execution** (`meta/muse-glimmer-30b`); Gemini is completely retired suite-wide (`ADR-0003`).
+- **Google Gemini API (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` backup, `ADR-0006`)** replaces Meta Muse Glimmer 30B for Vercel SAM deployment.
 - **Never compute arithmetic in the LLM**; all math runs in `src/lib/ledger/` in integer centavos.
 - **Never update customer balances without human confirmation** (`confirmed_by_user = true`).
 - **Never commit real unredacted customer names, notebook photos, or `.env.local` secrets.**

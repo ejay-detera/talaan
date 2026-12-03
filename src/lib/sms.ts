@@ -2,8 +2,9 @@
  * SMS API PH Client Helper
  *
  * Dispatches outgoing SMS notifications via https://smsapiph.onrender.com/api/v1/send/sms
- * using the configured SMS_API_KEY.
+ * using the configured SMS_API_KEY. Validates outbound endpoint against SSRF (OWASP A10).
  */
+import { assertSafeOutboundUrl } from "@/lib/security/http";
 
 export function normalizePhilippinePhone(phone: string): string | null {
   const cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
@@ -41,6 +42,13 @@ export async function sendCustomerSMS({
   recipient,
   message,
 }: SendSmsParams): Promise<SendSmsResult> {
+  if (typeof window !== "undefined") {
+    return {
+      success: false,
+      error: "SMS dispatch is only allowed on the server.",
+    };
+  }
+
   const apiKey = process.env.SMS_API_KEY;
   if (!apiKey) {
     return {
@@ -65,14 +73,24 @@ export async function sendCustomerSMS({
     };
   }
 
-  const apiUrl =
+  const rawApiUrl =
     process.env.SMS_API_URL || "https://smsapiph.onrender.com/api/v1/send/sms";
+
+  let safeUrl: URL;
+  try {
+    safeUrl = assertSafeOutboundUrl(rawApiUrl);
+  } catch {
+    return {
+      success: false,
+      error: "Configured SMS gateway URL is invalid.",
+    };
+  }
 
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 12000);
 
-    const response = await fetch(apiUrl, {
+    const response = await fetch(safeUrl.toString(), {
       method: "POST",
       headers: {
         "x-api-key": apiKey,
@@ -90,17 +108,22 @@ export async function sendCustomerSMS({
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      const errorMsg =
-        data?.message || data?.error || `SMS gateway error: HTTP ${response.status}`;
+      const safeDetail =
+        typeof data?.message === "string" && data.message.length <= 120
+          ? data.message
+          : `SMS gateway error: HTTP ${response.status}`;
       return {
         success: false,
-        error: errorMsg,
+        error: safeDetail,
       };
     }
 
     return {
       success: true,
-      message: data?.message || "Message sent successfully",
+      message:
+        typeof data?.message === "string" && data.message.length <= 120
+          ? data.message
+          : "Message sent successfully",
     };
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "AbortError") {
@@ -109,11 +132,9 @@ export async function sendCustomerSMS({
         error: "SMS gateway request timed out. Please retry.",
       };
     }
-    const message = err instanceof Error ? err.message : "Failed to connect to SMS gateway";
     return {
       success: false,
-      error: message,
+      error: "Failed to connect to SMS gateway. Please retry.",
     };
   }
 }
-

@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { runAskAgent } from "@/lib/ask/agent";
+import { safeErrorResponse } from "@/lib/security/http";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { recordAuditEvent } from "@/lib/security/audit";
 
 export const maxDuration = 60;
 
@@ -9,8 +16,8 @@ const AskRequestSchema = z.object({
   question: z
     .string()
     .trim()
-    .min(2, "Masyadong maikli ang tanong.")
-    .max(300, "Masyadong mahaba ang tanong (hanggang 300 titik lamang)."),
+    .min(2, "Question is too short.")
+    .max(300, "Question must be 300 characters or fewer."),
 });
 
 export async function POST(request: NextRequest) {
@@ -19,10 +26,25 @@ export async function POST(request: NextRequest) {
     const { data: authData } = await supabase.auth.getUser();
 
     if (!authData?.user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Kailangan mag-sign in upang makapagtanong sa talaan." } },
-        { status: 401 }
+      return safeErrorResponse("UNAUTHORIZED", "Authentication required.", 401);
+    }
+
+    const rateCheck = await checkRateLimit({
+      key: `ask:${authData.user.id}`,
+      ...RATE_LIMITS.ask,
+    });
+    if (!rateCheck.allowed) {
+      void recordAuditEvent(
+        {
+          action: "rate_limit_exceeded",
+          actorId: authData.user.id,
+          targetType: "route",
+          targetId: "/api/ask",
+          status: "denied",
+        },
+        supabase
       );
+      return rateLimitExceededResponse(rateCheck.retryAfterSeconds);
     }
 
     const rawBody = await request.json().catch(() => null);
@@ -33,11 +55,11 @@ export async function POST(request: NextRequest) {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Hindi wasto ang format ng tanong.",
+            message: "Invalid question format.",
             details: parsed.error.flatten(),
           },
         },
-        { status: 422 }
+        { status: 422, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -52,11 +74,14 @@ export async function POST(request: NextRequest) {
           })) {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
           }
-        } catch (err: unknown) {
-          const errMsg =
-            err instanceof Error ? err.message : "Nagkaroon ng aberya sa pagsusuri ng tanong.";
+        } catch {
           controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ type: "error", error: errMsg })}\n\n`)
+            encoder.encode(
+              `data: ${JSON.stringify({
+                type: "error",
+                error: "Unable to process your question right now. Please try again.",
+              })}\n\n`
+            )
           );
         } finally {
           controller.close();
@@ -67,15 +92,14 @@ export async function POST(request: NextRequest) {
     return new Response(stream, {
       headers: {
         "Content-Type": "text/event-stream; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-        "Connection": "keep-alive",
+        "Cache-Control": "no-cache, no-transform, no-store",
+        Connection: "keep-alive",
       },
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message: errMsg } },
-      { status: 500 }
-    );
+    return safeErrorResponse("INTERNAL_ERROR", "Internal server error.", 500, {
+      route: "/api/ask",
+      err,
+    });
   }
 }

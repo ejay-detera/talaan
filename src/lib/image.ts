@@ -13,11 +13,16 @@ export interface NormalizedImageResult {
  * 2. Downscales if exceeding max dimension (default 2048px) to reduce token count.
  * 3. Enhances contrast and converts to high-quality JPEG.
  */
+const MAX_INPUT_PIXELS = 25_000_000; // 25 MP decompression bomb guard (OWASP A04)
+
 export async function normalizeNotebookImage(
   inputBuffer: Buffer,
   maxDimension = 2048
 ): Promise<NormalizedImageResult> {
-  const image = sharp(inputBuffer);
+  const image = sharp(inputBuffer, {
+    limitInputPixels: MAX_INPUT_PIXELS,
+    failOn: "error",
+  });
   const metadata = await image.metadata();
 
   const currentWidth = metadata.width ?? 2048;

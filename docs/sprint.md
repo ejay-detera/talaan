@@ -249,6 +249,68 @@
 
 ---
 
+### TAL-11 — OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest (SAM Phase 1)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 8 |
+| Status | ✅ Done (code & SQL verified; operator push of `0003_`/`0004_` & Vercel env pending) |
+| Developer | Dev Ejay |
+| Traces | OWASP Top 10:2021 (`A01`–`A10`) · `ADR-0004` · tests `T-010`–`T-016` |
+
+> **As a System Administrator (SAM)** deploying Talaan to Vercel + Supabase, I want every security layer mapped to OWASP Top 10:2021 with AES-256-GCM application-layer encryption at rest, serverless Postgres rate limiting, confirmed-ledger DB immutability, CSP/HSTS headers, `src/proxy.ts` CSRF/session protection, and append-only audit logs.
+
+**Acceptance criteria:**
+- [x] Upgrade `next` & `eslint-config-next` to `^16.5.0` and achieve `0 vulnerabilities` on `npm audit` and `npm audit --omit=dev` (A06).
+- [x] Implement AES-256-GCM encryption at rest (`src/lib/security/crypto.ts`) with tenant/record AAD and `DATA_ENCRYPTION_KEY_PREVIOUS` rotation for `customers.phone_optional`, `reminders.message`, and `notebook-pages` blobs served via authenticated `GET /api/pages/[id]/image` (A01/A02/A08).
+- [x] Add `src/proxy.ts` (SSR cookie refresh, same-origin CSRF guard, route gate) and `next.config.ts` security headers/CSP/HSTS/`poweredByHeader: false` (A01/A05/A07).
+- [x] Add `0003_counter_payments_and_credit_limit.sql` (renamed from duplicate unapplied `0002_`) and `0004_security_hardening.sql` (`REVOKE ALL FROM PUBLIC, anon`, `FORCE RLS`, confirmed-row immutability triggers, SQL total recomputation in `confirm_page`, Storage bucket limits, Postgres `check_rate_limit` RPC, append-only `audit_logs`) (A01/A04/A08/A09).
+- [x] Harden all API routes, Zod schemas, magic-byte + 25 MP pixel-bomb upload guards, CSV formula neutralization, SSRF outbound URL guard, 12-char password policy, open-redirect guard, constant-time cron auth, demo kill-switch, and shared-device sign-out PII wipe (A01–A10).
+- [x] Pass all quality gates (`npx tsc --noEmit`, `npm run lint`, `npm test` 171/171 across 35 files, `npm audit`, `npm run build`) and sync full documentation suite.
+
+---
+
+### TAL-12 — Automated Encrypted Monthly Full + Daily Differential Backups & DR (SAM Phase 2)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 5 |
+| Status | ✅ Done (code, SQL & workflow verified; operator push of `0005_` & `BACKUP_ENCRYPTION_KEY` pending) |
+| Developer | Dev Ejay |
+| Traces | `ADR-0005` · `docs/ops.md` §5 · tests `T-017`–`T-019` |
+
+> **As a System Administrator (SAM)** operating Talaan on Vercel + Supabase, I want automated AES-256-GCM encrypted Monthly Full (day 1) + Daily Differential (days 2–31) backups with off-provider GitHub Artifacts redundancy, chain-aware retention, centavo checksum verification, and safe `--dry-run` restore drills.
+
+**Acceptance criteria:**
+- [x] Create `supabase/migrations/0005_backup_storage_bucket.sql` adding private `system-backups` bucket (`service_role` exclusive, 50 MB limit, zero `anon`/`authenticated` policies).
+- [x] Implement `src/lib/backup/` (`schemas.ts`, `bundle.ts`, `service.ts`) with `TLBK` AES-256-GCM + gzip + SHA-256 + deterministic centavo ledger checksum, Monthly Full + Daily Differential chain planner, chain-aware pruning (2 monthly chains / 60 days), and `--dry-run` default restore with post-restore live centavo verification.
+- [x] Add `GET /api/cron/backup` (`vercel.json` daily `0 18 * * *`), `.github/workflows/scheduled-backup.yml` (validated with `actionlint` 1.7.7), and Admin CLI scripts (`npm run backup`, `backup:verify`, `backup:restore`).
+- [x] Pass `T-017`–`T-019` (182/182 tests across 38 files), `tsc`, `eslint`, `actionlint`, `npm audit --omit=dev`, `npm run build`, and sync `ops.md`, `security.md`, `data-model.md`, `api.md`, `build.md`, `test-plan.md`, `flow.md`, and `ADR-0005`.
+
+---
+
+### TAL-13 — Migrate AI Engine to Google Gemini API (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup, SAM Phase 3)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 3 |
+| Status | ✅ Done (live-verified `smoke-test-extract.mjs` + unit tests `T-020`; push `0006_` & set Vercel `GEMINI_API_KEY`) |
+| Developer | Dev Ejay |
+| Traces | `ADR-0006` · `foundation.md` `Q6` · tests `T-020` |
+
+> **As a System Administrator (SAM)** deploying Talaan on Vercel, I want all AI calls migrated from ephemeral Meta Muse Glimmer 30B tunnels to Google Gemini API (`gemini-3.1-flash-lite` primary with automatic `gemini-2.5-flash` backup failover).
+
+**Acceptance criteria:**
+- [x] Update `src/lib/model.ts` to use Google Gemini OpenAI-compatible endpoint (`GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.1-flash-lite`, `GEMINI_BACKUP_MODEL=gemini-2.5-flash`) with `createChatCompletionWithFallback()` and SSRF validation (`assertSafeOutboundUrl`).
+- [x] Wire `createChatCompletionWithFallback()` in `/api/pages/extract`, `/api/reminders/draft`, `src/lib/ask/agent.ts`, and `scripts/`.
+- [x] Add `supabase/migrations/0006_gemini_default_model.sql` updating DB defaults on `pages.model` & `reminders.model`.
+- [x] Verify `T-020` (`src/lib/__tests__/model.test.ts`), live `smoke-test-extract.mjs`, full test suite, `tsc`, `lint`, `npm run build`, and sync `ADR-0006` + core docs.
+
+---
+
 ## §4. Hackathon Sprint Schedule (`S-01` §11)
 
 | Sprint | Dates | Goal | Status |
@@ -297,6 +359,9 @@
 | 2026-10-28 | Delivered full TAL-05: Phase 0 anonymous demo auth (`POST /api/auth/demo`), daily demo cleanup cron (`GET /api/cron/cleanup-demo`), extraction persistence (`src/services/pages.ts`), atomic confirm API (`API-02`) via Postgres RPC (`confirm_page`), Review UI (`/pages/[id]/review`), and Upload Dashboard (`/dashboard`). Verified with 47 passing tests (`T-005`). | Story delivery (`TAL-05`) | `TAL-05`, `TAL-01` |
 | 2026-10-28 | Delivered full TAL-06: Customer balance ledger (`API-03`: `GET /api/customers`, `GET /api/customers/[id]/balance`), Taglish payment reminder generator (`API-04`: `POST /api/reminders/draft`), `/customers` list, `/customers/[id]` detail screen with `ReminderCard`, confirmed page review sheet (`ConfirmedPageSheet`), and total store *utang* card (`TotalUtangCard`). Verified with 68 passing tests (`T-006`, `T-007`). | Story delivery (`TAL-06`) | `TAL-06` |
 | 2026-11-01 | Delivered TAL-09: Customer E-Resibo itemized statement slip modal (`CustomerReceiptModal`), CustomerBalanceCard integration, Pamalengke restock checklist modal (`PamalengkeChecklistModal`) with localStorage check persistence, and deterministic text formatters (`formatResiboText`, `formatPamalengkeListText`). | Story delivery (`TAL-09`) | `TAL-09` |
+| 2026-12-03 | Delivered TAL-11: OWASP Top 10:2021 security hardening baseline & AES-256-GCM encryption at rest for SAM Vercel deployment (`ADR-0004`). Patched `next@^16.5.0` (0 vulns), added `src/proxy.ts`, `next.config.ts` security headers/CSP/HSTS, `src/lib/security/*`, `GET /api/pages/[id]/image`, `0003_`/`0004_` migrations, and 33 new security tests (171/171 passing across 35 files). | SAM Phase 1 security hardening | `TAL-11` |
+| 2026-12-03 | Delivered TAL-12: Automated AES-256-GCM Monthly Full + Daily Differential backups & Disaster Recovery (`ADR-0005`). Added `0005_backup_storage_bucket.sql`, `src/lib/backup/*`, `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml` (`actionlint` clean), Admin CLI scripts, and tests `T-017`–`T-019` (182/182 passing across 38 files). | SAM Phase 2 backups & DR | `TAL-12` |
+| 2026-12-03 | Delivered TAL-13: Migrated AI engine from Meta Muse Glimmer 30B to Google Gemini API (`gemini-3.1-flash-lite` primary + automatic `gemini-2.5-flash` backup failover, `ADR-0006`), added `0006_gemini_default_model.sql`, verified live extraction (`2184ms`) and 187/187 tests (`T-020`). | SAM Phase 3 Gemini migration | `TAL-13` |
 
 
 ---

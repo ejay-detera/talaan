@@ -10,7 +10,7 @@
 
 ---
 
-> **As-built and planned rule.** As of `2026-10-27`, **zero SQL migrations exist in the repository** (`supabase/migrations/` is `⬜` Planned in `TAL-01`). The schema below is the canonical target specification derived from `S-01` §4 and locked `/grill-me` decisions (`Q2`, `Q3`, `Q8`), authored in compliance with `supabase-postgres-best-practices` (`schema-`, `security-`, `query-`). Once `TAL-01` creates `supabase/migrations/`, the migration files become the as-built authority.
+> **As-built authority (`2026-12-03`).** `supabase/migrations/` is the canonical DDL authority: `0001_initial_schema.sql` and `0002_confirm_page_rpc.sql` are verified applied on the linked Supabase instance; `0003_counter_payments_and_credit_limit.sql` (renamed from duplicate unapplied `0002_`) and `0004_security_hardening.sql` (OWASP Top 10:2021 hardening) are committed and ready for `npx supabase db push`. Authored per `supabase-postgres-best-practices` (`schema-`, `security-`, `query-`).
 
 ---
 
@@ -30,7 +30,7 @@
 
 ## 2. Entity Overview
 
-Target entity count: **5 tables** (`stores`, `customers`, `pages`, `entries`, `reminders`) + **1 private Storage bucket** (`notebook-pages`). Current count in repo migrations: **0** (`⬜` Planned in `TAL-01`).
+Entity count: **7 tables** (`stores`, `customers`, `pages`, `entries`, `reminders`, `rate_limits`, `audit_logs`) + **2 private Storage buckets** (`notebook-pages`, `system-backups`). Migrations in repo: `0001_initial_schema.sql`, `0002_confirm_page_rpc.sql`, `0003_counter_payments_and_credit_limit.sql`, `0004_security_hardening.sql`, `0005_backup_storage_bucket.sql`.
 
 ```mermaid
 erDiagram
@@ -46,7 +46,8 @@ erDiagram
 | Identity and tenancy | `stores` (linked to `auth.users` via `owner_id`) |
 | Core ledger domain | `customers`, `pages`, `entries` |
 | Action / communication | `reminders` |
-| Object storage | Supabase Storage private bucket `notebook-pages` |
+| Security & operations (`0004_security_hardening.sql`) | `rate_limits` (service-role only, OWASP A04), `audit_logs` (append-only, OWASP A09) |
+| Object storage | Supabase Storage private buckets `notebook-pages` (10 MB max, MIME-restricted, AES-256-GCM `.enc` blobs) & `system-backups` (`0005_backup_storage_bucket.sql`, 50 MB max, `service_role` exclusive) |
 
 ---
 
@@ -91,7 +92,7 @@ Purpose: Represents an uploaded notebook page, supplier receipt, or typed list a
 | `has_page_discrepancy` | `boolean` | No | `false` | — | No | `true` when `written_total IS NOT NULL AND computed_total <> written_total` |
 | `status` | `text` | No | `'processing'` | `CHECK (status IN ('processing', 'needs_review', 'retake_requested', 'confirmed'))` | No | Lifecycle state ([`glossary.md`](glossary.md) §3) |
 | `retake_reason` | `text` | Yes | `null` | — | No | Populated when `flag_unreadable` sets `status = 'retake_requested'` |
-| `model` | `text` | No | `'muse-glimmer'` | — | No | Model identifier logged for provenance and eval filtering (`S-01` §4) |
+| `model` | `text` | No | `'gemini-3.1-flash-lite'` | — | No | Model identifier logged for provenance and eval filtering (`0006_`, `ADR-0006`) |
 | `latency_ms` | `integer` | Yes | `null` | `CHECK (latency_ms >= 0)` | No | End-to-end model extraction latency in milliseconds |
 | `created_at` | `timestamptz` | No | `now()` | — | No | Upload timestamp |
 | `confirmed_at` | `timestamptz` | Yes | `null` | — | No | Timestamp when owner confirmed the page |
@@ -129,8 +130,34 @@ Purpose: Stores drafted Taglish payment reminders generated for a customer.
 | `customer_id` | `uuid` | No | — | FK → `customers(id) ON DELETE CASCADE`, Indexed | No | Target customer |
 | `tone` | `text` | No | `'friendly'` | `CHECK (tone IN ('friendly', 'firm'))` | No | `'friendly'` (*Malumanay*) or `'firm'` (*Pormal*) |
 | `message` | `text` | No | — | — | Yes | Drafted Taglish message text |
-| `model` | `text` | No | `'muse-glimmer'` | — | No | Model that drafted the reminder |
+| `model` | `text` | No | `'gemini-3.1-flash-lite'` | — | No | Model that drafted the reminder (`0006_`, `ADR-0006`) |
 | `created_at` | `timestamptz` | No | `now()` | — | No | Creation timestamp |
+
+### 3.6 `rate_limits` (`0004_security_hardening.sql` — OWASP A04)
+
+Purpose: Serverless-safe rate-limit buckets persisted in Postgres for Vercel deployments. Inaccessible to `anon` and `authenticated` (`REVOKE ALL`; mutated exclusively via `SECURITY DEFINER` RPC `public.check_rate_limit(p_key, p_limit, p_window_seconds)` granted only to `service_role`).
+
+| Field | Type | Null | Default | Constraint | PII | Description |
+|---|---|:---:|---|---|:---:|---|
+| `key` | `text` | No | — | PK | No | Scoped rate-limit bucket key (e.g., `send_sms:<uid>`) |
+| `count` | `integer` | No | `1` | `CHECK (count >= 0)` | No | Request count within active window |
+| `reset_at` | `timestamptz` | No | — | Indexed | No | Window expiration timestamp |
+
+### 3.7 `audit_logs` (`0004_security_hardening.sql` — OWASP A09)
+
+Purpose: Append-only security and financial audit trail recording sensitive actions (`page_confirmed`, `direct_payment_recorded`, `sms_sent`, `ledger_exported`, `demo_cleanup_run`, `rate_limit_exceeded`). Protected by `BEFORE UPDATE OR DELETE` immutability trigger (`AUDIT_LOG_IMMUTABLE`).
+
+| Field | Type | Null | Default | Constraint | PII | Description |
+|---|---|:---:|---|---|:---:|---|
+| `id` | `uuid` | No | `gen_random_uuid()` | PK | No | Audit event identifier |
+| `occurred_at` | `timestamptz` | No | `now()` | Indexed `(store_id, occurred_at desc)` | No | Event timestamp |
+| `actor_id` | `uuid` | Yes | `null` | FK → `auth.users(id) ON DELETE SET NULL`, Indexed | No | Acting authenticated user (null for cron/unauthenticated denials) |
+| `store_id` | `uuid` | Yes | `null` | FK → `stores(id) ON DELETE SET NULL`, Indexed | No | Owning store |
+| `action` | `text` | No | — | `CHECK (char_length(trim(action)) > 0)` | No | Canonical action name (`src/lib/security/audit.ts`) |
+| `target_type` | `text` | Yes | `null` | — | No | Target domain type (`page`, `customer`, `route`, `cron`, `auth`) |
+| `target_id` | `text` | Yes | `null` | — | No | Target UUID or route path |
+| `status` | `text` | No | — | `CHECK (status IN ('success', 'denied', 'error'))` | No | Event outcome |
+| `metadata` | `jsonb` | No | `'{}'` | — | No | Sanitized, non-PII structured event details |
 
 ---
 
@@ -167,16 +194,19 @@ stateDiagram-v2
 
 ## 6. Access Control per Entity
 
-Policy source: `supabase/migrations/0001_initial_schema.sql` (`⬜` Planned in `TAL-01`). Using `(select auth.uid())` per `supabase-postgres-best-practices` (`security-rls` / `query-rls-initplan`) so Postgres caches the `auth.uid()` evaluation per query:
+Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_hardening.sql`. All policies are scoped explicitly `TO authenticated` with `FORCE ROW LEVEL SECURITY` and cached `(select auth.uid())` per `supabase-postgres-best-practices` (`security-rls-basics`, `security-rls-performance`, `security-privileges`). All grants on core tables and `confirm_page` are revoked from `PUBLIC` and `anon`.
 
-| Entity | Read | Write | Mechanism |
-|---|---|---|---|
-| `stores` | `store_owner` (`owner_id = (select auth.uid())`) | `store_owner` (`owner_id = (select auth.uid())`) | Postgres RLS |
-| `customers` | `store_owner` (`store_id IN (SELECT id FROM stores WHERE owner_id = (select auth.uid()))`) | Same | Postgres RLS |
-| `pages` | Same | Same | Postgres RLS |
-| `entries` | Same | Same | Postgres RLS |
-| `reminders` | Same | Same | Postgres RLS |
-| `storage.objects` (`notebook-pages`) | `store_owner` (folder prefix `{store_id}/*`) | Same | Supabase Storage RLS + Signed URLs |
+| Entity | Read | Write | Immutability / Encryption | Mechanism |
+|---|---|---|---|---|
+| `stores` | `authenticated` (`owner_id = (select auth.uid())`) | `SELECT, INSERT, UPDATE` (no `DELETE`) | — | Postgres RLS + `FORCE RLS` |
+| `customers` | `authenticated` (`store_id` owned) | `SELECT, INSERT, UPDATE` | `phone_optional` AES-256-GCM encrypted at app layer (`enc:v1:`) | Postgres RLS + `src/lib/security/crypto.ts` |
+| `pages` | `authenticated` (`store_id` owned) | `SELECT, INSERT, UPDATE` (no `DELETE`) | Confirmed rows immutable via `trg_prevent_confirmed_page_mutation`; totals recomputed inside `confirm_page` SQL | Postgres RLS + Trigger + RPC |
+| `entries` | `authenticated` (`store_id` owned) | `SELECT, INSERT, UPDATE, DELETE` (unconfirmed only) | Confirmed rows immutable via `trg_prevent_confirmed_entry_mutation` | Postgres RLS + Trigger |
+| `reminders` | `authenticated` (`store_id` owned) | `SELECT, INSERT` (append-only) | `message` AES-256-GCM encrypted at app layer (`enc:v1:`) | Postgres RLS + `src/lib/security/crypto.ts` |
+| `rate_limits` | None (`service_role` only) | `check_rate_limit` RPC (`service_role` only) | `REVOKE ALL` from `PUBLIC, anon, authenticated` | `SECURITY DEFINER` RPC |
+| `audit_logs` | `authenticated` (own `actor_id` or `store_id`) | `INSERT` only (`authenticated` / `service_role`) | Append-only via `trg_prevent_audit_log_mutation` (zero `UPDATE`/`DELETE`) | Postgres RLS + Trigger |
+| `storage.objects` (`notebook-pages`) | `authenticated` (`{store_id}/*`) via `/api/pages/[id]/image` | `INSERT` (`upsert: false`, 10 MB max, MIME-restricted) | Binary AES-256-GCM (`TLN1` envelope) decrypted server-side | Storage RLS + Bucket Limits + `crypto.ts` |
+| `storage.objects` (`system-backups`) | None (`service_role` only) | `service_role` only (50 MB max, `application/octet-stream`) | Whole-archive AES-256-GCM (`TLBK` envelope) via `BACKUP_ENCRYPTION_KEY` | Zero `anon`/`authenticated` policies (`0005_backup_storage_bucket.sql`) |
 
 ---
 
@@ -196,7 +226,7 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` (`⬜` Planned in `
 
 | Topic | Rule |
 |---|---|
-| Location and naming | `supabase/migrations/NNNN_description.sql` (`⬜` Planned in `TAL-01`) |
+| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0006` in repo; unique monotonic prefixes) |
 | Direction | Forward-only SQL migrations |
 | Who runs them | Developer via Supabase CLI (`npx supabase db push` / SQL Editor) |
 | Edited after merge? | Never. Add a new migration file |

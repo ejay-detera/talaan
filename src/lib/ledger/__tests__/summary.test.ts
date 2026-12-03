@@ -148,5 +148,40 @@ describe("formatLedgerCsv (US-08)", () => {
       '2026-10-27,"Aling ""Nena"", Jr.","Pancit Canton, Chilimansi",credit,3,12.50,37.50,page-123'
     );
   });
+
+  it("neutralizes CSV formula injection payloads (OWASP A03)", () => {
+    const rows: SummaryLedgerRow[] = [
+      {
+        id: "e1",
+        page_id: "page-1",
+        page_date: "2026-10-27",
+        customer_name: '=HYPERLINK("http://evil.com","Pay")',
+        item: "+CMD|' /C calc'!A0",
+        quantity: 1,
+        unit_price: 20,
+        amount: 20,
+        entry_type: "credit",
+        confirmed_by_user: true,
+      },
+      {
+        id: "e2",
+        page_id: "page-2",
+        page_date: "2026-10-27",
+        customer_name: "@SUM(A1:A10)",
+        item: "-2+3",
+        quantity: 1,
+        unit_price: 10,
+        amount: 10,
+        entry_type: "credit",
+        confirmed_by_user: true,
+      },
+    ];
+
+    const csv = formatLedgerCsv(rows);
+    expect(csv).toContain(`"'=HYPERLINK(""http://evil.com"",""Pay"")"`);
+    expect(csv).toContain("'+CMD|' /C calc'!A0");
+    expect(csv).toContain("'@SUM(A1:A10)");
+    expect(csv).toContain("'-2+3");
+  });
 });
 

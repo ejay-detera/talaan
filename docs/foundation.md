@@ -21,7 +21,7 @@
 |---|---|
 | Lifecycle stage | **Build**. Repository contains the Next.js 16.4.3 / React 19.3.0 / Tailwind v4 scaffold (`S-10`); product features are `⬜` Planned across SAD, SDD, PRD, Flow, and Sprint docs. |
 | Source basis | **Brief**: `S-01` (*Talaan: Notebook-to-Ledger Agent for Sari-Sari Stores*, Draft v1, 2026-10-27) in [`evidence.md`](evidence.md) §2 |
-| Context | **Competition**: Meta Global AI Developer Hackathon (Oct 26 – Nov 4, 2026) · Track: Indie Developer · Problem Statement: *Build for Your World* |
+| Context | **Originally built for:** Meta Global AI Developer Hackathon (Oct 26 – Nov 4, 2026) · **Active phase (`2026-12-03`):** System Administration Management (SAM) — Deployed Vercel + Supabase system hardening (Phase 1: OWASP Top 10:2021 Security & AES-256-GCM at Rest [`ADR-0004`]; Phase 2: Backups & DR; Phase 3: Gemini API migration) |
 
 **Active modules.** Inactive module files (`mobile-client.md`) are removed from `docs/modules/`.
 
@@ -29,7 +29,7 @@
 |---|:---:|---|---|
 | Payments and ledger | **Y** | Talaan maintains a financial *utang* (credit), *bayad* (payment), and cash-sale bookkeeping ledger requiring two-phase prepare/confirm, fail-closed centavo arithmetic, append-only confirmed records, and real-time automated SMS payment reminder dispatch via SMS API PH (`src/lib/sms.ts`, with graceful fallback to manual Copy/Share drafts). | [`modules/payments-ledger.md`](modules/payments-ledger.md) |
 | Mobile client | **N** | Native mobile apps are out of scope (`S-01` §8). Talaan ships as a mobile-first Next.js web app; 44×44px touch targets and mobile viewport rules live in [`dsd.md`](dsd.md). | Deleted (`N/A`) |
-| AI component | **Y** | Core extraction, Taglish reminder drafting, and "Tanungin si Talaan" conversational ledger querying call Meta's open-weights **Muse Glimmer 30B** model behind a strict Zod schema, Deterministic Hallucination Guard (`src/lib/ask/guard.ts`), and human-in-the-loop gate. | [`modules/ai-component.md`](modules/ai-component.md) |
+| AI component | **Y** | Core extraction, Taglish reminder drafting, and "Tanungin si Talaan" conversational ledger querying call **Google Gemini API** (`gemini-3.1-flash-lite` primary + automatic `gemini-2.5-flash` backup via `ADR-0006`) behind strict Zod schemas, Deterministic Hallucination Guard (`src/lib/ask/guard.ts`), and human-in-the-loop gate. | [`modules/ai-component.md`](modules/ai-component.md) |
 
 ---
 
@@ -41,7 +41,7 @@
 
 **Talaan** is a mobile-first web application and AI bookkeeping agent that turns a phone photo of a handwritten sari-sari store *utang* (credit) notebook page, supplier receipt, or typed list into a clean, arithmetic-checked digital ledger. The platform manages the complete notebook-to-ledger lifecycle: **1. Capture & Pre-process**, **2. Structured Extraction & Deterministic Discrepancy Check (Prepare Phase)**, **3. Human-in-the-Loop Review & Ledger Commit (Confirm Phase)**, and **4. Customer Balance Tracking, Automated SMS Reminders, & Conversational Ledger Agent (Act Phase)**.
 
-The brief specifies a **Next.js (App Router) + React + Tailwind CSS** client and API route layer; **TypeScript**; **Supabase (Postgres, Private Storage, Auth + RLS)**; **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b` served via OpenAI-compatible endpoint on Kaggle/NVIDIA NIM); **Brevo Custom SMTP Relay** for 6-digit OTP verification and password recovery; **SMS API PH** for automated SMS reminders; **Zod** for schema validation; **sharp** for image pre-processing; **Vitest** for unit and evaluation testing; and deterministic TypeScript ledger math in `src/lib/ledger`.
+The brief specifies a **Next.js (App Router) + React + Tailwind CSS** client and API route layer; **TypeScript**; **Supabase (Postgres, Private Storage, Auth + RLS)**; **Google Gemini API** (`gemini-3.1-flash-lite` primary + automatic `gemini-2.5-flash` backup via OpenAI-compatible endpoint, `ADR-0006`); **Brevo Custom SMTP Relay** for 6-digit OTP verification and password recovery; **SMS API PH** for automated SMS reminders; **Zod** for schema validation; **sharp** for image pre-processing; **Vitest** for unit and evaluation testing; and deterministic TypeScript ledger math in `src/lib/ledger`.
 
 ### Brief-defined and user-locked product decisions
 
@@ -55,13 +55,13 @@ The brief specifies a **Next.js (App Router) + React + Tailwind CSS** client and
 | Agent execution pattern | **Two-Phase Split:** Single-turn vision extraction (`extract_rows` / `flag_unreadable`) + deterministic TS math (`find_discrepancies`) on upload; human review gate before DB save (`add_entries`); on-demand tool calls for `draft_reminder` / `restock_list` | Locked user decision (`Q1`) |
 | Entry classification | Every row is typed as `'credit'` (*utang* owed), `'payment'` (*bayad* reducing debt), or `'cash_sale'` (paid immediately), with auto-matched or 1-tap created customer records | Locked user decision (`Q2`) |
 | Discrepancy checking | **Two-Level Deterministic Math (`src/lib/ledger`):** Row-level (`quantity * unit_price === amount` when unit price is written) + Page-level (`computed_total === written_total`). Zero LLM arithmetic. | Locked user decision (`Q3`) |
-| Model policy | **Meta Muse Glimmer 30B** is the exclusive canonical engine suite-wide (`ADR-0003`). Zero secondary or fallback model. Active model logged per page in `pages.model`. Fails closed if model unavailable. | Directly stated (`S-01` §4, `ADR-0003`) |
+| Model policy | **Google Gemini API (`ADR-0006`):** Primary `gemini-3.1-flash-lite` with automatic failover to `gemini-2.5-flash` backup via `src/lib/model.ts`. Active model used logged per record in `pages.model` / `reminders.model`. Fails closed if API key unavailable. *(Supersedes `ADR-0003` for SAM deployment.)* | Locked user decision (`Q6` / `ADR-0006`) |
 | Design system | **"The Notebook, Kept"** (`impeccable`, [`docs/design.md`](design.md)): High-contrast daylight mode (`#F2F5EC` paper, `#FFFFFF` sheet, `#1E3FAE` ink, `#C8302F` red margin, `#FFE14D` highlighter, `Bricolage Grotesque` + `Atkinson Hyperlegible Next` + `Caveat`) | Locked user decision (`Q7`) |
 | Implementation status | Full Auth with Brevo SMTP (`/login`, `/auth/confirm`, `/reset-password`), Extraction (`/api/pages/extract`), Two-Ply Review (`/pages/[id]/review`), Balances (`/customers`), Direct Payments (`/api/customers/[id]/payments`), Automated SMS (`/api/reminders/send-sms`), Conversational Agent (`POST /api/ask` + Hallucination Guard), Store Summary (`/summary`), and CSV Export (`/api/ledger/export`) | Verified in repository (`137 tests passing`) |
 
 ### Proposed architecture in one paragraph
 
-Talaan runs as a unified **Next.js App Router** application in TypeScript. On the client, a mobile-first React + Tailwind CSS interface captures or uploads a notebook photo. On the server, Next.js Route Handlers (`src/app/api/`) pre-process the image with `sharp`, store the private image in **Supabase Storage**, and call a single OpenAI-compatible model client (`src/lib/model.ts`) pointed exclusively at **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b`). Model outputs are strictly parsed with **Zod** (`src/lib/schemas.ts`), then passed to deterministic ledger functions (`src/lib/ledger/`) that compute row-level and page-level totals in integer centavos. Staged extractions are reviewed and confirmed by the store owner before being committed to **Supabase Postgres** tables protected by **Supabase Auth** and **Row-Level Security (RLS)**.
+Talaan runs as a unified **Next.js App Router** application in TypeScript deployed on Vercel. On the client, a mobile-first React + Tailwind CSS interface captures or uploads a notebook photo. On the server, Next.js Route Handlers (`src/app/api/`) pre-process the image with `sharp`, encrypt and store the private image in **Supabase Storage**, and call a single OpenAI-compatible model client (`src/lib/model.ts`) targeting **Google Gemini API** (`gemini-3.1-flash-lite` primary with automatic failover to `gemini-2.5-flash`). Model outputs are strictly parsed with **Zod** (`src/lib/schemas.ts`), then passed to deterministic ledger functions (`src/lib/ledger/`) that compute row-level and page-level totals in integer centavos. Staged extractions are reviewed and confirmed by the store owner before being committed to **Supabase Postgres** tables protected by **Supabase Auth**, **Row-Level Security (RLS)**, and **AES-256-GCM** PII encryption.
 
 ### Core workflow at a glance
 
@@ -355,8 +355,8 @@ Naming these groups in the brief establishes product positioning only—no endor
 | Framework | **Next.js 16.4.3 (App Router) + TypeScript 5** | Unified mobile-first web UI and API Route Handlers | ✅ Installed (`package.json`) |
 | UI & Styling | **React 19.3.0 + Tailwind CSS v4** | Component rendering and responsive styling tokens (`src/app/globals.css`) | ✅ Installed (`package.json`) |
 | Database & Auth | **Supabase (Postgres + Auth + RLS + Private Storage)** | Store/customer/page/entry/reminder persistence, tenant isolation, and private notebook photo storage | ✅ Installed (`@supabase/supabase-js`, `supabase/migrations/`) |
-| Main AI Model | **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b` via NVIDIA NIM / Kaggle 2x T4 GPU) | Multimodal handwriting extraction & Taglish tool calling via OpenAI-compatible endpoint | ✅ Implemented (`src/lib/model.ts`) |
-| Model Client | **`openai` npm package (`src/lib/model.ts`)** | Single client abstraction pointed exclusively at Meta Muse Glimmer 30B via `GLIMMER_BASE_URL` and `GLIMMER_API_KEY` (`ADR-0003`) | ✅ Installed (`package.json`) |
+| Main AI Model | **Google Gemini API** (`gemini-3.1-flash-lite` primary + `gemini-2.5-flash` backup) | Multimodal handwriting extraction, Taglish reminders & Ask Talaan tool calling via OpenAI-compatible endpoint | ✅ Implemented (`src/lib/model.ts`, `ADR-0006`) |
+| Model Client | **`openai` npm package (`src/lib/model.ts`)** | Single client abstraction with automatic 3.1 → 2.5 failover (`createChatCompletionWithFallback`) via `GEMINI_API_KEY` | ✅ Installed (`package.json`) |
 | Schema Validation | **Zod (`src/lib/schemas.ts`)** | Fail-closed validation of all LLM outputs and API payloads before DB writes | ✅ Installed (`package.json`) |
 | Image Prep | **`sharp` (`src/lib/image.ts`)** | Server-side resize, auto-rotate, contrast enhancement, and cropping | ✅ Installed (`package.json`) |
 | Ledger Math | **TypeScript (`src/lib/ledger/`)** | Deterministic centavo-exact row and page arithmetic & discrepancy detection | ✅ Implemented & Tested (`TAL-04`) |
@@ -366,7 +366,7 @@ Naming these groups in the brief establishes product positioning only—no endor
 
 - **Local open-weights privacy:** Muse Glimmer runs on self-hosted/Kaggle GPU instances rather than third-party commercial data-harvesting clouds (`S-01` §3).
 - **Consented/synthetic data only:** Only synthetic or explicitly consented, redacted notebook pages are used in the repo, evaluation set, and demo (`S-01` §4, §8).
-- **Private storage & RLS:** Notebook photos reside in a private Supabase Storage bucket accessed via signed URLs; all Postgres tables enforce Row-Level Security (`stores.owner_id = auth.uid()`).
+- **Private storage, AES-256-GCM at rest & RLS (`ADR-0004`, OWASP Top 10:2021):** Customer phones (`customers.phone_optional`), reminder drafts (`reminders.message`), and notebook photos (`notebook-pages` `.enc` blobs) are encrypted at the application layer with AES-256-GCM (`src/lib/security/crypto.ts`) with tenant/record AAD binding; photos stream only through authenticated, RLS-verified `GET /api/pages/[id]/image`; all Postgres tables enforce `FORCE ROW LEVEL SECURITY` (`TO authenticated`) with confirmed-row immutability triggers, Postgres-backed rate limiting, and append-only `audit_logs`.
 - **Deterministic financial integrity:** All arithmetic happens in code (`src/lib/ledger`), and every row requires human confirmation (`confirmed_by_user = true`) before affecting balances.
 
 ---
@@ -429,7 +429,7 @@ Talaan aligns with:
 | **Q3** | Discrepancy check depth | Resolved via user decision: **Two-level check** (row `qty * unit_price` + page `computed_total vs written_total`) | Catches both line-item multiplication errors and page addition mistakes |
 | **Q4** | Muse Glimmer Filipino/Taglish handwriting accuracy | **Open (`A-05`)** — Day 3 Gate on 10 real pages (target ≥80% row accuracy) | Determines whether MVP processes messy cursive/handwriting or narrows to printed receipts/typed lists |
 | **Q5** | Kaggle 2x T4 / NVIDIA NIM inference latency & tunnel stability | **Open (`A-06`)** — Benchmark endpoint latency across single-page extractions | Determines whether deployed Vercel app can call Kaggle or if demo runs `next dev` locally |
-| **Q6** | Single-model architecture vs. dual provider | Resolved via user decision: **100% Pure Meta Muse Glimmer 30B (`ADR-0003`)** | Eliminates dual-provider divergence and guarantees full Meta model compliance |
+| **Q6** | Single-model architecture vs. Gemini API with backup | Resolved via SAM Phase 3 decision: **Google Gemini API (`gemini-3.1-flash-lite` + `gemini-2.5-flash` backup, `ADR-0006`)** | Eliminates ephemeral Kaggle tunnel failures for Vercel SAM deployment |
 | **Q7** | Visual design system & token authority | Resolved via user decision (`impeccable`): **The Notebook, Kept** | Establishes token authority in `src/app/globals.css` and [`design.md`](design.md) |
 | **Q8** | Commercial pricing & store owner willingness to pay | **Open (`A-02`, `A-03`, `A-04`)** — Pending 3–5 store owner interviews | Required before any post-hackathon commercial or SAM/SOM claim can be validated |
 
@@ -442,6 +442,6 @@ Talaan aligns with:
 | Q3 | **Decided** | `ADR-0001` / [`modules/payments-ledger.md`](modules/payments-ledger.md) | 2026-10-27 |
 | Q4 | **Open** | Pending Day 3 Gate (`TAL-03`) | — |
 | Q5 | **Open** | Pending benchmark (`TAL-03`) | — |
-| Q6 | **Decided** | `ADR-0003` (Retire Gemini; Pure Meta Muse Glimmer 30B) | 2026-11-02 |
+| Q6 | **Decided** | `ADR-0006` (Google Gemini 3.1 Primary + 2.5 Backup; supersedes `ADR-0003` (b)) | 2026-12-03 |
 | Q7 | **Decided** | [`design.md`](design.md) ("The Notebook, Kept") | 2026-10-27 |
 | Q8 | **Open** | [`bpd.md`](bpd.md) §4 / Pending interviews | — |

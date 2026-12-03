@@ -146,4 +146,15 @@ describe("T-007: Reminder Schemas", () => {
       ReminderDraftSchema.parse({ message: "   ", tone: "friendly" })
     ).toThrow();
   });
+
+  it("rejects non-UUID customer_id and unbounded numeric values (OWASP A03)", () => {
+    expect(() =>
+      DraftReminderRequestSchema.parse({ customer_id: "not-a-uuid", tone: "friendly" })
+    ).toThrow();
+    expect(() =>
+      PageExtractionSchema.parse({
+        rows: [{ customer: "A", item: "B", amount: Number.POSITIVE_INFINITY }],
+      })
+    ).toThrow();
+  });
 });

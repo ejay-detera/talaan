@@ -266,16 +266,28 @@ describe("aggregateEvalReport (T-008)", () => {
     expect(report.latency.p95Ms).toBe(3000);
   });
 
-  it("watermarks non-Glimmer runs as DRY RUN — UNOFFICIAL RUN", () => {
+  it("watermarks non-official runs as DRY RUN — UNOFFICIAL RUN", () => {
     const report = aggregateEvalReport([], {
       model: "mock-unsupported-model",
-      provider: "glimmer",
+      provider: "gemini",
       isOfficialMuseGlimmer: false,
       datasetDir: "eval/pages-30",
     });
 
     expect(report.isOfficialMuseGlimmer).toBe(false);
-    expect(report.watermark).toContain("DRY RUN — UNOFFICIAL RUN (NOT MUSE GLIMMER)");
+    expect(report.watermark).toContain("DRY RUN — UNOFFICIAL RUN");
+  });
+
+  it("watermarks Gemini API evaluation runs cleanly", () => {
+    const report = aggregateEvalReport([], {
+      model: "gemini-3.1-flash-lite",
+      provider: "gemini",
+      isOfficialMuseGlimmer: true,
+      datasetDir: "eval/pages-30",
+    });
+
+    expect(report.isOfficialMuseGlimmer).toBe(true);
+    expect(report.watermark).toBe("OFFICIAL GEMINI API EVALUATION (gemini-3.1-flash-lite)");
   });
 });
 

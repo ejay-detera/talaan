@@ -26,7 +26,30 @@ describe("GET /auth/confirm", () => {
     const res = await GET(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toContain("/login?error=");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=invalid_link");
+  });
+
+  it("blocks protocol-relative open redirect payloads (OWASP A01)", async () => {
+    mockVerifyOtp.mockResolvedValueOnce({ error: null });
+
+    const req = new NextRequest(
+      "http://localhost:3000/auth/confirm?token_hash=valid_hash&type=recovery&next=//evil.com/phish"
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
+  });
+
+  it("rejects non-allowlisted OTP type values (OWASP A07)", async () => {
+    const req = new NextRequest(
+      "http://localhost:3000/auth/confirm?token_hash=valid_hash&type=malicious_type"
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=invalid_link");
+    expect(mockVerifyOtp).not.toHaveBeenCalled();
   });
 
   it("redirects to login with error when verifyOtp fails", async () => {
@@ -40,7 +63,7 @@ describe("GET /auth/confirm", () => {
     const res = await GET(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toContain("/login?error=");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=invalid_link");
   });
 
   it("redirects to /dashboard on successful signup confirmation", async () => {

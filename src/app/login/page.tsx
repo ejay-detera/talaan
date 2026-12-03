@@ -22,6 +22,15 @@ import { Button } from "@/components/ui/button";
 
 type AuthMode = "signin" | "signup" | "otp" | "forgot";
 
+const MIN_PASSWORD_LENGTH = 12;
+const MAX_PASSWORD_LENGTH = 128;
+
+const ALLOWED_LOGIN_ERRORS: Record<string, string> = {
+  invalid_link:
+    "Invalid or expired verification link. Please request a new one.",
+  session_expired: "Your session has expired. Please sign in again.",
+};
+
 function LoginForm({
   initialMode = "signin",
   initialError = null,
@@ -78,13 +87,10 @@ function LoginForm({
       });
 
       if (error) {
-        if (error.message.toLowerCase().includes("email not confirmed")) {
-          setErrorMessage(
-            "Email not yet confirmed. Please check your inbox for the verification code or click 'Create Account' to resend."
-          );
-        } else {
-          setErrorMessage(error.message);
-        }
+        // Generic message avoids account enumeration (OWASP A07)
+        setErrorMessage(
+          "Invalid email or password, or email not yet verified."
+        );
       } else {
         router.push("/dashboard");
         router.refresh();
@@ -101,8 +107,10 @@ function LoginForm({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters.");
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+      setErrorMessage(
+        `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`
+      );
       return;
     }
 
@@ -114,7 +122,7 @@ function LoginForm({
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage("Unable to create account. Check your email or password requirements.");
       } else {
         setMode("otp");
         setResendCooldown(60);
@@ -218,9 +226,14 @@ function LoginForm({
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        // Always show neutral success copy to prevent email enumeration (OWASP A07)
+        setSuccessMessage(
+          "If an account matches that email, a password reset link has been sent."
+        );
       } else {
-        setSuccessMessage("Password reset email sent! Check your inbox.");
+        setSuccessMessage(
+          "If an account matches that email, a password reset link has been sent."
+        );
       }
     } catch {
       setErrorMessage("Unable to send reset email. Please retry.");
@@ -516,7 +529,9 @@ function LoginForm({
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 6 characters"
+                        placeholder="At least 12 characters"
+                        minLength={MIN_PASSWORD_LENGTH}
+                        maxLength={MAX_PASSWORD_LENGTH}
                         required
                         className="w-full min-h-[48px] pl-10 pr-10 py-2.5 bg-sheet border border-rule rounded-row text-sm text-pencil placeholder:text-muted focus:border-ink focus:ring-1 focus:ring-ink outline-none transition-all"
                       />
@@ -784,7 +799,11 @@ function LoginPageContent() {
     rawMode === "signin" || rawMode === "signup" || rawMode === "forgot" || rawMode === "otp"
       ? (rawMode as AuthMode)
       : "signin";
-  const initialError = searchParams.get("error");
+  const rawError = searchParams.get("error");
+  const initialError =
+    rawError && rawError in ALLOWED_LOGIN_ERRORS
+      ? ALLOWED_LOGIN_ERRORS[rawError]
+      : null;
 
   return <LoginForm key={modeKey} initialMode={initialMode} initialError={initialError} />;
 }

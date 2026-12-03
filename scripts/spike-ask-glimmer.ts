@@ -1,23 +1,22 @@
 /**
- * Phase 0 Spike: Tanungin si Talaan on Meta Muse Glimmer 30B
- *
- * Tests native text tool calling, response structure, and round-trip latency.
+ * Phase 0 / SAM Spike: Tanungin si Talaan on Gemini API (3.1 Primary + 2.5 Backup)
  *
  * Usage:
  *   npx tsx --env-file=.env scripts/spike-ask-glimmer.ts
  */
 
-import { getModelClient } from "../src/lib/model";
+import { createChatCompletionWithFallback, getModelClient } from "../src/lib/model";
 import type { ChatCompletionTool, ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 async function runSpike() {
   console.log("=================================================");
-  console.log("  Tanungin si Talaan — Glimmer Tool Spike Test   ");
+  console.log("  Tanungin si Talaan — Gemini Tool Spike Test    ");
   console.log("=================================================\n");
 
-  const { client, model } = getModelClient();
-  console.log("Model Target:", model);
-  console.log("Base URL:    ", client.baseURL);
+  const { client, model, backupModel } = getModelClient();
+  console.log("Primary Model:", model);
+  console.log("Backup Model: ", backupModel);
+  console.log("Base URL:     ", client.baseURL);
 
   const tools: ChatCompletionTool[] = [
     {
@@ -68,8 +67,7 @@ async function runSpike() {
 
   console.log("\n>>> Dispatching Call #1 (Tool Selection)...");
   const t0 = Date.now();
-  const res1 = await client.chat.completions.create({
-    model,
+  const { response: res1 } = await createChatCompletionWithFallback({
     messages,
     tools,
     tool_choice: "auto",
@@ -133,8 +131,7 @@ async function runSpike() {
 
   console.log("\n>>> Dispatching Call #2 (Taglish Synthesis)...");
   const t1 = Date.now();
-  const res2 = await client.chat.completions.create({
-    model,
+  const { response: res2 } = await createChatCompletionWithFallback({
     messages,
     max_tokens: 512,
   });

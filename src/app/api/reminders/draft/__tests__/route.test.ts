@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { POST } from "../route";
 import { NextRequest } from "next/server";
+import { isEncryptedText, decryptText } from "@/lib/security/crypto";
+import { resetLocalRateLimits } from "@/lib/security/rate-limit";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
-const mockGetModelClient = vi.fn();
 const mockCreateChatCompletion = vi.fn();
+const mockCreateWithFallback = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -17,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("@/lib/model", () => ({
-  getModelClient: vi.fn(() => mockGetModelClient()),
+  createChatCompletionWithFallback: (...args: unknown[]) => mockCreateWithFallback(...args),
 }));
 
 describe("POST /api/reminders/draft (API-04 / T-007)", () => {
@@ -25,16 +27,11 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetModelClient.mockReturnValue({
-      client: {
-        chat: {
-          completions: {
-            create: mockCreateChatCompletion,
-          },
-        },
-      },
-      model: "muse-glimmer",
-      provider: "glimmer",
+    resetLocalRateLimits();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    mockCreateWithFallback.mockImplementation(async (params: unknown) => {
+      const response = await mockCreateChatCompletion(params);
+      return { response, model: "gemini-3.1-flash-lite", usedFallback: false };
     });
   });
 
@@ -157,7 +154,7 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
             customer_id: customerId,
             tone: "friendly",
             message: "Magandang araw po Aling Nena! Paalala po sa utang na ₱36.00.",
-            model: "muse-glimmer",
+            model: "gemini-3.1-flash-lite",
             created_at: "2026-10-28T12:00:00Z",
           },
           error: null,
@@ -240,8 +237,13 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
         store_id: "s1",
         customer_id: customerId,
         tone: "friendly",
-        model: "muse-glimmer",
+        model: "gemini-3.1-flash-lite",
       })
+    );
+    const persistedArg = mockInsert.mock.calls[0][0] as { message: string };
+    expect(isEncryptedText(persistedArg.message)).toBe(true);
+    expect(decryptText(persistedArg.message, `reminder_msg:s1:${customerId}`)).toContain(
+      "₱36.00"
     );
   });
 });

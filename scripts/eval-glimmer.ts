@@ -10,7 +10,7 @@
 
 import fs from "fs/promises";
 import path from "path";
-import { getModelClient } from "../src/lib/model";
+import { createChatCompletionWithFallback, getModelClient } from "../src/lib/model";
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TOOLS } from "../src/lib/prompts/extraction";
 import { PageExtractionSchema } from "../src/lib/schemas";
 import { normalizeNotebookImage } from "../src/lib/image";
@@ -86,14 +86,12 @@ async function runSinglePage(
   jpgPath: string,
   truth: EvalGroundTruthPage
 ): Promise<PageScoreResult> {
-  const { client, model } = getModelClient();
   const rawBuffer = await fs.readFile(jpgPath);
   const normalized = await normalizeNotebookImage(rawBuffer);
   const dataUrl = `data:${normalized.mimeType};base64,${normalized.buffer.toString("base64")}`;
 
   const startMs = Date.now();
-  const response = await client.chat.completions.create({
-    model,
+  const { response } = await createChatCompletionWithFallback({
     messages: [
       { role: "system", content: EXTRACTION_SYSTEM_PROMPT },
       {
@@ -177,17 +175,12 @@ async function runSinglePage(
 
 async function main() {
   const { limit, dir } = parseArgs(process.argv.slice(2));
-  const { model, provider } = getModelClient();
-  const isOfficialMuseGlimmer = provider === "glimmer" && (model === "muse-glimmer" || model === "meta/muse-glimmer-30b");
+  const { model, backupModel, provider } = getModelClient();
+  const isOfficialRun = provider === "gemini";
 
   console.log("==============================================================");
-  if (isOfficialMuseGlimmer) {
-    console.log("  OFFICIAL META MUSE GLIMMER 30B EVALUATION HARNESS");
-  } else {
-    console.log("  [WARNING] DRY RUN — UNOFFICIAL MODEL (NOT MUSE GLIMMER)");
-    console.log(`  Active provider=${provider}, model=${model}`);
-    console.log("  Results will be watermarked as DRY RUN per docs/grounding.md");
-  }
+  console.log("  TALAAN GEMINI API EVALUATION HARNESS (SAM Phase 3)");
+  console.log(`  Primary: ${model} | Backup: ${backupModel}`);
   console.log("==============================================================");
 
   const datasetDir = path.resolve(process.cwd(), dir);
@@ -214,14 +207,14 @@ async function main() {
   const report = aggregateEvalReport(pageScores, {
     model,
     provider,
-    isOfficialMuseGlimmer,
+    isOfficialMuseGlimmer: isOfficialRun,
     datasetDir: dir,
   });
 
   const resultsDir = path.resolve(process.cwd(), "eval/results");
   await fs.mkdir(resultsDir, { recursive: true });
 
-  const filePrefix = isOfficialMuseGlimmer ? "glimmer-official-latest" : "dry-run-latest";
+  const filePrefix = isOfficialRun ? "gemini-eval-latest" : "dry-run-latest";
   const outJsonPath = path.join(resultsDir, `${filePrefix}.json`);
   const outMdPath = path.join(resultsDir, `${filePrefix}.md`);
 

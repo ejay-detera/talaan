@@ -1,6 +1,6 @@
 # Module: AI Component
 
-**Activated in** [`foundation.md`](../foundation.md) §0 (Active Modules). Talaan invokes multimodal LLM inference for handwritten notebook extraction (`extract_rows`), unreadable-page detection (`flag_unreadable`), Taglish reminder drafting (`draft_reminder`), and stretch restock suggestions (`restock_list`).
+**Activated in** [`foundation.md`](../foundation.md) §0 (Active Modules). Talaan invokes multimodal LLM inference for handwritten notebook extraction (`extract_rows`), unreadable-page detection (`flag_unreadable`), Taglish reminder drafting (`draft_reminder`), conversational ledger queries (`POST /api/ask`), and stretch restock suggestions.
 
 **Source of truth:** [`foundation.md`](../foundation.md) · **Grounding:** [`grounding.md`](../grounding.md)
 
@@ -8,75 +8,48 @@ This module governs AI **inside the product** (`src/lib/model.ts` and `src/lib/p
 
 ---
 
-> **Important Note for Hackathon Judges:** **Meta Muse Glimmer 30B is the exclusive and canonical engine of Talaan.** The product runs 100% on Meta's open-weights model (`meta/muse-glimmer-30b`) served via OpenAI-compatible endpoints on local/cooperative compute or NVIDIA NIM. Gemini has been completely retired suite-wide (`ADR-0003`).
+> **SAM Phase 3 Active Engine (`ADR-0006`):** Talaan runs on **Google Gemini API** via its OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`) with **`gemini-3.1-flash-lite`** as primary and **`gemini-2.5-flash`** as automatic backup. Supersedes `ADR-0003` (b).
 
 ## 1. Inventory
 
-| Component | Model / provider | Pinned version | Purpose | Input data | Output used for | Status |
+| Component | Model / provider | Pinned config | Purpose | Input data | Output used for | Status |
 |---|---|---|---|---|---|---|
-| **Primary Vision & Tool Agent** | **Meta Muse Glimmer 30B** (`meta/muse-glimmer-30b` via OpenAI-compatible endpoint) | `meta/muse-glimmer-30b` ([`evidence.md`](../evidence.md) §5) | `extract_rows`, `flag_unreadable`, `draft_reminder`, `restock_list` | Pre-processed notebook/receipt image (`sharp`) or confirmed customer debt items | Staged ledger rows (`needs_review`) and Taglish reminder drafts | ✅ Implemented (`src/lib/model.ts`) |
+| **Primary Vision & Tool Agent** | **Google Gemini 3.1 Flash Lite** (`gemini-3.1-flash-lite`) | `GEMINI_MODEL` (`ADR-0006`) | `extract_rows`, `flag_unreadable`, `draft_reminder`, `ASK_TOOLS` | Pre-processed notebook/receipt image (`sharp`) or confirmed ledger query | Staged ledger rows (`needs_review`), Taglish drafts, Ask synthesis | ✅ Live-verified (`2026-12-03`, `2184ms`) |
+| **Automatic Backup Model** | **Google Gemini 2.5 Flash** (`gemini-2.5-flash`) | `GEMINI_BACKUP_MODEL` (`ADR-0006`) | Automatic failover on primary 429/5xx/unavailable errors | Same as primary (`createChatCompletionWithFallback`) | Same as primary; exact model used persisted to DB | ✅ Live-verified (`2026-12-03`, `782ms`) |
 
-### Unified Client Rule (`src/lib/model.ts`)
-- Every model call goes through `src/lib/model.ts` using the `openai` npm package pointing to `GLIMMER_BASE_URL` and `GLIMMER_API_KEY`.
-- Model provider is permanently hardcoded to Meta Muse Glimmer 30B (`meta/muse-glimmer-30b`).
-- Every extraction writes the active model identifier (`process.env.GLIMMER_MODEL || "meta/muse-glimmer-30b"`) and `latency_ms` into the `pages` table.
-- If credentials or model endpoints are missing, the client fails closed immediately with `"The Model is currently unavailable, please try again later."`
+### Unified Client & Failover Rule (`src/lib/model.ts`)
+- Every model call goes through `src/lib/model.ts` (`createChatCompletionWithFallback` / `getModelClient`) using the `openai` npm package pointing to `GEMINI_BASE_URL` (SSRF-validated via `assertSafeOutboundUrl`) and `GEMINI_API_KEY`.
+- Primary defaults to `gemini-3.1-flash-lite` and automatically retries once on `gemini-2.5-flash` if primary throws (except when aborted by `AbortSignal`).
+- Every extraction and reminder persists the exact responding model name (`pages.model`, `reminders.model`) and extraction latency (`pages.latency_ms`).
+- If `GEMINI_API_KEY` is missing or `GEMINI_BASE_URL` fails SSRF validation, the client fails closed with `"The Model is currently unavailable, please try again later."`
 
 ---
 
 ## 2. Rules
 
-1. **Human in the loop before any ledger write.** The model never writes directly to confirmed customer balances. `POST /api/pages/extract` stages unconfirmed rows (`confirmed_by_user = false`, `pages.status = 'needs_review'`). Only an explicit human confirmation (`POST /api/pages/[id]/confirm`) transitions rows to `confirmed_by_user = true`.
-2. **Zero LLM arithmetic.** The model extracts numbers written on the page (`quantity`, `unit_price`, `amount`, `written_total`), but **all** multiplication, addition, discrepancy detection (`find_discrepancies`), and balance computation (`get_balance`) happen deterministically in TypeScript (`src/lib/ledger/`) and Postgres SQL.
-3. **Validate output with Zod.** Parse every tool-call argument and JSON response against `src/lib/schemas.ts` (`PageExtractionSchema`, `RetakeRequestSchema`, `ReminderDraftSchema`). Reject and return a structured error on schema failure. Never render model output unescaped.
-4. **Flag uncertainty instead of guessing.** Rows with `confidence < 0.80` or row-level math errors (`quantity * unit_price !== amount`) automatically set `needs_review = true`. When a page or region cannot be read, the agent invokes `flag_unreadable(region, reason)` rather than hallucinating entries.
-5. **No unnecessary personal data to third-party clouds.** Demo, repo, and evaluation datasets use only consented, redacted, or synthetic notebook pages (`S-01` §4, §8). In production/cooperative deployments, Muse Glimmer runs locally on open weights.
-6. **Treat handwritten and user text as untrusted.** Handwritten text inside notebook photos could contain prompt-injection strings. Because Talaan uses the **Two-Phase Split** (single extraction call returning a strict Zod-validated JSON schema, with no autonomous database-mutating tool execution), handwritten text cannot trigger unauthorized DB writes ([`security.md`](../security.md) §4 `T-03`).
-7. **Version prompts.** System prompts and tool definitions live in `src/lib/prompts/`, reviewed and versioned like code. All prompts and tool schemas target Meta Muse Glimmer 30B.
-8. **Disclose AI generation and active model.** Clearly label drafted Taglish reminders as AI drafts for owner review and record `meta/muse-glimmer-30b` in database records.
-9. **No invented performance.** Accuracy and latency figures remain `Not measured` until the Day 3 Gate (`TAL-03`) and the 30+ page Muse Glimmer evaluation (`TAL-07`) are executed and recorded in [`evidence.md`](../evidence.md) §3.
+1. **Human in the loop before any ledger write.** The model never writes directly to confirmed customer balances. `POST /api/pages/extract` stages unconfirmed rows (`confirmed_by_user = false`, `pages.status = 'needs_review'`). Only explicit human confirmation (`POST /api/pages/[id]/confirm`) transitions rows to `confirmed_by_user = true`.
+2. **Zero LLM arithmetic.** All multiplication, addition, discrepancy detection (`find_discrepancies`), and balance computation happen deterministically in TypeScript (`src/lib/ledger/`) and Postgres SQL.
+3. **Validate output with Zod.** Parse every tool-call argument and JSON response against `src/lib/schemas.ts` (`PageExtractionSchema`, `RetakeRequestSchema`, `ReminderDraftSchema`).
+4. **Deterministic Hallucination Guard (`src/lib/ask/guard.ts`).** Enforced on Ask tool synthesis, Ask direct no-tool replies, and `POST /api/reminders/draft` (+ 160-char clamp).
+5. **Flag uncertainty instead of guessing.** Rows with `confidence < 0.80` or math errors automatically set `needs_review = true`; illegible pages invoke `flag_unreadable`.
+6. **Treat handwritten and user text as untrusted.** Prompt injection in notebook photos cannot execute DB writes due to the Two-Phase Split + Zod validation ([`security.md`](../security.md) §4 `T-03`).
+7. **Consent/synthetic data boundary.** SAM/demo datasets use only consented, redacted, or synthetic notebook pages (`S-01` §4, §8).
 
 ---
 
-## 3. Evaluation Plan (Muse Glimmer Only)
-
-Per `S-01` §8 and §9, evaluation runs exclusively on **Muse Glimmer 30B** (`pages.model = 'meta/muse-glimmer-30b'`):
-
-| Metric | Method | Dataset | Target | Baseline | Status |
-|---|---|---|---|---|---|
-| **Day 3 Handwriting Gate (Row Accuracy)** | Exact row match (`customer`, `item`, `amount`, `entry_type`) on 10 real pages | `eval/gate-10/` (10 pages) | **≥ 80%** (`A-05`) | Not measured | ⬜ (`TAL-03`) |
-| **Field-Level Accuracy** | Per-field accuracy (`customer`, `item`, `amount`, `entry_type`) | `eval/pages-30/` (30+ pages) | **TBD** (report actual) | Not measured | ⬜ (`TAL-07`) |
-| **Row-Level Accuracy** | All fields in row match ground truth | `eval/pages-30/` (30+ pages) | **TBD** (report actual) | Not measured | ⬜ (`TAL-07`) |
-| **Total-Match Rate** | `computed_total === written_total` after human review | `eval/pages-30/` (30+ pages) | **TBD** (report actual) | Not measured | ⬜ (`TAL-07`) |
-| **Discrepancy Detection Rate** | True positive rate & false alarm rate on planted arithmetic errors | `eval/pages-30/` (with planted errors) | **100% deterministic math** once numbers extracted | Not measured | ⬜ (`TAL-07`) |
-| **Inference Latency (`latency_ms`)** | Seconds per page on Kaggle 2x T4 across reasoning levels | `eval/pages-30/` on 2x T4 | **TBD** (report actual) | Not measured | ⬜ (`TAL-07`) |
-| **Review Flag Rate** | Share of rows flagged `needs_review = true` vs. silent errors | `eval/pages-30/` (30+ pages) | **TBD** (report actual) | Not measured | ⬜ (`TAL-07`) |
-
----
-
-## 4. Failure Modes
+## 3. Failure Modes
 
 | Failure | Detection | Fallback | Owner |
 |---|---|---|---|
-| **Illegible handwriting / blurry photo** | `flag_unreadable` tool call or low row confidence (`< 0.80`) | Set `pages.status = 'retake_requested'` and prompt owner with specific retake instructions; highlight `needs_review` rows in Red Margin Gutter | Dev Ejay |
-| **Handwriting Gate < 80% on Day 3** | Evaluation script on 10 real pages (`TAL-03`) | Narrow input scope to printed supplier receipts and typed lists, or pivot per `S-01` §8 | Dev Ejay |
-| **Malformed JSON / schema validation error** | Zod schema validation (`src/lib/schemas.ts`) fails | Return structured `VALIDATION_ERROR`, log raw response in dev, and tune Glimmer tool prompt template | Dev Ejay |
-| **Kaggle 2x T4 timeout or tunnel drop** | Request timeout (`MODEL_TIMEOUT`) or health-check failure on `GLIMMER_BASE_URL` | Keep calls single-turn (low reasoning, 32K context, `sharp`-cropped image); run `next dev` locally against tunnel for demo (`RB-01`, `RB-02`) | Dev Ejay |
-| **Prompt injection in notebook image** | Zod schema enforcement + Two-Phase Split | Ignore non-schema instructions; require explicit owner confirmation (`POST /api/pages/[id]/confirm`) | Dev Ejay |
-
----
-
-## 5. Cost, Latency, Logging
-
-- **Token cost:** Zero marginal per-token cost on self-hosted / Kaggle **Muse Glimmer 30B** (Apache 2.0 open weights).
-- **Latency mitigation (`S-01` §8):** Pre-crop and resize images with `sharp`, use low reasoning setting, cap context at 32K for single-page calls, send one image per call, and show an honest progress state (`Reading Page…`) in the UI.
-- **Logging:** Log `model` and `latency_ms` on every `pages` record. Never log API keys or unredacted customer PII in console output.
+| **Primary model (`gemini-3.1-flash-lite`) returns 429/503** | Exception in `createChatCompletionWithFallback()` | Automatic single retry on `gemini-2.5-flash`; logs `gemini-2.5-flash` in `pages.model` | Dev Ejay |
+| **Both Gemini models fail on reminders or Ask** | Catch in `/api/reminders/draft` or `runAskAgent()` | Calibrated deterministic Taglish template or `generateFallbackAnswer()` | Dev Ejay |
+| **Illegible handwriting / blurry photo** | `flag_unreadable` tool call or low row confidence (`< 0.80`) | Set `pages.status = 'retake_requested'` and prompt owner with retake instructions | Dev Ejay |
+| **Malformed JSON / schema validation error** | Zod schema validation (`src/lib/schemas.ts`) fails | Return sanitized `VALIDATION_ERROR` / `EXTRACTION_FAILED` | Dev Ejay |
 
 ---
 
 ## Self-Check
 
-- [x] Every component names a pinned model/provider in [`evidence.md`](../evidence.md) §5
+- [x] Primary (`gemini-3.1-flash-lite`) and Backup (`gemini-2.5-flash`) models live-verified on `2026-12-03`
 - [x] High-impact outputs have both a deterministic math check (`src/lib/ledger`) and a human confirmation gate
-- [x] No unmeasured accuracy or latency claim appears as established
-- [x] Prompt injection and tunnel threats are in [`security.md`](../security.md) §4
+- [x] SSRF outbound validation and fail-closed missing-key handling active in `src/lib/model.ts`

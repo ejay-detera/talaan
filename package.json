@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "eval:generate": "node scripts/generate-eval-pages.mjs",
-    "eval": "npx tsx --env-file=.env scripts/eval-glimmer.ts"
+    "eval": "npx tsx --env-file=.env scripts/eval-glimmer.ts",
+    "backup": "npx tsx --env-file=.env scripts/backup-system.ts",
+    "backup:verify": "npx tsx --env-file=.env scripts/verify-backup.ts",
+    "backup:restore": "npx tsx --env-file=.env scripts/restore-system.ts"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.10.0",
@@ -21,7 +24,7 @@
     "lenis": "^1.3.27",
     "lucide-react": "^1.62.0",
     "motion": "^14.9.0",
-    "next": "16.4.3",
+    "next": "^16.5.0",
     "openai": "^7.45.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -35,7 +38,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "^16.5.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"

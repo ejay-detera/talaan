@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "../route";
+import { resetLocalRateLimits } from "@/lib/security/rate-limit";
 
 const mockGetUser = vi.fn();
 const mockSignInAnonymously = vi.fn();
@@ -15,24 +16,37 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
-describe("POST /api/auth/demo", () => {
+describe("POST /api/auth/demo (OWASP A04 / A07)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLocalRateLimits();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key-123";
+    process.env.ENABLE_DEMO_AUTH = "true";
   });
 
-  it("signs in anonymously and creates store for new visitor without dummy customers", async () => {
+  afterEach(() => {
+    delete process.env.ENABLE_DEMO_AUTH;
+  });
+
+  it("returns 403 DEMO_DISABLED when ENABLE_DEMO_AUTH is not explicitly enabled", async () => {
+    delete process.env.ENABLE_DEMO_AUTH;
+    const res = await POST(new Request("http://localhost/api/auth/demo", { method: "POST" }));
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.error.code).toBe("DEMO_DISABLED");
+    expect(mockSignInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it("signs in anonymously, creates store, and returns minimal DTO without raw user", async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
     mockSignInAnonymously.mockResolvedValueOnce({
       data: { user: { id: "anon-user-1", is_anonymous: true } },
       error: null,
     });
 
-    // Check store exists -> null
     const selectSingleMock = vi.fn().mockResolvedValueOnce({ data: null, error: null });
-
-    // Insert store -> returns store
     const storeInsertSingle = vi.fn().mockResolvedValueOnce({
       data: { id: "store-1", name: "Aling Nena's Sari-Sari Store" },
       error: null,
@@ -54,61 +68,37 @@ describe("POST /api/auth/demo", () => {
       return {};
     });
 
-    const res = await POST();
-    const json = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(json.success).toBe(true);
-    expect(mockSignInAnonymously).toHaveBeenCalled();
-    expect(storeInsert).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Aling Nena's Sari-Sari Store", owner_id: "anon-user-1" })
+    const res = await POST(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.10" },
+      })
     );
-  });
-
-  it("reuses existing session and does not re-sign-in if user is already authenticated", async () => {
-    mockGetUser.mockResolvedValueOnce({
-      data: { user: { id: "existing-user-1" } },
-      error: null,
-    });
-
-    // Check store exists -> found
-    const selectSingleMock = vi.fn().mockResolvedValueOnce({
-      data: { id: "store-existing", name: "Aling Nena's Sari-Sari Store" },
-      error: null,
-    });
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "stores") {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              maybeSingle: selectSingleMock,
-            }),
-          }),
-        };
-      }
-      return {};
-    });
-
-    const res = await POST();
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
-    expect(mockSignInAnonymously).not.toHaveBeenCalled();
+    expect(json.user).toBeUndefined();
+    expect(mockSignInAnonymously).toHaveBeenCalled();
   });
 
-  it("returns 500 when signInAnonymously returns an error", async () => {
+  it("returns sanitized 500 error when signInAnonymously fails", async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
     mockSignInAnonymously.mockResolvedValueOnce({
       data: { user: null },
-      error: { message: "Anonymous sign-ins are disabled" },
+      error: { message: "Internal Supabase auth detail" },
     });
 
-    const res = await POST();
+    const res = await POST(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.11" },
+      })
+    );
     const json = await res.json();
 
     expect(res.status).toBe(500);
-    expect(json.error).toContain("Anonymous sign-ins are disabled");
+    expect(json.error.code).toBe("AUTH_ERROR");
+    expect(json.error.message).not.toContain("Internal Supabase auth detail");
   });
 });

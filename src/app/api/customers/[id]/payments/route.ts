@@ -5,9 +5,11 @@ import {
   recordDirectPayment,
   getCustomerBalanceDetail,
 } from "@/services/customers";
+import { isValidUuid, safeErrorResponse } from "@/lib/security/http";
+import { recordAuditEvent } from "@/lib/security/audit";
 
 const PaymentBodySchema = z.object({
-  amount: z.number().positive().max(99999999.99),
+  amount: z.number().finite().positive().max(99999999.99),
   note: z.string().trim().max(100).optional(),
 });
 
@@ -17,11 +19,8 @@ interface RouteParams {
 
 export async function POST(req: Request, { params }: RouteParams) {
   const { id } = await params;
-  if (!id) {
-    return NextResponse.json(
-      { error: { code: "BAD_REQUEST", message: "Customer ID is required" } },
-      { status: 400 }
-    );
+  if (!isValidUuid(id)) {
+    return safeErrorResponse("INVALID_ID", "Valid customer UUID is required.", 400);
   }
 
   const supabase = await createClient();
@@ -30,27 +29,20 @@ export async function POST(req: Request, { params }: RouteParams) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json(
-      { error: { code: "UNAUTHORIZED", message: "Not authenticated" } },
-      { status: 401 }
-    );
+    return safeErrorResponse("UNAUTHORIZED", "Not authenticated.", 401);
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: { code: "BAD_REQUEST", message: "Invalid JSON" } },
-      { status: 400 }
-    );
+  const body = await req.json().catch(() => null);
+  if (body === null) {
+    return safeErrorResponse("BAD_REQUEST", "Invalid JSON.", 400);
   }
 
   const parsed = PaymentBodySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: { code: "VALIDATION_ERROR", message: parsed.error.issues[0]?.message || "Invalid input" } },
-      { status: 400 }
+    return safeErrorResponse(
+      "VALIDATION_ERROR",
+      parsed.error.issues[0]?.message || "Invalid input.",
+      400
     );
   }
 
@@ -63,18 +55,35 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     const detail = await getCustomerBalanceDetail(supabase, id);
 
-    return NextResponse.json({
-      success: true,
-      entry,
-      balance: detail?.balance ?? 0,
-      detail,
-    });
-  } catch (err: unknown) {
-    const message = (err as Error)?.message || "Failed to record payment";
-    return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message } },
-      { status: 500 }
+    void recordAuditEvent(
+      {
+        action: "direct_payment_recorded",
+        actorId: user.id,
+        storeId: entry.store_id,
+        targetType: "customer",
+        targetId: id,
+        status: "success",
+        metadata: { amount: parsed.data.amount },
+      },
+      supabase
     );
+
+    return NextResponse.json(
+      {
+        success: true,
+        entry,
+        balance: detail?.balance ?? 0,
+        detail,
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === "Customer not found") {
+      return safeErrorResponse("NOT_FOUND", "Customer not found.", 404);
+    }
+    return safeErrorResponse("INTERNAL_ERROR", "Failed to record payment.", 500, {
+      route: "/api/customers/[id]/payments",
+      err,
+    });
   }
 }
-

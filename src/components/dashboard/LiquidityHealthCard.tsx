@@ -192,8 +192,9 @@ export function LiquidityHealthCard({
               ? "text-ink font-medium"
               : "text-margin font-bold"
           }`}
-          dangerouslySetInnerHTML={{ __html: health.statusMessage }}
-        />
+        >
+          {health.statusMessage}
+        </p>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded by [`ADR-0006`](ADR-0006-gemini-api-with-automatic-backup-model.md) (`2026-12-03`) |
 | Date | 2026-11-02 |
 | Deciders | Dev Ejay |
 | Answers | `foundation.md` §14 Q6 |

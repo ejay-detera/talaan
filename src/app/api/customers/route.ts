@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { listCustomersWithBalances } from "@/services/customers";
+import { safeErrorResponse } from "@/lib/security/http";
 
 export async function GET() {
-  try {
-    const supabase = await createClient();
+  const supabase = await createClient();
 
+  try {
     // 1. Authenticate store owner
     const { data: authData } = await supabase.auth.getUser();
     if (!authData?.user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Authentication required" } },
-        { status: 401 }
-      );
+      return safeErrorResponse("UNAUTHORIZED", "Authentication required.", 401);
     }
 
     // 2. Fetch customers and deterministic balances
@@ -24,14 +22,12 @@ export async function GET() {
         total_store_utang: result.totalStoreUtang,
         active_debtor_count: result.activeDebtorCount,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Failed to list customers";
-    return NextResponse.json(
-      { error: { code: "SERVER_ERROR", message: msg } },
-      { status: 500 }
-    );
+    return safeErrorResponse("SERVER_ERROR", "Failed to list customers.", 500, {
+      route: "/api/customers",
+      err,
+    });
   }
 }
-

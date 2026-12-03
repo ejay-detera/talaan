@@ -1,9 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DraftReminderRequestSchema, ReminderDraftSchema } from "@/lib/schemas";
-import { computeCustomerBalance } from "@/lib/ledger/math";
-import { getModelClient } from "@/lib/model";
+import { computeCustomerBalance, toCentavos } from "@/lib/ledger/math";
+import { validateAnswerWithGuard } from "@/lib/ask/guard";
+import { createChatCompletionWithFallback } from "@/lib/model";
 import { REMINDER_SYSTEM_PROMPT, REMINDER_TOOLS } from "@/lib/prompts/reminder";
+import { encryptText } from "@/lib/security/crypto";
+import { safeErrorResponse } from "@/lib/security/http";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { recordAuditEvent } from "@/lib/security/audit";
+
+function buildDeterministicTemplate(
+  customerName: string,
+  balance: number,
+  tone: "friendly" | "firm"
+): string {
+  const safeName = customerName.slice(0, 40);
+  return tone === "friendly"
+    ? `Magandang araw po ${safeName}! Paalala lang po sa inyong listahan sa tindahan na ₱${balance.toFixed(2)}. Salamat po!`
+    : `Magandang araw po ${safeName}. Paalala ukol sa balanse na ₱${balance.toFixed(2)} sa tindahan. Paki-settle po agad. Salamat!`;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,14 +32,30 @@ export async function POST(request: NextRequest) {
     // 1. Authenticate store owner
     const { data: authData } = await supabase.auth.getUser();
     if (!authData?.user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Authentication required" } },
-        { status: 401 }
+      return safeErrorResponse("UNAUTHORIZED", "Authentication required.", 401);
+    }
+
+    // 1b. Rate limit LLM reminder generation (OWASP A04)
+    const rateCheck = await checkRateLimit({
+      key: `draft_reminder:${authData.user.id}`,
+      ...RATE_LIMITS.draft_reminder,
+    });
+    if (!rateCheck.allowed) {
+      void recordAuditEvent(
+        {
+          action: "rate_limit_exceeded",
+          actorId: authData.user.id,
+          targetType: "route",
+          targetId: "/api/reminders/draft",
+          status: "denied",
+        },
+        supabase
       );
+      return rateLimitExceededResponse(rateCheck.retryAfterSeconds);
     }
 
     // 2. Validate request body
-    const rawBody = await request.json();
+    const rawBody = await request.json().catch(() => null);
     const parseResult = DraftReminderRequestSchema.safeParse(rawBody);
 
     if (!parseResult.success) {
@@ -27,11 +63,11 @@ export async function POST(request: NextRequest) {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Invalid reminder request payload",
+            message: "Invalid reminder request payload.",
             details: parseResult.error.flatten(),
           },
         },
-        { status: 422 }
+        { status: 422, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -45,10 +81,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (customerError || !customer) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Customer not found" } },
-        { status: 404 }
-      );
+      return safeErrorResponse("NOT_FOUND", "Customer not found.", 404);
     }
 
     // 4. Fetch confirmed ledger entries for customer
@@ -60,9 +93,11 @@ export async function POST(request: NextRequest) {
       .order("created_at", { ascending: true });
 
     if (entriesError) {
-      return NextResponse.json(
-        { error: { code: "SERVER_ERROR", message: "Failed to read customer ledger entries" } },
-        { status: 500 }
+      return safeErrorResponse(
+        "SERVER_ERROR",
+        "Failed to read customer ledger entries.",
+        500,
+        { route: "/api/reminders/draft", err: entriesError }
       );
     }
 
@@ -75,24 +110,24 @@ export async function POST(request: NextRequest) {
       }))
     );
 
-    // Guard: only draft reminders when customer has unpaid balance
     if (balanceInfo.balance <= 0) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "NO_OUTSTANDING_BALANCE",
-            message: `Customer ${customer.name} has no outstanding balance (₱${balanceInfo.balance.toFixed(2)}).`,
-          },
-        },
-        { status: 422 }
+      return safeErrorResponse(
+        "NO_OUTSTANDING_BALANCE",
+        `Customer ${customer.name} has no outstanding balance (₱${balanceInfo.balance.toFixed(2)}).`,
+        422
       );
     }
 
     // 6. Assemble context for model (zero LLM arithmetic)
-    const unpaidItems = (entries || [])
-      .filter((e) => e.entry_type === "credit")
+    const creditEntries = (entries || []).filter((e) => e.entry_type === "credit");
+    const allowedCentavos = [
+      toCentavos(balanceInfo.balance),
+      ...creditEntries.map((e) => toCentavos(Number(e.amount))),
+    ];
+
+    const unpaidItems = creditEntries
       .map((e) => `${e.item} (₱${Number(e.amount).toFixed(2)})`)
-      .slice(-5) // cite most recent items
+      .slice(-5)
       .join(", ");
 
     const userPrompt = `Draft a concise ${tone} Taglish payment reminder for customer '${customer.name}'.
@@ -101,16 +136,12 @@ Recent unpaid purchases: ${unpaidItems || "listahan sa tindahan"}
 Target tone: ${tone === "friendly" ? "friendly (Malumanay / Polite & Friendly)" : "firm (Pormal / Direct & Respectful)"}
 SMS Limit: The message MUST be strictly 160 characters or fewer.`;
 
-    // 7. Call model via unified client with resilient fallback
+    // 7. Call model via unified client with deterministic guard & fallback (OWASP A03)
     let draftedMessage = "";
     let usedModel = "template-fallback";
 
     try {
-      const { client, model } = getModelClient();
-      usedModel = model;
-
-      const response = await client.chat.completions.create({
-        model,
+      const { response, model } = await createChatCompletionWithFallback({
         messages: [
           { role: "system", content: REMINDER_SYSTEM_PROMPT },
           { role: "user", content: userPrompt },
@@ -119,6 +150,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
         tool_choice: "auto",
         temperature: 0.3,
       });
+      usedModel = model;
 
       const choice = response.choices?.[0];
       const toolCall = choice?.message?.tool_calls?.[0];
@@ -128,46 +160,79 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
         const parsedDraft = ReminderDraftSchema.parse(rawArgs);
         draftedMessage = parsedDraft.message;
       } else if (choice?.message?.content?.trim()) {
-        const textContent = choice.message.content.trim();
         const parsedDraft = ReminderDraftSchema.parse({
-          message: textContent,
+          message: choice.message.content.trim(),
           tone,
         });
         draftedMessage = parsedDraft.message;
       }
-    } catch (modelErr) {
-      console.warn("[reminders/draft] Model inference unavailable, falling back to calibrated template:", modelErr);
-      // Fallback to culturally calibrated template if model call or client init fails
-      draftedMessage =
-        tone === "friendly"
-          ? `Magandang araw po ${customer.name}! Paalala lang po sa inyong listahan sa tindahan na ₱${balanceInfo.balance.toFixed(2)}. Salamat po!`
-          : `Magandang araw po ${customer.name}. Paalala ukol sa balanse na ₱${balanceInfo.balance.toFixed(2)} sa tindahan. Paki-settle po agad. Salamat!`;
+
+      // Deterministic Hallucination & Prompt-Injection Guard on drafted amounts + 160-char cap
+      const guard = validateAnswerWithGuard(draftedMessage, allowedCentavos);
+      if (!guard.ok || draftedMessage.length > 160) {
+        draftedMessage = buildDeterministicTemplate(
+          customer.name,
+          balanceInfo.balance,
+          tone
+        );
+        usedModel = "template-fallback";
+      }
+    } catch {
+      draftedMessage = buildDeterministicTemplate(
+        customer.name,
+        balanceInfo.balance,
+        tone
+      );
+      usedModel = "template-fallback";
     }
 
     if (!draftedMessage) {
-      draftedMessage = `Magandang araw po ${customer.name}! Paalala lang po sa inyong listahan sa tindahan na ₱${balanceInfo.balance.toFixed(2)}. Salamat po!`;
+      draftedMessage = buildDeterministicTemplate(
+        customer.name,
+        balanceInfo.balance,
+        tone
+      );
     }
 
-    // 8. Save draft to reminders table
+    // 8. Encrypt reminder message at rest with AES-256-GCM before saving (OWASP A02)
+    const encryptedMessage = encryptText(
+      draftedMessage,
+      `reminder_msg:${customer.store_id}:${customer.id}`
+    );
+
     const { data: reminderRow, error: insertError } = await supabase
       .from("reminders")
       .insert({
         store_id: customer.store_id,
         customer_id: customer.id,
         tone,
-        message: draftedMessage,
+        message: encryptedMessage,
         model: usedModel,
       })
       .select("id, created_at")
       .single();
 
     if (insertError) {
-      console.error("[reminders/draft] insertError:", insertError);
-      return NextResponse.json(
-        { error: { code: "SERVER_ERROR", message: `Failed to persist reminder draft: ${insertError.message}` } },
-        { status: 500 }
+      return safeErrorResponse(
+        "SERVER_ERROR",
+        "Failed to persist reminder draft.",
+        500,
+        { route: "/api/reminders/draft", err: insertError }
       );
     }
+
+    void recordAuditEvent(
+      {
+        action: "reminder_drafted",
+        actorId: authData.user.id,
+        storeId: customer.store_id,
+        targetType: "customer",
+        targetId: customer.id,
+        status: "success",
+        metadata: { tone, model: usedModel },
+      },
+      supabase
+    );
 
     return NextResponse.json(
       {
@@ -182,15 +247,12 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
           created_at: reminderRow.created_at,
         },
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
-    console.error("[reminders/draft] Unhandled exception:", err);
-    const msg = err instanceof Error ? err.message : "Failed to draft reminder";
-    return NextResponse.json(
-      { error: { code: "SERVER_ERROR", message: msg } },
-      { status: 500 }
-    );
+    return safeErrorResponse("SERVER_ERROR", "Failed to draft reminder.", 500, {
+      route: "/api/reminders/draft",
+      err,
+    });
   }
 }
-
