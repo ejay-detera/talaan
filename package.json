@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "eval:generate": "node scripts/generate-eval-pages.mjs",
-    "eval": "npx tsx --env-file=.env scripts/eval-glimmer.ts"
+    "eval": "npx tsx --env-file=.env scripts/eval-glimmer.ts",
+    "backup": "npx tsx --env-file=.env scripts/backup-system.ts",
+    "backup:verify": "npx tsx --env-file=.env scripts/verify-backup.ts",
+    "backup:restore": "npx tsx --env-file=.env scripts/restore-system.ts"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.10.0",

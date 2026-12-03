@@ -37,6 +37,7 @@
 | **Customer Phones & Reminder Drafts** (`customers.phone_optional`, `reminders.message`) | **Restricted (PII / Financial)** | Supabase Postgres (RLS + `FORCE RLS`) | **AES-256-GCM (`enc:v1:` text envelope + AAD bound to `store_id` + `customer_id`)** + Postgres disk encryption | Store Owner (`store_id`) | [`data-model.md`](data-model.md) §7 (`TBD`) |
 | **Customer Names & *Utang* Balances** (`customers`, `pages`, `entries`) | **Restricted (PII / Financial)** | Supabase Postgres (`FORCE RLS`, `TO authenticated`, immutability triggers) | Supabase Postgres disk encryption + DB immutability on confirmed rows | Store Owner (`store_id`) | [`data-model.md`](data-model.md) §7 (`TBD`) |
 | **Security Audit Trail** (`audit_logs`) | **Restricted (Operational)** | Supabase Postgres (append-only, `FORCE RLS`, immutability trigger) | Append-only DB storage; zero raw PII/credentials in `metadata` | Store Owner / System Admin | [`data-model.md`](data-model.md) §3.7 |
+| **Encrypted Backup Archives** (`system-backups` bucket & GitHub Artifacts) | **Restricted (PII / Financial Snapshot)** | Private `system-backups` bucket (`service_role` only) + off-provider GitHub Actions Artifacts | **AES-256-GCM (`TLBK` envelope + Gzip + SHA-256 + Centavo Checksum)** via dedicated `BACKUP_ENCRYPTION_KEY` | Dev Ejay | 60 days (2 monthly chains, `ADR-0005`) |
 | **Supabase Auth Session Tokens (JWT)** | **Restricted** | HTTP-only Supabase SSR cookies refreshed by `src/proxy.ts` | TLS 1.3 + HSTS + HTTP-only cookies | Store Owner | Supabase Auth default lifetime |
 | **Evaluation Dataset (`eval/`)** | **Public (Consented / Synthetic Only)** | Git repository | Public non-PII synthetic/consented fixtures only | Dev Ejay | Permanent in repo (`S-01` §4, §8) |
 
@@ -117,6 +118,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 
 | Secret (name only) | Purpose | Stored in | Last rotated | Owner |
 |---|---|---|---|---|
+| `BACKUP_ENCRYPTION_KEY` / `_PREVIOUS` | Dedicated 256-bit AES-256-GCM key (+ rotation key) for `TLBK` backup archives | `.env` / Vercel / GitHub Secrets | Provision before Phase 2 cron/action | Dev Ejay |
 | `DATA_ENCRYPTION_KEY` | 32-byte (256-bit) primary AES-256-GCM key for PII & notebook photos | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
 | `DATA_ENCRYPTION_KEY_PREVIOUS` | Optional prior 32-byte key for zero-downtime key rotation | `.env` / Vercel Env (server-only) | During rotation only | Dev Ejay |
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-only key for rate limiting, audit logs, and cron cleanup | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
@@ -141,6 +143,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 | Strict UUID, bounded Zod schemas, CSV formula escape | A03 | `src/lib/schemas.ts`, `src/lib/security/http.ts`, `src/lib/ledger/summary.ts` | ✅ Active (`T-009`, `T-010`) |
 | Outbound SSRF URL validation | A10 | `assertSafeOutboundUrl()` in `src/lib/sms.ts` & `src/lib/model.ts` | ✅ Active (`T-010`) |
 | Append-only security audit trail | A09 | `public.audit_logs` + `src/lib/security/audit.ts` | ✅ Active (`0004_security_hardening.sql`) |
+| Encrypted Monthly Full + Daily Differential Backups (`TLBK` + SHA-256 + Centavo Checksum) | A02 / A04 / A08 | `src/lib/backup/*`, `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml`, `0005_backup_storage_bucket.sql` | ✅ Active (`T-017`–`T-019`) |
 | Dependency audit (`npm audit` & `npm audit --omit=dev`) | A06 | `package-lock.json` (`next@^16.5.0`) | ✅ Verified `0 vulnerabilities` (`2026-12-03`) |
 
 ---

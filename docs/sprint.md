@@ -271,6 +271,26 @@
 
 ---
 
+### TAL-12 — Automated Encrypted Monthly Full + Daily Differential Backups & DR (SAM Phase 2)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 5 |
+| Status | ✅ Done (code, SQL & workflow verified; operator push of `0005_` & `BACKUP_ENCRYPTION_KEY` pending) |
+| Developer | Dev Ejay |
+| Traces | `ADR-0005` · `docs/ops.md` §5 · tests `T-017`–`T-019` |
+
+> **As a System Administrator (SAM)** operating Talaan on Vercel + Supabase, I want automated AES-256-GCM encrypted Monthly Full (day 1) + Daily Differential (days 2–31) backups with off-provider GitHub Artifacts redundancy, chain-aware retention, centavo checksum verification, and safe `--dry-run` restore drills.
+
+**Acceptance criteria:**
+- [x] Create `supabase/migrations/0005_backup_storage_bucket.sql` adding private `system-backups` bucket (`service_role` exclusive, 50 MB limit, zero `anon`/`authenticated` policies).
+- [x] Implement `src/lib/backup/` (`schemas.ts`, `bundle.ts`, `service.ts`) with `TLBK` AES-256-GCM + gzip + SHA-256 + deterministic centavo ledger checksum, Monthly Full + Daily Differential chain planner, chain-aware pruning (2 monthly chains / 60 days), and `--dry-run` default restore with post-restore live centavo verification.
+- [x] Add `GET /api/cron/backup` (`vercel.json` daily `0 18 * * *`), `.github/workflows/scheduled-backup.yml` (validated with `actionlint` 1.7.7), and Admin CLI scripts (`npm run backup`, `backup:verify`, `backup:restore`).
+- [x] Pass `T-017`–`T-019` (182/182 tests across 38 files), `tsc`, `eslint`, `actionlint`, `npm audit --omit=dev`, `npm run build`, and sync `ops.md`, `security.md`, `data-model.md`, `api.md`, `build.md`, `test-plan.md`, `flow.md`, and `ADR-0005`.
+
+---
+
 ## §4. Hackathon Sprint Schedule (`S-01` §11)
 
 | Sprint | Dates | Goal | Status |
@@ -320,6 +340,7 @@
 | 2026-10-28 | Delivered full TAL-06: Customer balance ledger (`API-03`: `GET /api/customers`, `GET /api/customers/[id]/balance`), Taglish payment reminder generator (`API-04`: `POST /api/reminders/draft`), `/customers` list, `/customers/[id]` detail screen with `ReminderCard`, confirmed page review sheet (`ConfirmedPageSheet`), and total store *utang* card (`TotalUtangCard`). Verified with 68 passing tests (`T-006`, `T-007`). | Story delivery (`TAL-06`) | `TAL-06` |
 | 2026-11-01 | Delivered TAL-09: Customer E-Resibo itemized statement slip modal (`CustomerReceiptModal`), CustomerBalanceCard integration, Pamalengke restock checklist modal (`PamalengkeChecklistModal`) with localStorage check persistence, and deterministic text formatters (`formatResiboText`, `formatPamalengkeListText`). | Story delivery (`TAL-09`) | `TAL-09` |
 | 2026-12-03 | Delivered TAL-11: OWASP Top 10:2021 security hardening baseline & AES-256-GCM encryption at rest for SAM Vercel deployment (`ADR-0004`). Patched `next@^16.5.0` (0 vulns), added `src/proxy.ts`, `next.config.ts` security headers/CSP/HSTS, `src/lib/security/*`, `GET /api/pages/[id]/image`, `0003_`/`0004_` migrations, and 33 new security tests (171/171 passing across 35 files). | SAM Phase 1 security hardening | `TAL-11` |
+| 2026-12-03 | Delivered TAL-12: Automated AES-256-GCM Monthly Full + Daily Differential backups & Disaster Recovery (`ADR-0005`). Added `0005_backup_storage_bucket.sql`, `src/lib/backup/*`, `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml` (`actionlint` clean), Admin CLI scripts, and tests `T-017`–`T-019` (182/182 passing across 38 files). | SAM Phase 2 backups & DR | `TAL-12` |
 
 
 ---

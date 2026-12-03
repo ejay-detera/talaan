@@ -60,6 +60,9 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 | **OWASP A01/A02 / TAL-11** | Authenticated `GET /api/pages/[id]/image` enforces UUID, auth, RLS, and AES-256-GCM decryption (`Cache-Control: private, no-store`) | **T-014** | Integration | **Passing** | 2026-12-03 | `npm test` (`image/__tests__/route.test.ts`) |
 | **OWASP A02/A07 / TAL-11** | Shared-device sign-out wipes `talaan_*` `sessionStorage` PII and `IndexedDB` offline scan blobs | **T-015** | Unit | **Passing** | 2026-12-03 | `npm test` (`SignOutButton.test.ts`) |
 | **OWASP A02/A08 / TAL-11** | AES-256-GCM text & binary (`TLN1`) encryption/decryption, unique IVs, AAD tamper rejection, key rotation (`DATA_ENCRYPTION_KEY_PREVIOUS`), fail-closed missing key | **T-016** | Unit | **Passing** | 2026-12-03 | `npm test` (`crypto.test.ts`) |
+| **SAM Phase 2 / TAL-12** | Encrypted backup (`TLBK` AES-256-GCM + gzip + SHA-256 + centavo checksum), tamper rejection, and `BACKUP_ENCRYPTION_KEY_PREVIOUS` rotation | **T-017** | Unit | **Passing** | 2026-12-03 | `npm test` (`bundle.test.ts`) |
+| **SAM Phase 2 / TAL-12** | Monthly Full (day 1) + Daily Differential planning, chain-aware pruning, `--dry-run` zero-write guarantee, and Full+Diff chain mismatch rejection | **T-018** | Unit / Integration | **Passing** | 2026-12-03 | `npm test` (`service.test.ts`) |
+| **SAM Phase 2 / TAL-12** | `GET /api/cron/backup` constant-time `CRON_SECRET`, sanitized `500` misconfig, and verified snapshot + prune response | **T-019** | Integration | **Passing** | 2026-12-03 | `npm test` (`cron/backup/__tests__/route.test.ts`) |
 
 ---
 
@@ -67,8 +70,8 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 
 | Metric | Target | Baseline (`2026-12-03`) |
 |---|---|---|
-| `src/lib/ledger/`, `src/lib/eval/` & `src/lib/security/` test suite | **100% of arithmetic, discrepancy, summary, scoring & OWASP security helpers** | 171 passing unit & integration tests across 35 test files (`0` failures) |
-| Requirements & OWASP Top 10 controls mapped (§3) | **100% of Must requirements (`BR-01`–`BR-07`), `US-08`, and `TAL-11` (`T-010`–`T-016`)** | 16 / 16 mapped (`16 Passing`) |
+| `src/lib/ledger/`, `src/lib/eval/`, `src/lib/security/` & `src/lib/backup/` test suite | **100% of arithmetic, discrepancy, summary, scoring, OWASP security & backup/DR modules** | 182 passing unit & integration tests across 38 test files (`0` failures) |
+| Requirements, OWASP & SAM controls mapped (§3) | **100% of Must requirements (`BR-01`–`BR-07`), `US-08`, `TAL-11` (`T-010`–`T-016`), `TAL-12` (`T-017`–`T-019`)** | 19 / 19 mapped (`19 Passing`) |
 
 ---
 

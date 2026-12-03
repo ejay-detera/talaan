@@ -60,6 +60,8 @@ Names and purpose only. **Never commit or paste a real secret value.**
 | `GLIMMER_API_KEY` | API key / bearer token for endpoint | Required for inference authentication (`T-04`) |
 | `GLIMMER_MODEL` | Optional model name override | Defaults to `meta/muse-glimmer-30b` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase privileged key | Required in production for Postgres rate limiting (`check_rate_limit`), append-only `audit_logs`, and demo cleanup cron; never expose to client |
+| `BACKUP_ENCRYPTION_KEY` / `_PREVIOUS` | Dedicated 256-bit AES-256-GCM key (+ rotation key) for encrypted `.talaan.enc` backup archives | Required for `GET /api/cron/backup`, `.github/workflows/scheduled-backup.yml`, and `npm run backup*` (`ADR-0005`) |
+| `BACKUP_RETENTION_DAYS` | Retention window in days (default `60` — 2 monthly chains) | Chain-aware pruning protects active Full baselines |
 | `DATA_ENCRYPTION_KEY` | 32-byte (256-bit) hex or base64 key for AES-256-GCM at-rest encryption | Required server-only key encrypting `customers.phone_optional`, `reminders.message`, and `notebook-pages` photo blobs (`ADR-0004`, OWASP A02) |
 | `DATA_ENCRYPTION_KEY_PREVIOUS` | Optional prior 32-byte AES-256 key | Enables zero-downtime key rotation during decryption fallback (`src/lib/security/crypto.ts`) |
 | `CRON_SECRET` | 32+ random bytes secret token | Authenticates Vercel Cron `GET /api/cron/cleanup-demo` via constant-time `safeTimingEqual` |
@@ -170,7 +172,10 @@ npm run dev      # Start Next.js development server
 npm run build    # Production Next.js build
 npm run start    # Start built Next.js server
 npm run lint     # Run ESLint (zero warnings tolerated)
-npm test         # Run Vitest unit & contract tests (25 passing tests)
+npm test         # Run Vitest unit & contract tests
+npm run backup         # Create & verify Monthly Full / Daily Differential encrypted backup
+npm run backup:verify  # Verify encrypted archive integrity & centavo checksum
+npm run backup:restore # Dry-run verify (add --confirm-restore to execute restore)
 ```
 
 Planned scripts (`TAL-03`, `TAL-07`):

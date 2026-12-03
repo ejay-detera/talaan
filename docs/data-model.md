@@ -30,7 +30,7 @@
 
 ## 2. Entity Overview
 
-Entity count: **7 tables** (`stores`, `customers`, `pages`, `entries`, `reminders`, `rate_limits`, `audit_logs`) + **1 private Storage bucket** (`notebook-pages`). Migrations in repo: `0001_initial_schema.sql`, `0002_confirm_page_rpc.sql`, `0003_counter_payments_and_credit_limit.sql`, `0004_security_hardening.sql`.
+Entity count: **7 tables** (`stores`, `customers`, `pages`, `entries`, `reminders`, `rate_limits`, `audit_logs`) + **2 private Storage buckets** (`notebook-pages`, `system-backups`). Migrations in repo: `0001_initial_schema.sql`, `0002_confirm_page_rpc.sql`, `0003_counter_payments_and_credit_limit.sql`, `0004_security_hardening.sql`, `0005_backup_storage_bucket.sql`.
 
 ```mermaid
 erDiagram
@@ -47,7 +47,7 @@ erDiagram
 | Core ledger domain | `customers`, `pages`, `entries` |
 | Action / communication | `reminders` |
 | Security & operations (`0004_security_hardening.sql`) | `rate_limits` (service-role only, OWASP A04), `audit_logs` (append-only, OWASP A09) |
-| Object storage | Supabase Storage private bucket `notebook-pages` (10 MB max, MIME-restricted, AES-256-GCM `.enc` blobs) |
+| Object storage | Supabase Storage private buckets `notebook-pages` (10 MB max, MIME-restricted, AES-256-GCM `.enc` blobs) & `system-backups` (`0005_backup_storage_bucket.sql`, 50 MB max, `service_role` exclusive) |
 
 ---
 
@@ -206,6 +206,7 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_ha
 | `rate_limits` | None (`service_role` only) | `check_rate_limit` RPC (`service_role` only) | `REVOKE ALL` from `PUBLIC, anon, authenticated` | `SECURITY DEFINER` RPC |
 | `audit_logs` | `authenticated` (own `actor_id` or `store_id`) | `INSERT` only (`authenticated` / `service_role`) | Append-only via `trg_prevent_audit_log_mutation` (zero `UPDATE`/`DELETE`) | Postgres RLS + Trigger |
 | `storage.objects` (`notebook-pages`) | `authenticated` (`{store_id}/*`) via `/api/pages/[id]/image` | `INSERT` (`upsert: false`, 10 MB max, MIME-restricted) | Binary AES-256-GCM (`TLN1` envelope) decrypted server-side | Storage RLS + Bucket Limits + `crypto.ts` |
+| `storage.objects` (`system-backups`) | None (`service_role` only) | `service_role` only (50 MB max, `application/octet-stream`) | Whole-archive AES-256-GCM (`TLBK` envelope) via `BACKUP_ENCRYPTION_KEY` | Zero `anon`/`authenticated` policies (`0005_backup_storage_bucket.sql`) |
 
 ---
 
@@ -225,7 +226,7 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_ha
 
 | Topic | Rule |
 |---|---|
-| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0004` in repo; unique monotonic prefixes) |
+| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0005` in repo; unique monotonic prefixes) |
 | Direction | Forward-only SQL migrations |
 | Who runs them | Developer via Supabase CLI (`npx supabase db push` / SQL Editor) |
 | Edited after merge? | Never. Add a new migration file |

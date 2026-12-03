@@ -22,7 +22,12 @@ export type AuditAction =
   | "demo_auth_used"
   | "demo_cleanup_run"
   | "rate_limit_exceeded"
-  | "auth_confirm_failed";
+  | "auth_confirm_failed"
+  | "backup_created"
+  | "backup_verified"
+  | "backup_restored"
+  | "backup_pruned"
+  | "backup_failed";
 
 export interface AuditEventInput {
   action: AuditAction;

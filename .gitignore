@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# local encrypted backup archives
+/backups/
+
 # next.js
 /.next/
 /out/
