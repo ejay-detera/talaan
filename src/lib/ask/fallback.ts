@@ -25,7 +25,7 @@ export function generateFallbackAnswer(
             ? `lumagpas sa credit limit`
             : c.reason === "inactive_7_days"
             ? `${c.days_inactive} araw nang walang transaksyon`
-            : `${c.days_inactive} araw inactive at lampas sa credit limit`;
+            : c.reason;
         return `${c.name} (${c.balance_formatted}, ${reasonDesc})`;
       });
 

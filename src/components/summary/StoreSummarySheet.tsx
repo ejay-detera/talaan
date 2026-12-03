@@ -11,17 +11,28 @@ import {
   type SummaryPeriod,
 } from "@/lib/ledger/summary";
 import { PamalengkeChecklistModal } from "./PamalengkeChecklistModal";
+import { computeMargin, lineCostCentavos, normalizeItemName } from "@/lib/ledger/margin";
+import { AgingSummary } from "./AgingSummary";
+import { WholesaleCatalog, type StoreItem } from "./WholesaleCatalog";
 
 interface StoreSummarySheetProps {
   storeName: string;
+  storeId?: string;
   rows: SummaryLedgerRow[];
+  items: StoreItem[];
 }
 
-export function StoreSummarySheet({ storeName, rows }: StoreSummarySheetProps) {
+export function StoreSummarySheet({ storeName, storeId, rows, items }: StoreSummarySheetProps) {
   const [period, setPeriod] = useState<SummaryPeriod>("7d");
   const [isPamalengkeOpen, setIsPamalengkeOpen] = useState(false);
 
   const summary = useMemo(() => computeStoreSummary(rows, period), [rows, period]);
+  const margin = useMemo(() => computeMargin(rows, period), [rows, period]);
+  const catalog = new Map(items.map((item) => [item.normalized_name, item.cost_price]));
+  const restock = summary.topItems.map((item) => {
+    const cost = catalog.get(normalizeItemName(item.item));
+    return { ...item, wholesaleSubtotal: cost == null || item.quantityIncomplete ? null : lineCostCentavos(item.totalQuantity, cost) / 100 };
+  });
 
   // Calculate total sold pieces and max item quantity for relative progress bar scaling
   const totalPieces = useMemo(() => {
@@ -78,6 +89,7 @@ export function StoreSummarySheet({ storeName, rows }: StoreSummarySheetProps) {
             </div>
           </div>
         </div>
+        {storeId && <WholesaleCatalog storeId={storeId} items={items} rows={rows} />}
       </div>
     );
   }
@@ -298,14 +310,15 @@ export function StoreSummarySheet({ storeName, rows }: StoreSummarySheetProps) {
                   <div className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <span className="font-bold text-xs sm:text-sm text-pencil block">
-                        Estimated Margin (~10%)
+                        Realized gross profit
                       </span>
                       <span className="text-xs text-muted block truncate">
-                        10% of ₱{summary.grossGoodsVolume.toFixed(2)} merchandise
+                        {margin.marginPercent !== null && `${margin.marginPercent.toFixed(1)}% margin on priced sales. `}
+                        {margin.unknownRows > 0 && `${margin.unknownRows} sale lines lack cost or quantity.`}
                       </span>
                     </div>
                     <Amount
-                      amount={summary.estimatedMarginEarnings}
+                      amount={margin.profitCentavos / 100}
                       size="base"
                       className="font-black text-pencil flex-shrink-0"
                     />
@@ -467,16 +480,25 @@ export function StoreSummarySheet({ storeName, rows }: StoreSummarySheetProps) {
           <div className="space-y-1 text-right">
             <p>Transactions: {summary.transactionCount}</p>
             <p>Collection Rate: {paidPercent}%</p>
-            <p className="font-bold">Est. Margin: ₱{summary.estimatedMarginEarnings.toFixed(2)}</p>
+            <p className="font-bold">Realized gross profit: ₱{(margin.profitCentavos / 100).toFixed(2)}</p>
+            {margin.marginPercent !== null && <p>Gross margin on priced sales: {margin.marginPercent.toFixed(1)}%</p>}
+            <p>Capital tied in Utang: ₱{(margin.tiedCostCentavos / 100).toFixed(2)}</p>
+            {margin.unknownRows > 0 && <p>{margin.unknownRows} sale lines lack cost or quantity.</p>}
           </div>
         </div>
       </div>
 
+      <section className="space-y-4 print:hidden">
+        <AgingSummary rows={rows} />
+        <p className="rounded-row border border-rule bg-sheet p-4">Capital tied in Utang <strong>₱{(margin.tiedCostCentavos / 100).toFixed(2)}</strong></p>
+        {storeId && <WholesaleCatalog storeId={storeId} items={items} rows={rows} />}
+      </section>
       <PamalengkeChecklistModal
         isOpen={isPamalengkeOpen}
         onClose={() => setIsPamalengkeOpen(false)}
         storeName={storeName}
-        items={summary.topItems}
+        storeId={storeId}
+        items={restock}
         periodLabel={periodLabel}
       />
     </div>

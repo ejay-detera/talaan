@@ -35,7 +35,7 @@ export function CustomerHistoryList({ entries, currentBalance }: CustomerHistory
   const computedBalance =
     currentBalance ??
     entries.reduce((acc, e) => {
-      const centavos = Math.round(Number(e.amount) * 100);
+      const centavos = Math.round(Number(e.amount) * 100) - Math.round(Number(e.unapplied_amount ?? 0) * 100);
       return acc + (e.entry_type === "payment" ? -centavos : centavos);
     }, 0) / 100;
 

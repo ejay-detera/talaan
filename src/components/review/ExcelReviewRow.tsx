@@ -3,6 +3,7 @@
 import React from "react";
 import { Trash2, AlertCircle, CheckCircle2, User, UserPlus } from "lucide-react";
 import { checkRowDiscrepancy, toPesos, toCentavos, checkCreditLimitExceeded } from "@/lib/ledger/math";
+import { priceAnomaly } from "@/lib/ledger/margin";
 import type { ReviewEntry, EntryType, ReviewCustomerCandidate } from "@/types/ledger";
 
 interface ExcelReviewRowProps {
@@ -10,6 +11,8 @@ interface ExcelReviewRowProps {
   entry: ReviewEntry;
   isSelected: boolean;
   customerCandidates: ReviewCustomerCandidate[];
+  precedingBalance?: number;
+  catalogPrice?: number;
   onSelect: () => void;
   onUpdate: (updated: ReviewEntry) => void;
   onRemove: () => void;
@@ -27,6 +30,8 @@ export function ExcelReviewRow({
   entry,
   isSelected,
   customerCandidates,
+  precedingBalance,
+  catalogPrice,
   onSelect,
   onUpdate,
   onRemove,
@@ -37,6 +42,7 @@ export function ExcelReviewRow({
   const isMismatch = checkRowDiscrepancy(qty, price, entry.amount);
   const isPayment = entry.entry_type === "payment";
   const isCredit = entry.entry_type === "credit";
+  const unusualPrice = !isPayment && price != null && catalogPrice != null && priceAnomaly(price, catalogPrice);
 
   // Match customer candidate to evaluate credit limits and recent 24h counter payments
   const matchedCandidate = entry.customer_id
@@ -50,7 +56,7 @@ export function ExcelReviewRow({
   const creditLimitCheck =
     isCredit && matchedCandidate
       ? checkCreditLimitExceeded(
-          matchedCandidate.current_balance || 0,
+          precedingBalance ?? matchedCandidate.current_balance ?? 0,
           entry.amount,
           matchedCandidate.credit_limit
         )
@@ -295,6 +301,8 @@ export function ExcelReviewRow({
 
         {/* Column G: Status & Remove */}
         <td className="py-1 px-3 min-w-[110px]">
+          {unusualPrice && <span className="flex items-center gap-1 text-sm text-margin"><AlertCircle className="size-4 shrink-0" />Catalog price ₱{catalogPrice.toFixed(2)}</span>}
+          {creditLimitCheck && creditLimitCheck.limit > 0 && <span className="block text-xs text-muted">{Math.round(creditLimitCheck.projectedBalance / creditLimitCheck.limit * 100)}% of limit</span>}
           <div className="flex items-center justify-between gap-1">
             {isMismatch && !entry.accept_written ? (
               <span className="inline-flex items-center gap-1 text-xs font-bold text-margin">

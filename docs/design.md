@@ -504,3 +504,7 @@ When `src/components/landing/Hero.tsx` exists, it is the craft benchmark: match 
 - **Don't** render Caveat outside `.notebook` and `.pinned-note`.
 - **Don't** add scroll-triggered fade-ups, bounce effects, or animations violating The Paper Motion Rule (§ Motion).
 - **Don't** display any total the deterministic code did not compute, and never auto-send reminders.
+
+## Owner bookkeeping additions
+
+Use sheet and ink tokens for customer controls and the wholesale editor. Show the itemized preview before Send Email. Present an overpayment split before save. Pair price differences with an icon and text. Show the priced restock subtotal and identify missing costs.

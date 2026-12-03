@@ -8,7 +8,9 @@ import { recordAuditEvent } from "@/lib/security/audit";
 
 const updateCustomerSchema = z.object({
   phone: z.string().trim().max(32).nullable().optional(),
-});
+  email: z.string().trim().email().max(254).nullable().optional(),
+  credit_limit: z.number().finite().nonnegative().multipleOf(0.01).max(99999999.99).nullable().optional(),
+}).refine((value) => Object.keys(value).length > 0);
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -46,7 +48,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       );
     }
 
-    const { phone } = parsed.data;
+    const { phone, email, credit_limit } = parsed.data;
     let formattedPhone: string | null = null;
 
     if (phone) {
@@ -81,7 +83,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const { data: updatedCustomer, error: updateError } = await supabase
       .from("customers")
-      .update({ phone_optional: encryptedPhone })
+      .update({
+        ...(phone !== undefined ? { phone_optional: encryptedPhone } : {}),
+        ...(email !== undefined ? { email_optional: email ? encryptText(email, `customer_email:${customer.store_id}:${customer.id}`) : null } : {}),
+        ...(credit_limit !== undefined ? { credit_limit } : {}),
+      })
       .eq("id", id)
       .select("id, name, phone_optional")
       .single();
@@ -95,15 +101,15 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       );
     }
 
-    void recordAuditEvent(
+    if (phone !== undefined || email !== undefined) void recordAuditEvent(
       {
-        action: "customer_phone_updated",
+        action: email !== undefined ? "customer_email_updated" : "customer_phone_updated",
         actorId: user.id,
         storeId: customer.store_id,
         targetType: "customer",
         targetId: customer.id,
         status: "success",
-        metadata: { has_phone: Boolean(formattedPhone) },
+        metadata: email !== undefined ? { has_email: Boolean(email) } : { has_phone: Boolean(formattedPhone) },
       },
       supabase
     );
@@ -114,7 +120,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         customer: {
           id: updatedCustomer.id,
           name: updatedCustomer.name,
-          phone_optional: formattedPhone,
+          ...(phone !== undefined ? { phone_optional: formattedPhone } : {}),
+          ...(email !== undefined ? { email_optional: email } : {}),
+          ...(credit_limit !== undefined ? { credit_limit } : {}),
         },
       },
       { status: 200, headers: { "Cache-Control": "no-store" } }

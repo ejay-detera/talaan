@@ -219,6 +219,13 @@ Any change to an endpoint request/response shape must update `src/lib/schemas.ts
 
 ---
 
+
+## Owner bookkeeping additions
+
+`PATCH /api/customers/[id]` accepts optional `phone`, `email`, or `credit_limit` and accepts null to clear a field. The counter-payment and page-confirmation routes can return `409 OVERPAYMENT_REVIEW` with the server-calculated excess and, for a page, a zero-based row index. Resubmit the reviewed `unapplied_amount` to save. To apply held credit, send `apply_from` and `amount` through the counter-payment route.
+
+`POST /api/reminders/send-email` takes `customer_id` and `preview: true` for the statement, quota, and `preview_token`. Send with `customer_id`, `preview_token`, and a UUID `request_id`. SMS accepts the same UUID field. Shared quota and cooldown return 429. A stale preview or unknown send returns 409. `POST /api/catalog` accepts `kind: item` with store ID, name, retail price, and unit cost, or `kind: history` with entry ID, original unit cost, and verified receipt reference.
+
 ## Self-Check
 
 - [x] Every endpoint in §2 is honestly marked `⬜ Planned` with sprint story and test IDs

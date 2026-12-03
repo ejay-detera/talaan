@@ -9,8 +9,10 @@ import { isValidUuid, safeErrorResponse } from "@/lib/security/http";
 import { recordAuditEvent } from "@/lib/security/audit";
 
 const PaymentBodySchema = z.object({
-  amount: z.number().finite().positive().max(99999999.99),
+  amount: z.number().finite().positive().multipleOf(0.01).max(99999999.99),
   note: z.string().trim().max(100).optional(),
+  unapplied_amount: z.number().finite().nonnegative().multipleOf(0.01).max(99999999.99).optional(),
+  apply_from: z.string().uuid().optional(),
 });
 
 interface RouteParams {
@@ -51,6 +53,8 @@ export async function POST(req: Request, { params }: RouteParams) {
       customerId: id,
       amount: parsed.data.amount,
       item: parsed.data.note || "Counter cash payment",
+      ...(parsed.data.unapplied_amount !== undefined ? { unappliedAmount: parsed.data.unapplied_amount } : {}),
+      ...(parsed.data.apply_from ? { applicationSourceId: parsed.data.apply_from, item: "Applied credit" } : {}),
     });
 
     const detail = await getCustomerBalanceDetail(supabase, id);
@@ -78,6 +82,13 @@ export async function POST(req: Request, { params }: RouteParams) {
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
+    const excess = err instanceof Error && /^OVERPAYMENT_REVIEW:(\d+(?:\.\d+)?)$/.exec(err.message);
+    if (excess) {
+      return NextResponse.json({ error: { code: "OVERPAYMENT_REVIEW", unapplied_amount: Number(excess[1]) } }, { status: 409 });
+    }
+    if (err instanceof Error && err.message === "INVALID_APPLICATION") {
+      return safeErrorResponse("INVALID_APPLICATION", "Refresh this customer to check the available credit and balance.", 409);
+    }
     if (err instanceof Error && err.message === "Customer not found") {
       return safeErrorResponse("NOT_FOUND", "Customer not found.", 404);
     }

@@ -166,6 +166,11 @@ Tracked in [`foundation.md`](foundation.md) §14 and [`adr/README.md`](adr/READM
 
 ---
 
+
+## Owner bookkeeping additions
+
+Customer controls manage contacts, credit limits, and held overpayments. Store Summary exposes accounts receivable aging and the wholesale catalog. The margin engine reuses FIFO allocations. Email submission uses a preview token bound to the current recipient and statement.
+
 ## Self-Check
 
 - [x] Subsystems listed with target paths and honest `⬜` / `🟡` status marks

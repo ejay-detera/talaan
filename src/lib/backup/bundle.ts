@@ -73,6 +73,7 @@ function bytesToUuid(buf: Buffer): string {
 export function computeLedgerChecksum(
   entries: Array<{
     amount: number;
+    unapplied_amount?: number | null;
     entry_type: "credit" | "payment" | "cash_sale";
     confirmed_by_user: boolean;
   }>
@@ -87,7 +88,7 @@ export function computeLedgerChecksum(
     confirmedCount += 1;
     const amt = toCentavos(Number(entry.amount));
     if (entry.entry_type === "credit") creditCentavos += amt;
-    else if (entry.entry_type === "payment") paymentCentavos += amt;
+    else if (entry.entry_type === "payment") paymentCentavos += amt - toCentavos(entry.unapplied_amount ?? 0);
     else if (entry.entry_type === "cash_sale") cashCentavos += amt;
   }
 

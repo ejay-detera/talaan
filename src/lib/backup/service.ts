@@ -99,16 +99,17 @@ export function selectBackupChainObjectsToPrune(
 
 async function fetchAllRows<T>(
   admin: SupabaseClient<Database>,
-  table: keyof BackupTables
+  table: keyof BackupTables,
+  primaryKey = "id"
 ): Promise<T[]> {
   const rows: T[] = [];
   let offset = 0;
 
   while (true) {
-    const { data, error } = await admin
-      .from(table)
-      .select("*")
-      .range(offset, offset + PAGE_SIZE - 1);
+    const query = admin.from(table).select("*").order(primaryKey);
+    if (table === "store_items") query.order("normalized_name");
+    if (table === "reminder_dispatches") query.order("customer_id");
+    const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
 
     if (error) {
       throw new Error(`Failed exporting table ${table}: ${error.message}`);
@@ -123,14 +124,16 @@ async function fetchAllRows<T>(
 }
 
 async function exportAllTables(admin: SupabaseClient<Database>): Promise<BackupTables> {
-  const [stores, customers, pages, entries, reminders, audit_logs] =
+  const [stores, customers, pages, entries, audit_logs, store_items, entry_costs, reminder_dispatches] =
     await Promise.all([
       fetchAllRows(admin, "stores"),
       fetchAllRows(admin, "customers"),
       fetchAllRows(admin, "pages"),
       fetchAllRows(admin, "entries"),
-      fetchAllRows(admin, "reminders"),
       fetchAllRows(admin, "audit_logs"),
+      fetchAllRows(admin, "store_items", "store_id"),
+      fetchAllRows(admin, "entry_costs", "entry_id"),
+      fetchAllRows(admin, "reminder_dispatches"),
     ]);
 
   return BackupTablesSchema.parse({
@@ -154,8 +157,11 @@ async function exportAllTables(admin: SupabaseClient<Database>): Promise<BackupT
         confidence: Number(row.confidence),
       };
     }),
-    reminders,
+    reminders: [],
     audit_logs,
+    store_items,
+    entry_costs,
+    reminder_dispatches,
   });
 }
 
@@ -242,6 +248,8 @@ export async function createSystemBackup(params: {
     }
   }
 
+  const { error: expiryError } = await params.admin.rpc("expire_reminder_text");
+  if (expiryError) throw new Error(`Failed expiring reminders: ${expiryError.message}`);
   const tables = await exportAllTables(params.admin);
   const storageObjects = includeStorage
     ? await exportStorageObjects(params.admin, tables, plan.baseBackupAt)
@@ -432,12 +440,16 @@ export async function restoreSystemBackup(params: {
   const upsertOrder: Array<{
     table: keyof BackupTables;
     rows: Record<string, unknown>[];
+    conflict?: string;
   }> = [
     { table: "stores", rows: effectiveTables.stores },
     { table: "customers", rows: effectiveTables.customers },
     { table: "pages", rows: effectiveTables.pages },
     { table: "entries", rows: effectiveTables.entries },
-    { table: "reminders", rows: effectiveTables.reminders },
+    { table: "reminders", rows: effectiveTables.reminders.filter((row) => Date.parse(row.created_at) > Date.now() - 30 * 86_400_000) },
+    { table: "store_items", rows: effectiveTables.store_items ?? [], conflict: "store_id,normalized_name" },
+    { table: "entry_costs", rows: effectiveTables.entry_costs ?? [], conflict: "entry_id" },
+    { table: "reminder_dispatches", rows: effectiveTables.reminder_dispatches ?? [], conflict: "customer_id,id" },
     {
       table: "audit_logs",
       rows: effectiveTables.audit_logs.map((a) => ({
@@ -451,7 +463,7 @@ export async function restoreSystemBackup(params: {
     if (step.rows.length === 0) continue;
     const { error } = await params.admin
       .from(step.table)
-      .upsert(step.rows as never[], { onConflict: "id" });
+      .upsert(step.rows as never[], { onConflict: step.conflict ?? "id" });
 
     if (error) {
       throw new Error(`Restore upsert failed on ${step.table}: ${error.message}`);
@@ -475,6 +487,7 @@ export async function restoreSystemBackup(params: {
   // Post-restore live DB centavo verification
   const liveEntries = await fetchAllRows<{
     amount: number;
+    unapplied_amount?: number | null;
     entry_type: "credit" | "payment" | "cash_sale";
     confirmed_by_user: boolean;
   }>(params.admin, "entries");

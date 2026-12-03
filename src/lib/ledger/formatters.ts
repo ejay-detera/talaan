@@ -45,7 +45,7 @@ export function formatResiboText({
 
   if (paymentEntries.length > 0) {
     const totalPaymentsCentavos = paymentEntries.reduce(
-      (acc, p) => acc + toCentavos(Number(p.amount)),
+      (acc, p) => acc + toCentavos(p.amount) - toCentavos(p.unapplied_amount ?? 0),
       0
     );
     lines.push(`--------------------------------`);
@@ -92,15 +92,15 @@ export function formatPamalengkeListText({
   const lines: string[] = [];
 
   for (const item of items) {
-    totalCapitalCentavos += toCentavos(item.totalAmount);
+    totalCapitalCentavos += toCentavos(item.wholesaleSubtotal ?? 0);
     lines.push(
-      `[ ] ${item.totalQuantity} pcs - ${item.item} (est. ₱${formatCurrency(Number(item.totalAmount))})`
+      `[ ] ${item.totalQuantity} pcs - ${item.item} (${item.wholesaleSubtotal == null ? (item.quantityIncomplete ? "quantity incomplete" : "cost missing") : `₱${formatCurrency(item.wholesaleSubtotal)}`})`
     );
   }
 
   lines.push(`--------------------------------`);
   lines.push(
-    `Estimated Capital Needed: ₱${formatCurrency(toPesos(totalCapitalCentavos))}`
+    `${items.some((item) => item.wholesaleSubtotal == null) ? "Priced subtotal" : "Wholesale restock budget"}: ₱${formatCurrency(toPesos(totalCapitalCentavos))}`
   );
 
   return `${header}\n${lines.join("\n")}`;

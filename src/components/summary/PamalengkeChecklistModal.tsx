@@ -7,11 +7,13 @@ import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { RestockItemSummary } from "@/lib/ledger/summary";
 import { formatPamalengkeListText } from "@/lib/ledger/formatters";
 import { Amount } from "@/components/shared/Amount";
+import { toCentavos } from "@/lib/ledger/math";
 
 interface PamalengkeChecklistModalProps {
   isOpen: boolean;
   onClose: () => void;
   storeName: string;
+  storeId?: string;
   items: RestockItemSummary[];
   periodLabel: string;
 }
@@ -20,10 +22,11 @@ export function PamalengkeChecklistModal({
   isOpen,
   onClose,
   storeName,
+  storeId,
   items,
   periodLabel,
 }: PamalengkeChecklistModalProps) {
-  const storageKey = `talaan_pamalengke_checked_${storeName.toLowerCase().replace(/\s+/g, "_")}`;
+  const storageKey = `talaan_pamalengke_checked_${storeId ?? "pending"}`;
 
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>(() => {
     if (typeof window === "undefined") return {};
@@ -78,7 +81,8 @@ export function PamalengkeChecklistModal({
 
   if (!isOpen) return null;
 
-  const totalCapital = items.reduce((acc, it) => acc + it.totalAmount, 0);
+  const totalCapital = items.reduce((acc, it) => acc + toCentavos(it.wholesaleSubtotal ?? 0), 0) / 100;
+  const incomplete = items.some((item) => item.wholesaleSubtotal == null);
   const checkedCount = items.filter((it) => checkedItems[it.item]).length;
 
   const listText = formatPamalengkeListText({
@@ -276,14 +280,13 @@ export function PamalengkeChecklistModal({
 
                             {/* Right: Estimated Capital Needed */}
                             <div className="text-right flex-shrink-0">
-                              <Amount
-                                amount={item.totalAmount}
+                              {item.wholesaleSubtotal == null ? <span className="text-sm text-margin">{item.quantityIncomplete ? "Quantity incomplete" : "Cost missing"}</span> : <Amount
+                                amount={item.wholesaleSubtotal}
                                 size="sm"
                                 className={`font-bold block tabular-nums ${
                                   isChecked ? "text-muted line-through" : "text-pencil"
                                 }`}
-                              />
-                              <span className="text-[10px] text-muted block">estimated</span>
+                              />}
                             </div>
                           </div>
                         </button>
@@ -297,7 +300,7 @@ export function PamalengkeChecklistModal({
             {/* Capital Requirement Total Box (Accounting Underline) */}
             <div className="p-3.5 rounded-row bg-[#FFFDF5] border border-rule border-b-2 border-b-pencil flex items-center justify-between text-xs sm:text-sm font-sans shadow-xs">
               <span className="font-bold text-pencil uppercase tracking-wider text-xs">
-                Est. Capital Needed to Restock:
+                {incomplete ? "Priced subtotal" : "Wholesale restock budget"}
               </span>
               <Amount
                 amount={totalCapital}

@@ -373,3 +373,11 @@
 3. **Scope changes must be logged in §8.**
 4. **Acceptance criteria are not weakened to fit a broken implementation.**
 5. **The backlog is not evidence of capability.** Check [`flow.md`](flow.md).
+
+## Owner bookkeeping additions
+
+🟡 FIFO aging and reviewed overpayments. Verify bucket totals, centavos, and held credit against confirmed rows.
+
+🟡 Email reminders. Verify encrypted contacts, shared quota and interval, and 30-day retention. Verify the host can reach the relay.
+
+🟡 Wholesale reporting. Verify confirmation-time costs, receipt-backed historical costs, missing-cost states, partial collections, and restock arithmetic.

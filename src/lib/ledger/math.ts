@@ -84,7 +84,7 @@ export interface CustomerBalanceComputation {
  * sum(credit) - sum(payment). Ignores cash_sale and unconfirmed rows.
  */
 export function computeCustomerBalance(
-  entries: Array<{ amount: number; entry_type: string; confirmed_by_user?: boolean }>
+  entries: Array<{ amount: number; unapplied_amount?: number | null; entry_type: string; confirmed_by_user?: boolean }>
 ): CustomerBalanceComputation {
   let creditCentavos = 0;
   let paymentCentavos = 0;
@@ -96,7 +96,7 @@ export function computeCustomerBalance(
     if (entry.entry_type === "credit") {
       creditCentavos += toCentavos(entry.amount);
     } else if (entry.entry_type === "payment") {
-      paymentCentavos += toCentavos(entry.amount);
+      paymentCentavos += toCentavos(entry.amount) - toCentavos(entry.unapplied_amount ?? 0);
     }
   }
 

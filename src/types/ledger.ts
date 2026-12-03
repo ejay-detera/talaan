@@ -82,6 +82,7 @@ export interface ConfirmEntryInput {
   amount: number;
   entry_type: EntryType;
   accept_written?: boolean;
+  unapplied_amount?: number;
 }
 
 export type ReminderTone = "friendly" | "firm";
@@ -96,6 +97,7 @@ export interface CustomerSummary {
   total_credit: number;
   total_payment: number;
   last_activity_at: string | null;
+  oldest_debt_days?: number;
 }
 
 export interface CustomerLedgerEntry {
@@ -106,6 +108,8 @@ export interface CustomerLedgerEntry {
   quantity: number | null;
   unit_price: number | null;
   amount: number;
+  unapplied_amount?: number | null;
+  application_source_id?: string | null;
   entry_type: EntryType;
   created_at: string;
 }
@@ -122,8 +126,10 @@ export interface ReminderDraft {
 export interface CustomerBalanceDetail {
   customer: {
     id: string;
+    store_id?: string;
     name: string;
     phone_optional: string | null;
+    email_optional?: string | null;
     credit_limit?: number | null;
   };
   balance: number;

@@ -35,11 +35,8 @@ export function AskCards({ cards }: AskCardsProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {overdue_customers.map((c) => {
               const reasonText =
-                c.reason === "credit_limit_exceeded"
-                  ? "Lagpas sa credit limit"
-                  : c.reason === "inactive_7_days"
-                  ? `${c.days_inactive} araw nang walang transaksyon`
-                  : `${c.days_inactive} araw inactive & lampas sa credit limit`;
+                c.reason === "credit_limit_exceeded" ? "Credit limit exceeded"
+                  : c.reason === "inactive_7_days" ? `${c.days_inactive} days since the last transaction` : c.reason;
 
               return (
                 <div

@@ -14,11 +14,11 @@ export const ASK_TOOLS: ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "list_overdue_customers",
-      description: "List customers with unpaid balances who have not transacted recently (>= 7 days) or have exceeded their credit limit.",
+      description: "List customers whose oldest unpaid purchase meets the age threshold or whose balance exceeds their credit limit.",
       parameters: {
         type: "object",
         properties: {
-          min_days: { type: "number", description: "Minimum days inactive (default 7)" },
+          min_days: { type: "number", description: "Minimum age in days of the oldest unpaid purchase (default 7)" },
           limit: { type: "number", description: "Max customers to return (default 5)" },
         },
         required: [],
@@ -256,7 +256,7 @@ export async function executeAskTool(
         listCustomersWithBalances(ctx.supabase),
         ctx.supabase
           .from("entries")
-          .select("id, amount, entry_type, confirmed_by_user, created_at")
+          .select("id, amount, unapplied_amount, entry_type, confirmed_by_user, created_at")
           .eq("confirmed_by_user", true)
           .order("created_at", { ascending: false })
           .limit(300),
@@ -264,7 +264,7 @@ export async function executeAskTool(
 
       const liquidityEntries: LiquidityEntry[] = (entriesRes.data || []).map((e) => ({
         id: e.id,
-        amount: Number(e.amount),
+        amount: Number(e.amount) - Number(e.unapplied_amount ?? 0),
         entry_type: e.entry_type,
         confirmed_by_user: e.confirmed_by_user,
         created_at: e.created_at,

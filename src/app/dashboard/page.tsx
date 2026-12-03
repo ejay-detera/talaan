@@ -34,7 +34,7 @@ export default async function DashboardPage() {
     listCustomersWithBalances(supabase),
     supabase
       .from("entries")
-      .select("id, amount, entry_type, confirmed_by_user, created_at")
+      .select("id, amount, unapplied_amount, entry_type, confirmed_by_user, created_at")
       .eq("confirmed_by_user", true)
       .order("created_at", { ascending: false })
       .limit(300),
@@ -42,7 +42,7 @@ export default async function DashboardPage() {
 
   const liquidityEntries: LiquidityEntry[] = (confirmedEntriesRes.data || []).map((e) => ({
     id: e.id,
-    amount: Number(e.amount),
+    amount: Number(e.amount) - Number(e.unapplied_amount ?? 0),
     entry_type: e.entry_type,
     confirmed_by_user: e.confirmed_by_user,
     created_at: e.created_at,

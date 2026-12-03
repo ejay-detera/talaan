@@ -146,7 +146,7 @@ Delivery stories in [`sprint.md`](sprint.md) cite these `US-` IDs.
 
 > As a **Store Owner**, I want to view a weekly/monthly store summary, see my top fast-moving items for restock (*Listahan sa Pamimili*), and export my confirmed ledger to CSV or Print in one tap.
 
-- Given confirmed store ledger entries, when the owner opens `/summary`, then `computeStoreSummary` (`src/lib/ledger/summary.ts`) computes centavo-exact totals for credit (*utang*), payments (*bayad*), cash sales, net uncollected *utang*, estimated ~10% store margin earnings, and top fast-moving items ranked by quantity sold.
+- Given confirmed store ledger entries, when the owner opens `/summary`, the summary reports credit, applied payments, cash sales, accounts receivable aging, realized gross profit on known costs, capital tied in Utang, and fast-moving items ranked by quantity sold.
 - Given an authenticated `store_owner`, when they tap **I-download ang CSV (Excel)** (`GET /api/ledger/export`) or **I-print / PDF**, then a UTF-8 BOM CSV file of all confirmed ledger entries is downloaded or printed.
 - **Traces:** BR-08 · Stretch Backlog · tests `summary.test.ts`, `export/route.test.ts`
 
@@ -272,6 +272,11 @@ Canonical: [`bpd.md`](bpd.md) §4. **Known:** Zero fees in hackathon build; loca
 **This is the canonical roadmap.** [`flow.md`](flow.md) §6 shows status only; [`sad.md`](sad.md) §6 shows architecture impact only.
 
 ---
+
+
+## Owner bookkeeping additions
+
+An email preview shows dated unpaid purchases and subtracts allocated payments. Talaan allows three sends per balance cycle across SMS and email with at least 10 minutes between sends. Aging reports 0–7, 8–14, 15–30, and 31+ day buckets. Credit utilization and price differences are advisory. Summary reports realized profit, capital tied in Utang, and missing cost coverage.
 
 ## Self-Check
 

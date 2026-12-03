@@ -179,6 +179,11 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 
 ---
 
+
+## Owner bookkeeping additions
+
+Customer email ciphertext binds to store and customer IDs. Recipients are resolved under owner RLS. The service-role reservation independently checks ownership and deduplicates customer-scoped attempt IDs. Keep raw recipients and contents out of telemetry. The daily backup job erases app-managed reminder text once it reaches 30 days. New archives exclude reminder text.
+
 ## Self-Check
 
 - [x] No "secure", "compliant", or "certified" claim appears

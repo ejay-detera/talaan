@@ -204,6 +204,11 @@ Recorded in [`adr/README.md`](adr/README.md):
 
 ---
 
+
+## Owner bookkeeping additions
+
+A Node.js route submits transactional reminders to Brevo. Postgres serializes reminder reservations and confirmed ledger writes by store. TypeScript derives aging and margin from dated confirmed history. Original cost evidence for historical sales lives separately from the immutable entry.
+
 ## Self-Check
 
 - [x] Pattern, 4 tiers, and load-bearing trust boundary stated clearly

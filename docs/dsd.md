@@ -16,3 +16,7 @@
 > - **Palette:** `paper` (`#F2F5EC`), `sheet` (`#FFFFFF`), `rule` (`#D5DEC6`), `pencil` (`#23262B`), `muted` (`#5B6457`), `ink` (`#1E3FAE`), `margin` (`#C8302F`), `marker` (`#FFE14D`), `paid` (`#1F7A4D`).
 > 
 > Refer directly to **[`docs/design.md`](design.md)** for the full token schemas, component contracts, and Do's & Don'ts.
+
+## Owner bookkeeping additions
+
+Apply the contact, aging, and catalog interaction specifications in [design.md](design.md).

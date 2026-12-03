@@ -8,6 +8,8 @@ import type {
 } from "@/types/ledger";
 import { computeCustomerBalance, toCentavos, toPesos } from "@/lib/ledger/math";
 import { decryptText } from "@/lib/security/crypto";
+import { computeAging } from "@/lib/ledger/aging";
+import { readAll } from "./read-all";
 
 function safeDecryptField(value: string | null, aad: string): string | null {
   if (!value) return null;
@@ -31,23 +33,16 @@ export async function listCustomersWithBalances(
   supabase: SupabaseClient<Database>
 ): Promise<CustomersListResult> {
   // 1. Fetch store customers and confirmed entries in parallel
-  const [customersRes, entriesRes] = await Promise.all([
-    supabase
+  const [rawCustomers, rawEntries] = await Promise.all([
+    readAll((first, last) => supabase
       .from("customers")
-      .select("id, store_id, name, phone_optional, created_at")
-      .order("name", { ascending: true }),
-    supabase
+      .select("id, store_id, name, phone_optional, credit_limit, created_at")
+      .order("name").order("id").range(first, last)),
+    readAll((first, last) => supabase
       .from("entries")
-      .select("id, customer_id, extracted_customer_name, amount, entry_type, created_at, confirmed_by_user")
-      .eq("confirmed_by_user", true),
+      .select("id, item, customer_id, extracted_customer_name, amount, unapplied_amount, application_source_id, entry_type, created_at, confirmed_by_user, pages(page_date)")
+      .eq("confirmed_by_user", true).order("id").range(first, last)),
   ]);
-
-  if (customersRes.error || !customersRes.data) {
-    return { customers: [], totalStoreUtang: 0, activeDebtorCount: 0 };
-  }
-
-  const rawCustomers = customersRes.data;
-  const rawEntries = entriesRes.data || [];
 
   // 2. Map existing customers by ID and normalized name for robust matching
   const customerIdByNormName = new Map<string, string>();
@@ -93,8 +88,7 @@ export async function listCustomersWithBalances(
       const custEntries = entriesByCustomerId.get(cust.id) || [];
       const balanceInfo = computeCustomerBalance(
         custEntries.map((e) => ({
-          amount: Number(e.amount),
-          entry_type: e.entry_type,
+          ...e,
           confirmed_by_user: true,
         }))
       );
@@ -121,7 +115,8 @@ export async function listCustomersWithBalances(
           cust.phone_optional,
           `customer_phone:${cust.store_id}:${cust.id}`
         ),
-        credit_limit: (cust as unknown as { credit_limit?: number | null }).credit_limit ?? 500,
+        credit_limit: cust.credit_limit,
+        oldest_debt_days: computeAging(custEntries.map((entry) => ({ ...entry, page_date: entry.pages?.page_date ?? null }))).openLots[0]?.ageDays ?? 0,
         balance: balanceInfo.balance,
         total_credit: balanceInfo.totalCredit,
         total_payment: balanceInfo.totalPayment,
@@ -133,8 +128,7 @@ export async function listCustomersWithBalances(
   for (const [name, unlinkedEntries] of unlinkedByExtractedName.entries()) {
     const balanceInfo = computeCustomerBalance(
       unlinkedEntries.map((e) => ({
-        amount: Number(e.amount),
-        entry_type: e.entry_type,
+        ...e,
         confirmed_by_user: true,
       }))
     );
@@ -179,22 +173,23 @@ export async function getCustomerBalanceDetail(
   supabase: SupabaseClient<Database>,
   customerId: string
 ): Promise<CustomerBalanceDetail | null> {
-  const [customerRes, entriesRes, reminderRes] = await Promise.all([
+  const [customerRes, rawEntries, reminderRes] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, store_id, name, phone_optional")
+      .select("id, store_id, name, phone_optional, email_optional, credit_limit")
       .eq("id", customerId)
       .maybeSingle(),
-    supabase
+    readAll((first, last) => supabase
       .from("entries")
-      .select("id, page_id, item, quantity, unit_price, amount, entry_type, created_at, pages(page_date)")
+      .select("id, page_id, item, quantity, unit_price, amount, unapplied_amount, application_source_id, entry_type, created_at, pages(page_date)")
       .eq("customer_id", customerId)
       .eq("confirmed_by_user", true)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false }).order("id").range(first, last)),
     supabase
       .from("reminders")
       .select("id, customer_id, tone, message, model, created_at")
       .eq("customer_id", customerId)
+      .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString())
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -208,16 +203,18 @@ export async function getCustomerBalanceDetail(
   const customer = {
     id: rawCustomer.id,
     name: rawCustomer.name,
+    store_id: rawCustomer.store_id,
+    email_optional: safeDecryptField(rawCustomer.email_optional, `customer_email:${rawCustomer.store_id}:${rawCustomer.id}`),
+    credit_limit: rawCustomer.credit_limit,
     phone_optional: safeDecryptField(
       rawCustomer.phone_optional,
       `customer_phone:${rawCustomer.store_id}:${rawCustomer.id}`
     ),
   };
-  const rawEntries = entriesRes.data || [];
-
   const balanceInfo = computeCustomerBalance(
     rawEntries.map((e) => ({
       amount: Number(e.amount),
+      unapplied_amount: e.unapplied_amount,
       entry_type: e.entry_type,
       confirmed_by_user: true,
     }))
@@ -225,7 +222,7 @@ export async function getCustomerBalanceDetail(
 
   const entries: CustomerLedgerEntry[] = rawEntries.map((e) => {
     // Supabase join on pages
-    const pageObj = e.pages as unknown as { page_date: string | null } | null;
+    const pageObj = e.pages;
     return {
       id: e.id,
       page_id: e.page_id,
@@ -234,7 +231,9 @@ export async function getCustomerBalanceDetail(
       quantity: e.quantity !== null ? Number(e.quantity) : null,
       unit_price: e.unit_price !== null ? Number(e.unit_price) : null,
       amount: Number(e.amount),
-      entry_type: e.entry_type as "credit" | "payment" | "cash_sale",
+      unapplied_amount: e.unapplied_amount,
+      application_source_id: e.application_source_id,
+      entry_type: e.entry_type,
       created_at: e.created_at,
     };
   });
@@ -271,23 +270,23 @@ import type { SummaryLedgerRow } from "@/lib/ledger/summary";
  * joined with customer name and page date, for summary analytics and CSV export.
  */
 export async function listConfirmedStoreLedgerRows(
-  supabase: SupabaseClient<Database>
+  supabase: SupabaseClient<Database>,
+  storeId?: string,
 ): Promise<SummaryLedgerRow[]> {
-  const { data, error } = await supabase
-    .from("entries")
-    .select(
-      "id, page_id, item, quantity, unit_price, amount, entry_type, confirmed_by_user, created_at, customers(name), pages(page_date)"
-    )
-    .eq("confirmed_by_user", true)
-    .order("created_at", { ascending: false });
+  const data = await readAll((first, last) => {
+    const query = supabase
+      .from("entries")
+      .select("id, page_id, customer_id, item, quantity, unit_price, amount, unapplied_amount, application_source_id, cost_price, entry_type, confirmed_by_user, created_at, customers(name), pages(page_date)")
+      .eq("confirmed_by_user", true)
+      .order("created_at", { ascending: false }).order("id");
+    return (storeId ? query.eq("store_id", storeId) : query).range(first, last);
+  });
 
-  if (error || !data) {
-    return [];
-  }
-
+  const verifiedCosts = await readAll((first, last) => supabase.from("entry_costs").select("entry_id, cost_price").order("entry_id").range(first, last));
+  const costs = new Map(verifiedCosts.map((row) => [row.entry_id, row.cost_price]));
   return data.map((row) => {
-    const custObj = row.customers as unknown as { name: string } | null;
-    const pageObj = row.pages as unknown as { page_date: string | null } | null;
+    const custObj = row.customers;
+    const pageObj = row.pages;
     const rawType = row.entry_type;
 
     return {
@@ -296,10 +295,14 @@ export async function listConfirmedStoreLedgerRows(
       page_date: pageObj?.page_date ?? null,
       created_at: row.created_at,
       customer_name: custObj?.name ?? "Suki (Cash)",
+      customer_id: row.customer_id,
       item: row.item,
       quantity: row.quantity !== null ? Number(row.quantity) : null,
       unit_price: row.unit_price !== null ? Number(row.unit_price) : null,
       amount: Number(row.amount),
+      unapplied_amount: row.unapplied_amount,
+      application_source_id: row.application_source_id,
+      cost_price: row.cost_price ?? costs.get(row.id),
       entry_type: (rawType === "cash_sale" ? "cash" : rawType) as
         | "credit"
         | "payment"
@@ -318,6 +321,8 @@ export async function recordDirectPayment(
     customerId: string;
     amount: number;
     item?: string;
+    unappliedAmount?: number;
+    applicationSourceId?: string;
   }
 ) {
   const { data: customer, error: custErr } = await supabase
@@ -339,6 +344,8 @@ export async function recordDirectPayment(
       page_id: null,
       item: params.item || "Counter cash payment",
       amount: params.amount,
+      unapplied_amount: params.unappliedAmount,
+      application_source_id: params.applicationSourceId,
       entry_type: "payment",
       confirmed_by_user: true,
       confidence: 1.0,

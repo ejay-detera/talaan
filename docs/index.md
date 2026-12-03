@@ -142,3 +142,7 @@ Talaan — Hackathon Build Stage (Consented / Synthetic Data Only; Zero Live Cus
 - [x] Every named entity is in the entity register as a prospective target
 - [x] Each `foundation.md` §14 question is Open or links an ADR
 - [x] Inactive `mobile-client.md` module is deleted; all relative links resolve
+
+## Owner bookkeeping additions
+
+Owner bookkeeping additions are governed by [foundation.md](foundation.md), with calculations and delivery rules in [modules/payments-ledger.md](modules/payments-ledger.md) and the rollout state in [flow.md](flow.md).

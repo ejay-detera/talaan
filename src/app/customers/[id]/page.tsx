@@ -5,6 +5,7 @@ import { ArrowLeft, Phone, AlertCircle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCustomerBalanceDetail } from "@/services/customers";
 import { CustomerBalanceCard } from "@/components/customers/CustomerBalanceCard";
+import { CustomerLedgerControls } from "@/components/customers/CustomerLedgerControls";
 import { ReminderCard } from "@/components/customers/ReminderCard";
 import { CustomerHistoryList } from "@/components/customers/CustomerHistoryList";
 
@@ -139,6 +140,7 @@ export default async function CustomerDetailPage({
                 entries={entries}
               />
             </section>
+            <CustomerLedgerControls customerId={customer.id} creditLimit={customer.credit_limit} entries={entries} />
 
             {/* Itemized Transaction History Pad */}
             <section aria-label="Transaction History">
@@ -153,6 +155,7 @@ export default async function CustomerDetailPage({
                 customerId={customer.id}
                 customerName={customer.name}
                 phoneOptional={customer.phone_optional}
+                emailOptional={customer.email_optional}
                 balance={balance}
                 initialDraft={latest_reminder}
               />

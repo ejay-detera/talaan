@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Copy, Share2, Check, RefreshCw, Send, Loader2, Phone, ExternalLink } from "lucide-react";
 import type { ReminderDraft, ReminderTone } from "@/types/ledger";
 import { CustomerPhoneModal } from "./CustomerPhoneModal";
+import { EmailReminder } from "./EmailReminder";
 
 interface ReminderCardProps {
   customerId: string;
   customerName: string;
   phoneOptional: string | null;
+  emailOptional?: string | null;
   balance: number;
   initialDraft: ReminderDraft | null;
 }
@@ -35,10 +37,12 @@ export function ReminderCard({
   customerId,
   customerName,
   phoneOptional,
+  emailOptional,
   balance,
   initialDraft,
 }: ReminderCardProps) {
   const [phone, setPhone] = useState<string | null>(phoneOptional);
+  const smsRequest = useRef<string | undefined>(undefined);
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [pendingSendAfterPhone, setPendingSendAfterPhone] = useState(false);
 
@@ -136,22 +140,26 @@ export function ReminderCard({
     setSmsSentSuccess(null);
 
     try {
+      smsRequest.current ??= crypto.randomUUID();
       const res = await fetch("/api/reminders/send-sms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer_id: customerId,
           message,
+          request_id: smsRequest.current,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.error?.code === "SMS_GATEWAY_ERROR" || data.error?.code === "FAILED") smsRequest.current = undefined;
         setSmsError(data?.error?.message || "Failed to dispatch SMS.");
         return;
       }
 
-      setSmsSentSuccess(`SMS reminder sent successfully to ${targetPhone}!`);
+      smsRequest.current = undefined;
+      setSmsSentSuccess(`SMS submitted to ${targetPhone}. ${data.remaining ?? ""} sends remaining.`);
       setTimeout(() => setSmsSentSuccess(null), 6000);
     } catch {
       setSmsError("Network issue dispatching SMS. You can open your phone text app below.");
@@ -427,6 +435,7 @@ export function ReminderCard({
       </div>
 
       {/* Customer Phone Modal */}
+      <EmailReminder customerId={customerId} customerName={customerName} email={emailOptional} />
       <CustomerPhoneModal
         isOpen={isPhoneModalOpen}
         onClose={() => {

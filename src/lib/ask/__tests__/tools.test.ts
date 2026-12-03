@@ -78,6 +78,7 @@ describe("executeAskTool", () => {
       builder.select = vi.fn().mockReturnValue(builder);
       builder.eq = vi.fn().mockReturnValue(builder);
       builder.order = vi.fn().mockReturnValue(builder);
+      builder.range = vi.fn().mockReturnValue(builder);
       builder.limit = vi.fn().mockReturnValue(builder);
       builder.then = (resolve: (val: unknown) => unknown, reject?: (err: unknown) => unknown) =>
         Promise.resolve({ data, error: null }).then(resolve, reject);
@@ -103,8 +104,8 @@ describe("executeAskTool", () => {
     const out = await executeAskTool("list_overdue_customers", { min_days: 7 }, ctx);
     expect(out.toolName).toBe("list_overdue_customers");
     expect(out.cards?.overdue_customers?.length).toBe(2);
-    // Kuya Jun (600) and Nanay Cora (45)
-    expect(out.cards?.overdue_customers?.[0].name).toBe("Kuya Jun");
+    // The older unpaid purchase ranks first even though it has the lower balance.
+    expect(out.cards?.overdue_customers?.[0].name).toBe("Nanay Cora");
     expect(out.allowedAmountsCentavos).toContain(60000);
     expect(out.allowedAmountsCentavos).toContain(4500);
     expect(out.allowedAmountsCentavos).toContain(64500); // Total overdue
