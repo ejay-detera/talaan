@@ -33,6 +33,7 @@ export interface SendSmsParams {
 }
 
 export interface SendSmsResult {
+  deliveryUncertain?: boolean;
   success: boolean;
   message?: string;
   error?: string;
@@ -114,6 +115,7 @@ export async function sendCustomerSMS({
           : `SMS gateway error: HTTP ${response.status}`;
       return {
         success: false,
+        deliveryUncertain: response.status >= 500,
         error: safeDetail,
       };
     }
@@ -129,12 +131,14 @@ export async function sendCustomerSMS({
     if (err instanceof Error && err.name === "AbortError") {
       return {
         success: false,
-        error: "SMS gateway request timed out. Please retry.",
+        deliveryUncertain: true,
+        error: "SMS gateway request timed out. Check its status before retrying.",
       };
     }
     return {
       success: false,
-      error: "Failed to connect to SMS gateway. Please retry.",
+      deliveryUncertain: true,
+      error: "Failed to connect to SMS gateway. Check its status before retrying.",
     };
   }
 }

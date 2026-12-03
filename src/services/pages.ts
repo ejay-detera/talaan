@@ -126,12 +126,12 @@ export async function getReviewPage(
   const [customersRes, confirmedEntriesRes] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, name")
+      .select("id, name, credit_limit")
       .eq("store_id", page.store_id)
       .order("name", { ascending: true }),
     supabase
       .from("entries")
-      .select("id, customer_id, amount, entry_type, created_at, confirmed_by_user")
+      .select("id, customer_id, amount, unapplied_amount, entry_type, created_at, confirmed_by_user")
       .eq("confirmed_by_user", true)
       .not("customer_id", "is", null),
   ]);
@@ -155,6 +155,7 @@ export async function getReviewPage(
     const balanceInfo = computeCustomerBalance(
       custEntries.map((e) => ({
         amount: Number(e.amount),
+        unapplied_amount: e.unapplied_amount,
         entry_type: e.entry_type,
         confirmed_by_user: true,
       }))
@@ -174,7 +175,7 @@ export async function getReviewPage(
     return {
       id: c.id,
       name: c.name,
-      credit_limit: (c as unknown as { credit_limit?: number | null }).credit_limit != null ? Number((c as unknown as { credit_limit?: number | null }).credit_limit) : 500,
+      credit_limit: c.credit_limit,
       current_balance: balanceInfo.balance,
       recent_payments: recentPayments,
     };

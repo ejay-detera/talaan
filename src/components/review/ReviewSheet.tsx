@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useConfirmLedgerPage } from "@/hooks/useConfirmLedgerPage";
 import { Plus, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { NotebookStrip } from "./NotebookStrip";
 import { ExcelReviewRow } from "./ExcelReviewRow";
 import { TwoPlyProofBar } from "./TwoPlyProofBar";
 import { useReviewDraft } from "@/hooks/useReviewDraft";
-import { computePageTotals, checkRowDiscrepancy } from "@/lib/ledger/math";
+import { computePageTotals, checkRowDiscrepancy, toCentavos, toPesos } from "@/lib/ledger/math";
+import { normalizeItemName } from "@/lib/ledger/margin";
 import type { ReviewEntry, ReviewCustomerCandidate } from "@/types/ledger";
 
 interface ReviewSheetProps {
@@ -21,6 +22,7 @@ interface ReviewSheetProps {
   };
   initialEntries: ReviewEntry[];
   customerCandidates: ReviewCustomerCandidate[];
+  catalog: { normalized_name: string; unit_price: number }[];
   imageUrl?: string | null;
 }
 
@@ -35,11 +37,9 @@ export function ReviewSheet({
   page,
   initialEntries,
   customerCandidates,
+  catalog,
   imageUrl,
 }: ReviewSheetProps) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
 
@@ -52,6 +52,17 @@ export function ReviewSheet({
 
   // Compute live deterministic totals
   const totals = computePageTotals(entries, writtenTotal ?? undefined);
+  const prices = new Map(catalog.map((item) => [item.normalized_name, item.unit_price]));
+  const projected = new Map(customerCandidates.map((candidate) => [candidate.id, toCentavos(candidate.current_balance ?? 0)]));
+  const customerNames = new Map(customerCandidates.map((candidate) => [candidate.name.trim().toLowerCase(), candidate.id]));
+  const previousBalances = entries.map((entry) => {
+    if (entry.entry_type === "cash_sale") return undefined;
+    const id = entry.customer_id ?? customerNames.get((entry.extracted_customer_name || entry.customer_name).trim().toLowerCase());
+    if (!id) return undefined;
+    const before = projected.get(id) ?? 0;
+    projected.set(id, entry.entry_type === "credit" ? before + toCentavos(entry.amount) : Math.max(0, before - toCentavos(entry.amount)));
+    return toPesos(before);
+  });
 
   // Check validation conditions
   const hasUnresolvedMismatch = entries.some(
@@ -104,48 +115,7 @@ export function ReviewSheet({
     }
   }
 
-  const handleConfirm = async () => {
-    if (isConfirmDisabled || submitting) return;
-    setSubmitting(true);
-    setSubmitError(null);
-
-    try {
-      const payload = {
-        written_total: writtenTotal,
-        entries: entries.map((e) => ({
-          id: e.id,
-          customer_id: e.customer_id,
-          new_customer_name: e.customer_id ? null : e.extracted_customer_name,
-          item: e.item,
-          quantity: e.quantity,
-          unit_price: e.unit_price,
-          amount: e.amount,
-          entry_type: e.entry_type,
-          accept_written: e.accept_written,
-        })),
-      };
-
-      const res = await fetch(`/api/pages/${page.id}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setSubmitError(data.error?.message || "Failed to confirm page.");
-        return;
-      }
-
-      clearDraft();
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setSubmitError("Network error while confirming. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const { confirm, submitting, submitError } = useConfirmLedgerPage(page.id, clearDraft);
 
   const handleAddRow = () => {
     updateEntries((prev) => [
@@ -263,6 +233,8 @@ export function ReviewSheet({
                   entry={entry}
                   isSelected={selectedIdx === idx}
                   customerCandidates={customerCandidates}
+                  precedingBalance={previousBalances[idx]}
+                  catalogPrice={prices.get(normalizeItemName(entry.item))}
                   onSelect={() => setSelectedIdx(idx)}
                   onUpdate={(updated) =>
                     updateEntries((prev) =>
@@ -362,7 +334,7 @@ export function ReviewSheet({
         isConfirmDisabled={isConfirmDisabled}
         isSubmitting={submitting}
         disabledReason={disabledReason}
-        onConfirm={handleConfirm}
+        onConfirm={() => { if (!isConfirmDisabled && !submitting) void confirm(entries, writtenTotal); }}
       />
     </div>
   );

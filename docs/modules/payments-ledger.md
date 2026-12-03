@@ -96,6 +96,11 @@ stateDiagram-v2
 
 ---
 
+
+## Owner bookkeeping additions
+
+Order confirmed entries by notebook date or Asia/Manila recording date, then time and ID. Apply eligible payments FIFO. Review new excess cash before recording it as unapplied credit. Record later applications separately. A blank credit limit uses PHP 500. A zero limit warns on any positive projected credit. Release wholesale cost proportionally on each installment and reconcile rounding at settlement. Round fractional restock lines before summing. Flag a price deviation at 20%. Reminder dispatches share a three-send allowance and 10-minute minimum spacing, with the allowance resetting after settlement.
+
 ## Self-Check
 
 - [x] Every ledger-mutating flow separates `Prepare` (`/api/pages/extract`) from human `Confirm` (`/api/pages/[id]/confirm`)

@@ -92,7 +92,6 @@ describe("computeStoreSummary (US-08)", () => {
     expect(summary.netUncollectedUtang).toBe(86);
     // Gross goods sold = 136 credit + 36 cash = 172; 10% margin = 17.20
     expect(summary.grossGoodsVolume).toBe(172);
-    expect(summary.estimatedMarginEarnings).toBe(17.2);
     expect(summary.transactionCount).toBe(4);
 
     // Top items for restock: Pancit Canton (5 + 3 = 8 units, 96.00 PHP) > Corned Beef (2 units, 76.00 PHP)

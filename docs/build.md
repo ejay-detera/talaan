@@ -234,6 +234,11 @@ Inspect freely read-only (`git status`, `git log`, `git diff`). Never commit, am
 
 ---
 
+
+## Owner bookkeeping additions
+
+Apply migrations 0007 and 0008 after the prior migrations. Supply server-only `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM_ADDRESS` for Brevo SMTP. Set `MAIL_REPLY_TO` if replies use a different mailbox from the configured sender. Verify the relay in a hosted test environment with a synthetic recipient.
+
 ## Self-Check
 
 - [x] Installed vs. planned packages and scripts distinguished clearly

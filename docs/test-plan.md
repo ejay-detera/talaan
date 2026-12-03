@@ -123,6 +123,17 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 
 ---
 
+
+## Owner bookkeeping additions
+
+Cover FIFO partial settlement, age buckets, price boundaries, fractional rounding, and incomplete wholesale data with Vitest. Exercise email preview and dispatch behavior with mocked SMTP. Verify shared quotas, cooldown, expiry, ownership isolation, and reviewed overpayments in local Postgres. Verify sender and Reply-To on a hosted preview using a synthetic recipient.
+
+| Requirement | Local verification | Hosted verification |
+|---|---|---|
+| Aging and overpayment review | `aging.test.ts` and local Postgres confirmation and rollback checks | Pending browser walkthrough |
+| Email and SMS delivery controls | `send-email/route.test.ts`, SMS route tests, and local Postgres quota, expiry, and balance reset checks | Pending Brevo delivery and sender headers |
+| Wholesale and restock reports | `margin.test.ts`, `formatters.test.ts`, and local Postgres owner isolation and confirmation-time cost checks | Pending browser walkthrough |
+
 ## Self-Check
 
 - [x] Static commands (`npm run lint`, `npx tsc --noEmit`) verified on repository

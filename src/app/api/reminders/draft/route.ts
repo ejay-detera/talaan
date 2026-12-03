@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DraftReminderRequestSchema, ReminderDraftSchema } from "@/lib/schemas";
-import { computeCustomerBalance, toCentavos } from "@/lib/ledger/math";
+import { computeAging } from "@/lib/ledger/aging";
 import { validateAnswerWithGuard } from "@/lib/ask/guard";
 import { createChatCompletionWithFallback } from "@/lib/model";
 import { REMINDER_SYSTEM_PROMPT, REMINDER_TOOLS } from "@/lib/prompts/reminder";
@@ -13,6 +13,7 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/security/rate-limit";
 import { recordAuditEvent } from "@/lib/security/audit";
+import { readAll } from "@/services/read-all";
 
 function buildDeterministicTemplate(
   customerName: string,
@@ -85,53 +86,39 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Fetch confirmed ledger entries for customer
-    const { data: entries, error: entriesError } = await supabase
+    const entries = await readAll((first, last) => supabase
       .from("entries")
-      .select("item, amount, entry_type, confirmed_by_user")
+      .select("id, item, amount, unapplied_amount, application_source_id, entry_type, confirmed_by_user, created_at, pages(page_date)")
       .eq("customer_id", customer_id)
       .eq("confirmed_by_user", true)
-      .order("created_at", { ascending: true });
-
-    if (entriesError) {
-      return safeErrorResponse(
-        "SERVER_ERROR",
-        "Failed to read customer ledger entries.",
-        500,
-        { route: "/api/reminders/draft", err: entriesError }
-      );
-    }
+      .order("id").range(first, last));
 
     // 5. Deterministic balance computation
-    const balanceInfo = computeCustomerBalance(
-      (entries || []).map((e) => ({
-        amount: Number(e.amount),
-        entry_type: e.entry_type,
-        confirmed_by_user: true,
-      }))
-    );
+    const aging = computeAging(entries.map((row) => ({ ...row, page_date: row.pages?.page_date ?? null })));
+    const balance = aging.totalCentavos / 100;
 
-    if (balanceInfo.balance <= 0) {
+    if (balance <= 0) {
       return safeErrorResponse(
         "NO_OUTSTANDING_BALANCE",
-        `Customer ${customer.name} has no outstanding balance (₱${balanceInfo.balance.toFixed(2)}).`,
+        `Customer ${customer.name} has no outstanding balance.`,
         422
       );
     }
 
     // 6. Assemble context for model (zero LLM arithmetic)
-    const creditEntries = (entries || []).filter((e) => e.entry_type === "credit");
     const allowedCentavos = [
-      toCentavos(balanceInfo.balance),
-      ...creditEntries.map((e) => toCentavos(Number(e.amount))),
+      aging.totalCentavos, ...aging.buckets, ...aging.openLots.map((lot) => lot.openCentavos),
     ];
-
-    const unpaidItems = creditEntries
-      .map((e) => `${e.item} (₱${Number(e.amount).toFixed(2)})`)
+    const unpaidItems = aging.openLots
+      .map((lot) => `${lot.row.item} (${lot.ageDays} days, ₱${(lot.openCentavos / 100).toFixed(2)})`)
       .slice(-5)
       .join(", ");
+    const ageSummary = ["0–7", "8–14", "15–30", "31+"].flatMap((label, index) => aging.buckets[index]
+      ? [`${label} days: ₱${(aging.buckets[index] / 100).toFixed(2)}`] : []).join(", ");
 
     const userPrompt = `Draft a concise ${tone} Taglish payment reminder for customer '${customer.name}'.
-Outstanding balance: ₱${balanceInfo.balance.toFixed(2)}
+Outstanding balance: ₱${balance.toFixed(2)}
+Outstanding by age: ${ageSummary}
 Recent unpaid purchases: ${unpaidItems || "listahan sa tindahan"}
 Target tone: ${tone === "friendly" ? "friendly (Malumanay / Polite & Friendly)" : "firm (Pormal / Direct & Respectful)"}
 SMS Limit: The message MUST be strictly 160 characters or fewer.`;
@@ -172,7 +159,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
       if (!guard.ok || draftedMessage.length > 160) {
         draftedMessage = buildDeterministicTemplate(
           customer.name,
-          balanceInfo.balance,
+          balance,
           tone
         );
         usedModel = "template-fallback";
@@ -180,7 +167,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
     } catch {
       draftedMessage = buildDeterministicTemplate(
         customer.name,
-        balanceInfo.balance,
+        balance,
         tone
       );
       usedModel = "template-fallback";
@@ -189,7 +176,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
     if (!draftedMessage) {
       draftedMessage = buildDeterministicTemplate(
         customer.name,
-        balanceInfo.balance,
+        balance,
         tone
       );
     }
@@ -240,7 +227,7 @@ SMS Limit: The message MUST be strictly 160 characters or fewer.`;
           id: reminderRow.id,
           customer_id: customer.id,
           customer_name: customer.name,
-          balance: balanceInfo.balance,
+          balance,
           tone,
           message: draftedMessage,
           model: usedModel,

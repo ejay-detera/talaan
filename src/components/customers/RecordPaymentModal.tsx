@@ -29,11 +29,13 @@ export function RecordPaymentModal({
   const [note, setNote] = useState<string>("Counter cash payment");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [review, setReview] = useState<{ amount: number; excess: number } | null>(null);
 
   if (!isOpen) return null;
 
   const parsedAmount = parseFloat(amount);
   const isValid = !isNaN(parsedAmount) && parsedAmount > 0;
+  const pendingExcess = review?.amount === parsedAmount ? review.excess : undefined;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,11 +51,16 @@ export function RecordPaymentModal({
         body: JSON.stringify({
           amount: parsedAmount,
           note: note.trim() || "Counter cash payment",
+          unapplied_amount: pendingExcess,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.error?.code === "OVERPAYMENT_REVIEW") {
+          setReview({ amount: parsedAmount, excess: data.error.unapplied_amount });
+          return;
+        }
         throw new Error(data.error?.message || "Failed to record payment");
       }
 
@@ -115,6 +122,9 @@ export function RecordPaymentModal({
 
           {/* Amount Input */}
           <div className="space-y-1.5">
+            {pendingExcess !== undefined && <p role="alert" className="rounded-row border border-rule bg-paper p-3">
+              ₱{(parsedAmount - pendingExcess).toFixed(2)} will pay the balance. ₱{pendingExcess.toFixed(2)} will be held as unapplied credit. Review this split before saving.
+            </p>}
             <label htmlFor="payment-amount" className="text-xs font-bold text-pencil block">
               Payment Amount (₱)
             </label>

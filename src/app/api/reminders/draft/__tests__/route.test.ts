@@ -114,13 +114,13 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
           select: vi.fn().mockReturnValue({
             eq: vi.fn().mockReturnValue({
               eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockResolvedValueOnce({
+                order: vi.fn().mockReturnValue({ range: vi.fn().mockResolvedValueOnce({
                   data: [
-                    { amount: 50.0, entry_type: "credit", confirmed_by_user: true },
-                    { amount: 50.0, entry_type: "payment", confirmed_by_user: true },
+                    { id: "credit", amount: 50.0, entry_type: "credit", confirmed_by_user: true, created_at: "2020-01-01T00:00:00Z" },
+                    { id: "payment", amount: 50.0, entry_type: "payment", confirmed_by_user: true, created_at: "2020-01-02T00:00:00Z" },
                   ],
                   error: null,
-                }),
+                }) }),
               }),
             }),
           }),
@@ -180,12 +180,12 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
           select: vi.fn().mockReturnValue({
             eq: vi.fn().mockReturnValue({
               eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockResolvedValueOnce({
+                order: vi.fn().mockReturnValue({ range: vi.fn().mockResolvedValueOnce({
                   data: [
-                    { item: "3 Lucky Me", amount: 36.0, entry_type: "credit", confirmed_by_user: true },
+                    { id: "credit", item: "3 Lucky Me", amount: 36.0, entry_type: "credit", confirmed_by_user: true, created_at: "2020-01-01T00:00:00Z" },
                   ],
                   error: null,
-                }),
+                }) }),
               }),
             }),
           }),

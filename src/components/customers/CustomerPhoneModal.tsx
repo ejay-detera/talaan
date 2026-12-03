@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Phone, Loader2, AlertCircle, Check } from "lucide-react";
 
 interface CustomerPhoneModalProps {
+  field?: "email" | "phone";
   isOpen: boolean;
   onClose: () => void;
   customerId: string;
@@ -21,6 +22,7 @@ export function CustomerPhoneModal(props: CustomerPhoneModalProps) {
 }
 
 function CustomerPhoneModalDialog({
+  field = "phone",
   onClose,
   customerId,
   customerName,
@@ -38,7 +40,7 @@ function CustomerPhoneModalDialog({
     setError(null);
     const cleaned = phone.trim();
 
-    if (!cleaned) {
+    if (!cleaned && field === "phone") {
       setError("Please enter a valid mobile number.");
       return;
     }
@@ -48,19 +50,19 @@ function CustomerPhoneModalDialog({
       const res = await fetch(`/api/customers/${customerId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: cleaned }),
+        body: JSON.stringify({ [field]: cleaned || null }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message || "Failed to update phone number.");
+        setError(data?.error?.message || "Failed to update contact.");
         return;
       }
 
-      onSuccess(data.customer.phone_optional);
+      onSuccess(data.customer[`${field}_optional`] ?? "");
       onClose();
     } catch {
-      setError("Network error updating phone number. Please retry.");
+      setError("Network error updating contact. Please retry.");
     } finally {
       setIsSaving(false);
     }
@@ -124,25 +126,22 @@ function CustomerPhoneModalDialog({
               htmlFor="customer-phone-input"
               className="block text-xs font-semibold text-pencil font-sans"
             >
-              Mobile Phone Number
+              {field === "email" ? "Email address" : "Mobile phone number"}
             </label>
             <div className="relative">
               <Phone className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="customer-phone-input"
-                type="tel"
+                type={field === "email" ? "email" : "tel"}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="09171234567"
+                placeholder={field === "email" ? undefined : "09171234567"}
                 autoFocus
-                required
+                required={field === "phone"}
                 className="w-full min-h-[48px] pl-10 pr-3.5 py-2.5 bg-sheet border border-rule rounded-row text-sm text-pencil font-sans placeholder:text-muted focus:border-ink focus:ring-1 focus:ring-ink outline-none transition-all tabular-nums"
               />
             </div>
-            <p className="text-[11px] text-muted font-sans">
-              Accepted format: <code className="text-pencil font-semibold">09171234567</code> or{" "}
-              <code className="text-pencil font-semibold">+639171234567</code>
-            </p>
+            {field === "phone" && <p className="text-sm text-muted">Accepted formats are 09171234567 and +639171234567.</p>}
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2.5">

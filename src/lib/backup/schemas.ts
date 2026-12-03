@@ -25,6 +25,7 @@ export const CustomerBackupRowSchema = z.object({
   name: z.string().min(1),
   normalized_name: z.string(),
   phone_optional: z.string().nullable(),
+  email_optional: z.string().nullable().optional(),
   credit_limit: z.number().nullable().optional(),
   created_at: z.string(),
 });
@@ -55,6 +56,9 @@ export const EntryBackupRowSchema = z.object({
   quantity: z.number().nullable(),
   unit_price: z.number().nullable(),
   amount: z.number().nonnegative(),
+  unapplied_amount: z.number().nullable().optional(),
+  application_source_id: z.string().uuid().nullable().optional(),
+  cost_price: z.number().nullable().optional(),
   entry_type: z.enum(["credit", "payment", "cash_sale"]),
   line_discrepancy: z.boolean(),
   confidence: z.number(),
@@ -98,6 +102,10 @@ export const BackupTablesSchema = z.object({
   entries: z.array(EntryBackupRowSchema),
   reminders: z.array(ReminderBackupRowSchema),
   audit_logs: z.array(AuditLogBackupRowSchema),
+  store_items: z.array(z.object({ store_id: z.string().uuid(), normalized_name: z.string(), name: z.string(), unit_price: z.number(), cost_price: z.number() })).optional(),
+  entry_costs: z.array(z.object({ entry_id: z.string().uuid(), cost_price: z.number(), receipt_reference: z.string() })).optional(),
+  reminder_dispatches: z.array(z.object({ customer_id: z.string().uuid(), id: z.string().uuid(), balance_cycle: z.string(),
+    channel: z.enum(["sms", "email"]), status: z.enum(["reserved", "submitted", "failed", "unknown"]), created_at: z.string() })).optional(),
 });
 export type BackupTables = z.infer<typeof BackupTablesSchema>;
 

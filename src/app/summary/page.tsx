@@ -15,22 +15,25 @@ export default async function StoreSummaryPage() {
     redirect("/login");
   }
 
-  const [storeRes, rows] = await Promise.all([
-    supabase
+  const storeRes = await supabase
       .from("stores")
       .select("id, name")
       .eq("owner_id", authData.user.id)
-      .maybeSingle(),
-    listConfirmedStoreLedgerRows(supabase),
-  ]);
+      .maybeSingle();
 
   const storeName = storeRes.data?.name || "My Store";
+  const storeId = storeRes.data?.id;
+  const [rows, catalog] = storeId ? await Promise.all([
+    listConfirmedStoreLedgerRows(supabase, storeId),
+    supabase.from("store_items").select("*").eq("store_id", storeId).order("name"),
+  ]) : [[], null];
+  if (catalog?.error) throw catalog.error;
 
   return (
     <div className="flex-1 flex flex-col bg-transparent text-pencil font-sans selection:bg-marker selection:text-pencil pb-36 sm:pb-40">
       <AppHeaderNav storeName={storeName} activeTab="summary" />
       <main className="paper-enter max-w-6xl mx-auto w-full px-4 sm:px-6 pt-2 sm:pt-4">
-        <StoreSummarySheet storeName={storeName} rows={rows} />
+        <StoreSummarySheet storeName={storeName} storeId={storeId} rows={rows} items={catalog?.data ?? []} />
       </main>
 
       {/* Tanungin si Talaan Floating Action Button (FAB) & Side Panel */}

@@ -445,3 +445,7 @@ Talaan aligns with:
 | Q6 | **Decided** | `ADR-0006` (Google Gemini 3.1 Primary + 2.5 Backup; supersedes `ADR-0003` (b)) | 2026-12-03 |
 | Q7 | **Decided** | [`design.md`](design.md) ("The Notebook, Kept") | 2026-10-27 |
 | Q8 | **Open** | [`bpd.md`](bpd.md) §4 / Pending interviews | — |
+
+## Owner bookkeeping additions
+
+Talaan's owner workflow includes itemized Brevo email reminders, FIFO debt aging, and a wholesale catalog for realized margin and restock budgets. These extend the original hackathon scope. Factual repayment metrics cover the age of open purchases and average time to settle. Hosted email verification is pending.

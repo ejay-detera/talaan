@@ -10,8 +10,10 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/security/rate-limit";
 import { recordAuditEvent } from "@/lib/security/audit";
+import { finishReminder, reminderResponse, reserveReminder } from "@/lib/reminder-dispatch";
 
 const sendSmsSchema = z.object({
+  request_id: z.string().uuid().optional(),
   customer_id: z
     .string()
     .trim()
@@ -101,10 +103,16 @@ export async function POST(request: Request) {
       `customer_phone:${customer.store_id}:${customer.id}`
     );
 
+    const key = parsed.data.request_id ?? crypto.randomUUID();
+    const reservation = await reserveReminder({ owner: user.id, customer: customer_id, channel: "sms", key, message });
+    if (reservation.result !== "created") return reminderResponse(reservation);
+
     const result = await sendCustomerSMS({
       recipient: decryptedPhone,
       message,
     });
+
+    await finishReminder(customer_id, key, result.success ? "submitted" : result.deliveryUncertain ? "unknown" : "failed");
 
     if (!result.success) {
       void recordAuditEvent(
@@ -118,9 +126,10 @@ export async function POST(request: Request) {
         },
         supabase
       );
+      if (result.deliveryUncertain) return reminderResponse({ ...reservation, result: "unknown" });
       return safeErrorResponse(
         "SMS_GATEWAY_ERROR",
-        result.error || "Failed to dispatch SMS through gateway.",
+        "The SMS gateway rejected the reminder.",
         502
       );
     }
@@ -140,6 +149,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
+        remaining: reservation.remaining,
+        retry_at: reservation.retry_at,
         message: result.message || "SMS reminder sent successfully.",
         recipient: decryptedPhone,
         customer_name: customer.name,

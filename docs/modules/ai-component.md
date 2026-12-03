@@ -48,6 +48,11 @@ This module governs AI **inside the product** (`src/lib/model.ts` and `src/lib/p
 
 ---
 
+
+## Owner bookkeeping additions
+
+SMS drafts receive verified FIFO open lots and age subtotals. The amount guard uses the derived amounts. Email statement rendering uses deterministic code.
+
 ## Self-Check
 
 - [x] Primary (`gemini-3.1-flash-lite`) and Backup (`gemini-2.5-flash`) models live-verified on `2026-12-03`

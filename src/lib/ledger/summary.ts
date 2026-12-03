@@ -6,6 +6,7 @@
  */
 
 import { toCentavos, toPesos } from "./math";
+import { normalizeItemName } from "./margin";
 
 export type SummaryPeriod = "7d" | "30d" | "all";
 
@@ -15,10 +16,14 @@ export interface SummaryLedgerRow {
   page_date: string | null;
   created_at?: string;
   customer_name: string;
+  customer_id?: string | null;
   item: string;
   quantity: number | null;
   unit_price: number | null;
   amount: number;
+  unapplied_amount?: number | null;
+  application_source_id?: string | null;
+  cost_price?: number | null;
   entry_type: "credit" | "payment" | "cash";
   confirmed_by_user: boolean;
 }
@@ -28,6 +33,8 @@ export interface RestockItemSummary {
   totalQuantity: number;
   occurrenceCount: number;
   totalAmount: number;
+  quantityIncomplete?: boolean;
+  wholesaleSubtotal?: number | null;
 }
 
 export interface StoreSummaryResult {
@@ -38,7 +45,6 @@ export interface StoreSummaryResult {
   totalCash: number;
   netUncollectedUtang: number;
   grossGoodsVolume: number;
-  estimatedMarginEarnings: number;
   topItems: RestockItemSummary[];
 }
 
@@ -73,7 +79,7 @@ export function computeStoreSummary(
 
   const itemMap = new Map<
     string,
-    { displayItem: string; totalQuantity: number; occurrenceCount: number; totalCentavos: number }
+    { displayItem: string; totalQuantity: number; occurrenceCount: number; totalCentavos: number; quantityIncomplete: boolean }
   >();
 
   for (const row of rows) {
@@ -87,21 +93,23 @@ export function computeStoreSummary(
     if (row.entry_type === "credit") {
       creditCentavos += amtCentavos;
     } else if (row.entry_type === "payment") {
-      paymentCentavos += amtCentavos;
+      paymentCentavos += amtCentavos - toCentavos(row.unapplied_amount ?? 0);
     } else if (row.entry_type === "cash") {
       cashCentavos += amtCentavos;
     }
 
     if (row.entry_type !== "payment") {
-      const key = row.item.trim().toLowerCase();
+      const key = normalizeItemName(row.item);
       if (key && key !== "bayad") {
         const existing = itemMap.get(key) ?? {
           displayItem: row.item.trim(),
           totalQuantity: 0,
           occurrenceCount: 0,
           totalCentavos: 0,
+          quantityIncomplete: false,
         };
         const qty = row.quantity && row.quantity > 0 ? row.quantity : 1;
+        existing.quantityIncomplete ||= row.quantity == null;
         existing.totalQuantity += qty;
         existing.occurrenceCount += 1;
         existing.totalCentavos += amtCentavos;
@@ -112,8 +120,6 @@ export function computeStoreSummary(
 
   const netUtangCentavos = Math.max(0, creditCentavos - paymentCentavos);
   const grossGoodsCentavos = creditCentavos + cashCentavos;
-  // Standard ~10% sari-sari retail margin estimate (docs/evidence.md E-008)
-  const marginCentavos = Math.round(grossGoodsCentavos * 0.1);
 
   const topItems: RestockItemSummary[] = Array.from(itemMap.values())
     .sort((a, b) => {
@@ -126,6 +132,7 @@ export function computeStoreSummary(
       totalQuantity: Number(entry.totalQuantity.toFixed(2)),
       occurrenceCount: entry.occurrenceCount,
       totalAmount: toPesos(entry.totalCentavos),
+      ...(entry.quantityIncomplete ? { quantityIncomplete: true } : {}),
     }));
 
   return {
@@ -136,7 +143,6 @@ export function computeStoreSummary(
     totalCash: toPesos(cashCentavos),
     netUncollectedUtang: toPesos(netUtangCentavos),
     grossGoodsVolume: toPesos(grossGoodsCentavos),
-    estimatedMarginEarnings: toPesos(marginCentavos),
     topItems,
   };
 }
@@ -160,8 +166,9 @@ function escapeCsvCell(value: string | number | null | undefined): string {
  * Formats confirmed ledger rows into a UTF-8 BOM CSV string for Excel/Google Sheets.
  */
 export function formatLedgerCsv(rows: SummaryLedgerRow[]): string {
-  const header = "\uFEFFDate,Customer,Item,Type,Quantity,Unit Price,Amount,Page ID\n";
   const confirmed = rows.filter((r) => r.confirmed_by_user);
+  const includeHeldCredit = confirmed.some((row) => (row.unapplied_amount ?? 0) > 0 || row.application_source_id);
+  const header = `\uFEFFDate,Customer,Item,Type,Quantity,Unit Price,Amount,Page ID${includeHeldCredit ? ",Unapplied Amount,Application Source" : ""}\n`;
 
   const lines = confirmed.map((r) => {
     const dateVal = r.page_date ?? (r.created_at ? r.created_at.slice(0, 10) : "");
@@ -181,6 +188,7 @@ export function formatLedgerCsv(rows: SummaryLedgerRow[]): string {
       escapeCsvCell(unitPriceVal),
       escapeCsvCell(amountVal),
       escapeCsvCell(r.page_id),
+      ...(includeHeldCredit ? [r.unapplied_amount?.toFixed(2) ?? "", escapeCsvCell(r.application_source_id)] : []),
     ].join(",");
   });
 

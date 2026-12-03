@@ -6,6 +6,13 @@ import { resetLocalRateLimits } from "@/lib/security/rate-limit";
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
 const mockSendCustomerSMS = vi.fn();
+const mockReserve = vi.fn();
+
+vi.mock("@/lib/reminder-dispatch", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/reminder-dispatch")>(),
+  reserveReminder: (...args: unknown[]) => mockReserve(...args),
+  finishReminder: vi.fn(),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -25,6 +32,7 @@ describe("POST /api/reminders/send-sms", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockReserve.mockResolvedValue({ result: "created", remaining: 2 });
     resetLocalRateLimits();
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });

@@ -249,6 +249,11 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_ha
 
 ---
 
+
+## Owner bookkeeping additions
+
+Migration `0007` adds owner-scoped `store_items` and `entry_costs` and adds `unapplied_amount`, `application_source_id`, and `cost_price` to entries. Migration `0008` adds encrypted `customers.email_optional` and `reminder_dispatches` with a customer, channel, attempt ID, balance cycle, status, optional encrypted body, and timestamp. Existing `reminders` rows hold SMS drafts. Send attempts have a separate table.
+
 ## Self-Check
 
 - [x] Current migration count (0) and target entity count (5) stated honestly

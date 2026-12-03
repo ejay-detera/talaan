@@ -79,6 +79,7 @@ describe("formatPamalengkeListText", () => {
       totalQuantity: 24,
       occurrenceCount: 8,
       totalAmount: 288,
+      wholesaleSubtotal: 193.20,
     },
     {
       item: "Coke 1.5L",
@@ -96,9 +97,9 @@ describe("formatPamalengkeListText", () => {
     });
 
     expect(text).toContain("[Aling Nena's Store] Pamalengke Restock List (last 7 days)");
-    expect(text).toContain("[ ] 24 pcs - Lucky Me Pancit Canton (est. ₱288.00)");
-    expect(text).toContain("[ ] 12 pcs - Coke 1.5L (est. ₱780.00)");
-    expect(text).toContain("Estimated Capital Needed: ₱1,068.00");
+    expect(text).toContain("[ ] 24 pcs - Lucky Me Pancit Canton (₱193.20)");
+    expect(text).toContain("[ ] 12 pcs - Coke 1.5L (cost missing)");
+    expect(text).toContain("Priced subtotal: ₱193.20");
   });
 
   it("handles empty items list", () => {

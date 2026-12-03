@@ -87,6 +87,11 @@ Words that mean different things to different readers.
 | "auto-send" / "SMS blast" | Implies Talaan transmits messages without owner action | "Taglish reminder draft with manual copy/share handoff" |
 | "AI-calculated total" | Implies the LLM performs arithmetic | "Deterministically computed total (`src/lib/ledger`)" |
 
+
+## Owner bookkeeping additions
+
+**Unapplied credit** is a reviewed overpayment held until the owner applies it. **FIFO aging** applies payments to the oldest open purchases. **Realized gross profit** is collected proceeds less attributable wholesale cost. **Capital tied in Utang** is the remaining wholesale cost of open purchases.
+
 ## Self-Check
 
 - [x] Every role in code appears in §2 with the same spelling

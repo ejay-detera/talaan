@@ -129,6 +129,11 @@ Claims removed or prohibited so they are not re-introduced.
 
 ---
 
+
+## Owner bookkeeping additions
+
+The owner approved FIFO bookkeeping metrics, Brevo reminders, and wholesale cost reporting. The approved policy values are recorded in the payments module. Nodemailer 10.6.3 is pinned in `package-lock.json`. See the [Brevo SMTP guide](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP) and [Nodemailer transport docs](https://nodemailer.com/smtp). Hosted relay acceptance is pending.
+
 ## Self-Check
 
 - [x] Every number used in the suite has a §3 row or is marked `Not validated` / `TBD`

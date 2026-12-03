@@ -123,6 +123,9 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 | 18c. OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest (`TAL-11`, `ADR-0004`) | Must | ✅ (code & SQL ready; push `0003_`/`0004_` to Supabase & set Vercel env vars) | `src/proxy.ts`, `next.config.ts`, `src/lib/security/*`, `src/app/api/pages/[id]/image/route.ts`, `supabase/migrations/0004_security_hardening.sql` | `npm audit --omit=dev` (0 vulns), `npm run lint`, `npx tsc --noEmit`, `npm test` (171/171, `T-010`–`T-016`), `npm run build` |
 | 18d. Automated Encrypted Monthly Full + Daily Differential Backups & DR (`TAL-12`, `ADR-0005`) | Must | ✅ (code, SQL & workflow ready; push `0005_` & set `BACKUP_ENCRYPTION_KEY`) | `src/lib/backup/*`, `src/app/api/cron/backup/route.ts`, `.github/workflows/scheduled-backup.yml`, `scripts/*-backup*.ts`, `supabase/migrations/0005_backup_storage_bucket.sql` | `npm test` (`T-017`–`T-019`, 182/182), `actionlint` (0 errors), `npm run lint`, `npx tsc --noEmit`, `npm run build` |
 | 18e. Gemini API Migration (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup) (`TAL-13`, `ADR-0006`) | Must | ✅ (code & `0006_` ready; push `0006_` to Supabase) | `src/lib/model.ts`, `src/app/api/pages/extract/route.ts`, `src/app/api/reminders/draft/route.ts`, `src/lib/ask/agent.ts`, `supabase/migrations/0006_gemini_default_model.sql` | `npm test` (`T-020`), `smoke-test-extract.mjs` (live Gemini 3.1) |
+| FIFO aging, reviewed overpayments, and credit utilization | Owner bookkeeping | 🟡 Local code and database checks | `0007`, `aging.ts`, Customer Detail, Page Review | Vitest and local Postgres |
+| Brevo email and shared SMS/email limits | Owner bookkeeping | 🟡 Hosted relay verification pending | `0008`, `POST /api/reminders/send-email`, Customer Detail | Mocked transport and local Postgres |
+| Wholesale catalog, actual margins, and restock budget | Owner bookkeeping | 🟡 Local code and database checks | `0007`, `margin.ts`, Store Summary | Vitest and local Postgres |
 | 19. Shelf Photo Stock Count (Experimental) | Could | ⬜ roadmap | Deferred (`US-08`) | — |
 | 20–23. Voice input, Auto-SMS sending, External payment rails, Credit scoring, Native app | Won't | ❌ out of scope | Excluded by `S-01` §3, §8 | — |
 
@@ -192,3 +195,7 @@ Requirement-to-test mapping: [`test-plan.md`](test-plan.md) §3.
 ---
 
 *Update this file in the same change that alters feature status.*
+
+## Owner bookkeeping additions
+
+🟡 FIFO aging and overpayment review, wholesale cost reporting, and email reminders are wired in the repository. Apply migrations 0007–0008 before running the updated app. Hosted sender behavior remains to be verified.

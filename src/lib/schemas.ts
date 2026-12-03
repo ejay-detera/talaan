@@ -106,6 +106,7 @@ export const ConfirmEntryInputSchema = z.object({
     .max(MAX_MONEY),
   entry_type: z.enum(["credit", "payment", "cash_sale"]),
   accept_written: z.boolean().optional(),
+  unapplied_amount: z.number().finite().nonnegative().max(MAX_MONEY).optional(),
 });
 
 export const ConfirmPageSchema = z.object({

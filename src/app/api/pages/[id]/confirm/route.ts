@@ -100,6 +100,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     if (rpcError) {
+      const excess = /^OVERPAYMENT_REVIEW:(\d+):(\d+(?:\.\d+)?)$/.exec(rpcError.message);
+      if (excess) {
+        return NextResponse.json({ error: { code: "OVERPAYMENT_REVIEW", row: Number(excess[1]), unapplied_amount: Number(excess[2]) } }, { status: 409 });
+      }
       if (rpcError.message.includes("ALREADY_CONFIRMED")) {
         return safeErrorResponse(
           "ALREADY_CONFIRMED",

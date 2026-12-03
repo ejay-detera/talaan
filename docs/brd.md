@@ -236,6 +236,11 @@ Full question set: [`foundation.md` §14](foundation.md).
 
 ---
 
+
+## Owner bookkeeping additions
+
+Owners can inspect the remaining amount of each dated purchase, review and hold overpayments before saving, send a verified balance statement, and plan restocking with documented wholesale cost.
+
 ## Self-Check
 
 - [x] Every requirement (`BR-01` to `BR-08`) carries an honest as-built status (`⬜`) with traces

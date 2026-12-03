@@ -132,6 +132,11 @@ Each row remains ⬜ because Talaan is in hackathon `Build` stage:
 
 ---
 
+
+## Owner bookkeeping additions
+
+Deploy the additive migrations before application code. The scheduled backup job expires reminder content. New archives retain send metadata, unapplied payment records, catalog, and receipt-backed costs. A legacy archive restore filters reminder drafts by age. If Gmail is the configured app mailbox, verify the rewritten From and the owner Reply-To in the hosted preview.
+
 ## Self-Check
 
 - [x] Non-existent production operations are stated honestly as non-existent
