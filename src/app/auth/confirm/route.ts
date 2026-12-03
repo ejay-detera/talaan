@@ -1,14 +1,28 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { validateSafeRedirect } from "@/lib/security/http";
+import { recordAuditEvent } from "@/lib/security/audit";
+
+const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
+  "signup",
+  "email",
+  "recovery",
+  "invite",
+  "email_change",
+]);
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const token_hash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/dashboard";
+  const rawType = searchParams.get("type");
+  const rawNext = searchParams.get("next");
 
-  if (token_hash && type) {
+  const isValidType =
+    rawType !== null && ALLOWED_OTP_TYPES.has(rawType as EmailOtpType);
+
+  if (token_hash && isValidType) {
+    const type = rawType as EmailOtpType;
     const supabase = await createClient();
 
     const { error } = await supabase.auth.verifyOtp({
@@ -39,17 +53,23 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      const safeNext = next.startsWith("/") ? next : "/dashboard";
+      // Strict same-origin relative redirect validation (OWASP A01)
+      const safeNext = validateSafeRedirect(rawNext, request.url, "/dashboard");
       return NextResponse.redirect(new URL(safeNext, request.url));
     }
+
+    void recordAuditEvent(
+      {
+        action: "auth_confirm_failed",
+        targetType: "auth",
+        status: "denied",
+        metadata: { type },
+      },
+      supabase
+    );
   }
 
   return NextResponse.redirect(
-    new URL(
-      "/login?error=" +
-        encodeURIComponent("Invalid or expired verification link. Please request a new one."),
-      request.url
-    )
+    new URL("/login?error=invalid_link", request.url)
   );
 }
-

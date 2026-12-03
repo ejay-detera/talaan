@@ -3,22 +3,25 @@ import type { Database } from "@/types/database";
 import type { ExtractionResponse, ReviewEntry, ReviewCustomerCandidate } from "@/types/ledger";
 import { findMatchingCustomer } from "@/lib/ledger/match";
 import { computeCustomerBalance } from "@/lib/ledger/math";
+import { encryptBuffer } from "@/lib/security/crypto";
 
 export async function persistExtraction(
   supabase: SupabaseClient<Database>,
   storeId: string,
   result: ExtractionResponse,
-  imageBuffer: Buffer,
-  mimeType: string
+  imageBuffer: Buffer
 ): Promise<string> {
   const pageId = crypto.randomUUID();
-  const ext = mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg" : "png";
-  const imagePath = `${storeId}/${pageId}.${ext}`;
+  const imagePath = `${storeId}/${pageId}.enc`;
+  const encryptedBlob = encryptBuffer(imageBuffer, `page:${storeId}:${pageId}`);
 
-  // 1. Upload normalized image to private storage bucket
+  // 1. Upload AES-256-GCM encrypted image to private storage bucket (OWASP A02 / A08)
   const { error: uploadError } = await supabase.storage
     .from("notebook-pages")
-    .upload(imagePath, imageBuffer, { contentType: mimeType, upsert: true });
+    .upload(imagePath, encryptedBlob, {
+      contentType: "application/octet-stream",
+      upsert: false,
+    });
 
   if (uploadError) {
     throw new Error(`Failed to upload notebook page image: ${uploadError.message}`);
@@ -119,8 +122,8 @@ export async function getReviewPage(
 
   const page = pageRes.data;
 
-  // Fetch store customers, confirmed entries, and signed URL in parallel
-  const [customersRes, confirmedEntriesRes, signedUrlRes] = await Promise.all([
+  // Fetch store customers and confirmed entries in parallel (image served via authenticated /api/pages/[id]/image)
+  const [customersRes, confirmedEntriesRes] = await Promise.all([
     supabase
       .from("customers")
       .select("id, name")
@@ -131,9 +134,6 @@ export async function getReviewPage(
       .select("id, customer_id, amount, entry_type, created_at, confirmed_by_user")
       .eq("confirmed_by_user", true)
       .not("customer_id", "is", null),
-    supabase.storage
-      .from("notebook-pages")
-      .createSignedUrl(page.image_path, 3600), // 1 hour expiry
   ]);
 
   const rawCustomers = customersRes.data || [];
@@ -200,11 +200,14 @@ export async function getReviewPage(
     line_discrepancy: e.line_discrepancy,
   }));
 
+  const hasStoredPhoto =
+    Boolean(page.image_path) && !page.image_path.startsWith("counter/");
+
   return {
     page,
     entries,
     customers,
-    imageUrl: signedUrlRes.data?.signedUrl || null,
+    imageUrl: hasStoredPhoto ? `/api/pages/${page.id}/image` : null,
   };
 }
 

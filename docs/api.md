@@ -10,7 +10,7 @@
 
 ---
 
-> **As-built and planned rule.** As of `2026-10-27`, zero API routes exist in `src/app/api/`. The 4 endpoints below (`API-01` to `API-04`) are the canonical contract for `TAL-02`, `TAL-05`, and `TAL-06`, validated at runtime by `src/lib/schemas.ts` (Zod). All endpoints are marked `⬜` Planned until implemented and verified by tests.
+> **As-built authority (`2026-12-03`).** All endpoints below (`API-01`–`API-10`, `CRON-01`, `AUTH-01`) are implemented in `src/app/api/` and `src/app/auth/`, validated by Zod (`src/lib/schemas.ts`), protected by `src/proxy.ts` CSRF/Origin checks, rate-limited via Postgres RPC (`src/lib/security/rate-limit.ts`), and served with `Cache-Control: no-store, private`.
 
 ---
 
@@ -23,8 +23,9 @@
 | Auth | Supabase Auth session cookie / Bearer JWT verified server-side; requires `store_owner` role ([`security.md`](security.md) §5) |
 | Content type | `multipart/form-data` for image upload (`API-01`); `application/json` for all other requests and responses |
 | Idempotency | `API-02` (`POST /api/pages/[id]/confirm`) checks `pages.status !== 'confirmed'` so confirming an already-confirmed `page_id` returns `409 ALREADY_CONFIRMED` and never duplicates ledger entries |
-| Rate limits | **TBD** (local/hackathon demo bound by single-owner session) |
-| Error envelope | `{ "error": { "code": "ERROR_CODE", "message": "Plain-language explanation", "details": {} } }` |
+| Rate limits | Postgres-backed fixed-window rate limiter (`public.check_rate_limit` via `src/lib/security/rate-limit.ts`, OWASP A04): `extract` (10/10m), `send_sms` (5/15m), `draft_reminder` (20/10m), `ask` (30/10m), `export` (10/10m), `demo_auth` (5/1h per IP), `image_read` (60/1m). Returns `429 RATE_LIMITED` with `Retry-After`. |
+| CSRF & Caching | `src/proxy.ts` enforces same-origin `Origin`/`Host` matching on state-changing `/api/*` requests (excluding Bearer `/api/cron/*`, returning `403 ORIGIN_MISMATCH`); `next.config.ts` sets `Cache-Control: no-store, private` on `/api/:path*`. |
+| Error envelope | Sanitized `{ "error": { "code": "ERROR_CODE", "message": "Plain-language explanation" } }` (`safeErrorResponse`, OWASP A05 — never exposes raw DB/SDK stack details) |
 | Numbers & Money | JSON payloads carry Peso amounts as numbers rounded to 2 decimal places (`36.00`), validated by Zod and converted immediately to integer centavos (`3600`) inside `src/lib/ledger/` before any calculation; stored in Postgres as `numeric(10,2)` |
 
 ---
@@ -43,7 +44,9 @@
 | **API-07** | `PATCH` | `/api/customers/[id]` | `store_owner` | Update customer phone number and metadata under store RLS isolation | ✅ Built (`TAL-06`) | Yes | `customers/[id]/__tests__/route.test.ts` |
 | **API-08** | `POST` | `/api/customers/[id]/payments` | `store_owner` | Record counter cash payment directly against customer ledger, updating balance atomically | ✅ Built (`US-11`) | No | `payments/route.test.ts` |
 | **API-09** | `POST` | `/api/ask` | `store_owner` | Conversational ledger query agent with SSE stream output and Deterministic Hallucination Guard (`src/lib/ask/guard.ts`) | ✅ Built (`US-15`) | No | `agent.test.ts`, `guard.test.ts` |
-| **AUTH-01** | `GET` | `/auth/confirm` | `anon` / `store_owner` | 1-click token hash confirmation and auto-session creation (`type=email` or `type=recovery`) | ✅ Built (`TAL-01`) | Yes | `auth/confirm/__tests__/route.test.ts` |
+| **API-10** | `GET` | `/api/pages/[id]/image` | `store_owner` | Authenticated, RLS-verified, rate-limited AES-256-GCM decrypting image stream replacing bearer signed URLs (OWASP A01/A02) | ✅ Built (`TAL-11`) | Yes | `T-014` (`image/__tests__/route.test.ts`) |
+| **AUTH-01** | `GET` | `/auth/confirm` | `anon` / `store_owner` | 1-click token hash confirmation with strict OTP `type` allowlist & same-origin redirect validation (OWASP A01/A07) | ✅ Built (`TAL-01`, `TAL-11`) | Yes | `auth/confirm/__tests__/route.test.ts` |
+| **AUTH-02** | `POST` | `/api/auth/demo` | `anon` (gated) | Anonymous demo store sign-in — **disabled by default** (`403 DEMO_DISABLED` unless `ENABLE_DEMO_AUTH=true`), IP rate-limited (5/hr) | ✅ Hardened (`TAL-11`) | No | `auth/demo/__tests__/route.test.ts` |
 
 ---
 
@@ -182,7 +185,12 @@ Returns a specific customer's profile, exact centavo balance, and itemized entry
 | `FORBIDDEN` | `403` | Authenticated user does not own the requested `store_id` or `page_id` | Show permission error |
 | `VALIDATION_ERROR` | `400` | Request payload or LLM output failed Zod validation | Show field-level validation message or retry extraction |
 | `MISSING_CUSTOMER_LINK` | `400` | A `'credit'` or `'payment'` row is being confirmed without a linked or new customer | Highlight the customer dropdown on that row |
+| `INVALID_ID` | `400` | Path or body UUID parameter failed strict UUID validation (OWASP A03) | Show invalid record state |
+| `ORIGIN_MISMATCH` | `403` | Cross-origin state-changing request rejected by `src/proxy.ts` (OWASP A01 CSRF) | Reload page from canonical origin |
+| `DEMO_DISABLED` | `403` | `POST /api/auth/demo` called while `ENABLE_DEMO_AUTH` is not `"true"` (OWASP A04/A07) | Direct user to Email/Password `/login` |
+| `RATE_LIMITED` | `429` | Per-user or per-IP rate limit exceeded (`Retry-After` header set; OWASP A04) | Respect cooldown before retrying |
 | `ALREADY_CONFIRMED` | `409` | `POST /api/pages/[id]/confirm` called on a page already in `status = 'confirmed'` | Refresh page state and show confirmed ledger |
+| `INVALID_PAGE_STATE` | `409` | `POST /api/pages/[id]/confirm` called on a page not in `status = 'needs_review'` | Return to dashboard or retake photo |
 | `MODEL_TIMEOUT` | `504` | Kaggle `llama-server` tunnel or model inference exceeded timeout | Offer retry button; check Kaggle tunnel runbook (`RB-01`, `RB-02`) |
 
 ---

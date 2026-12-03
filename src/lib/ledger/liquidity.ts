@@ -90,17 +90,17 @@ export function computeLiquidityHealth(
     : 0;
 
   let status: LiquidityRiskStatus = "healthy";
-  let statusMessage = "Low Credit Risk &bull; Healthy Cash Flow";
+  let statusMessage = "Low Credit Risk \u2022 Healthy Cash Flow";
 
   if (!hasTransactions) {
     status = "no_data";
     statusMessage = "No sales or payments recorded yet for this period";
   } else if (cashRatioPercent < 40) {
     status = "high_risk";
-    statusMessage = "High Credit Risk &bull; Collect payments before restocking";
+    statusMessage = "High Credit Risk \u2022 Collect payments before restocking";
   } else if (cashRatioPercent < 60) {
     status = "moderate";
-    statusMessage = "Moderate Exposure &bull; Watch customer balances";
+    statusMessage = "Moderate Exposure \u2022 Watch customer balances";
   }
 
   return {

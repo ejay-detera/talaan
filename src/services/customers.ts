@@ -7,6 +7,16 @@ import type {
   ReminderDraft,
 } from "@/types/ledger";
 import { computeCustomerBalance, toCentavos, toPesos } from "@/lib/ledger/math";
+import { decryptText } from "@/lib/security/crypto";
+
+function safeDecryptField(value: string | null, aad: string): string | null {
+  if (!value) return null;
+  try {
+    return decryptText(value, aad);
+  } catch {
+    return null;
+  }
+}
 
 export interface CustomersListResult {
   customers: CustomerSummary[];
@@ -107,7 +117,10 @@ export async function listCustomersWithBalances(
         id: cust.id,
         store_id: cust.store_id,
         name: cust.name,
-        phone_optional: cust.phone_optional,
+        phone_optional: safeDecryptField(
+          cust.phone_optional,
+          `customer_phone:${cust.store_id}:${cust.id}`
+        ),
         credit_limit: (cust as unknown as { credit_limit?: number | null }).credit_limit ?? 500,
         balance: balanceInfo.balance,
         total_credit: balanceInfo.totalCredit,
@@ -169,7 +182,7 @@ export async function getCustomerBalanceDetail(
   const [customerRes, entriesRes, reminderRes] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, name, phone_optional")
+      .select("id, store_id, name, phone_optional")
       .eq("id", customerId)
       .maybeSingle(),
     supabase
@@ -191,7 +204,15 @@ export async function getCustomerBalanceDetail(
     return null;
   }
 
-  const customer = customerRes.data;
+  const rawCustomer = customerRes.data;
+  const customer = {
+    id: rawCustomer.id,
+    name: rawCustomer.name,
+    phone_optional: safeDecryptField(
+      rawCustomer.phone_optional,
+      `customer_phone:${rawCustomer.store_id}:${rawCustomer.id}`
+    ),
+  };
   const rawEntries = entriesRes.data || [];
 
   const balanceInfo = computeCustomerBalance(
@@ -221,11 +242,14 @@ export async function getCustomerBalanceDetail(
   let latest_reminder: ReminderDraft | null = null;
   if (reminderRes.data) {
     const r = reminderRes.data;
+    const decryptedMsg =
+      safeDecryptField(r.message, `reminder_msg:${rawCustomer.store_id}:${r.customer_id}`) ??
+      "";
     latest_reminder = {
       id: r.id,
       customer_id: r.customer_id,
       tone: r.tone as "friendly" | "firm",
-      message: r.message,
+      message: decryptedMsg,
       model: r.model,
       created_at: r.created_at,
     };
@@ -306,46 +330,13 @@ export async function recordDirectPayment(
     throw new Error("Customer not found");
   }
 
-  // Resolve a valid page_id to satisfy foreign key and not-null schema constraints
-  let pageId: string | null = null;
-  const { data: existingPage } = await supabase
-    .from("pages")
-    .select("id")
-    .eq("store_id", customer.store_id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (existingPage) {
-    pageId = existingPage.id;
-  } else {
-    const today = new Date().toISOString().split("T")[0];
-    const { data: newPage } = await supabase
-      .from("pages")
-      .insert({
-        store_id: customer.store_id,
-        status: "confirmed",
-        page_date: today,
-        image_path: "counter/direct-payments",
-        written_total: params.amount,
-        computed_total: params.amount,
-        has_page_discrepancy: false,
-        model: "counter-terminal",
-      })
-      .select("id")
-      .single();
-
-    if (newPage) {
-      pageId = newPage.id;
-    }
-  }
-
+  // Direct counter payments use page_id: null so confirmed notebook pages stay immutable (OWASP A04 / A08)
   const { data: newEntry, error: insertErr } = await supabase
     .from("entries")
     .insert({
       store_id: customer.store_id,
       customer_id: customer.id,
-      page_id: pageId,
+      page_id: null,
       item: params.item || "Counter cash payment",
       amount: params.amount,
       entry_type: "payment",

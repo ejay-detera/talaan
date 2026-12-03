@@ -86,10 +86,27 @@ export async function* runAskAgent({
   const msg1 = res1.choices[0]?.message;
 
   if (!msg1?.tool_calls || msg1.tool_calls.length === 0) {
-    // Answered directly without tool calls
+    // Answered directly without tool calls: still enforce Number Guard with empty allowed set (OWASP A03)
+    const directText =
+      msg1?.content?.trim() || "Natanggap ang tanong ngunit walang nakitang kaugnay na tala.";
+    const directGuard = validateAnswerWithGuard(directText, []);
+
+    if (!directGuard.ok) {
+      yield {
+        type: "answer",
+        text: "Hindi makapagbigay ng eksaktong halaga nang walang beripikadong tala sa ledger. Subukan itanong ang pangalan ng suki o buod ng tindahan.",
+        fallback: true,
+        guard_passed: false,
+      };
+      yield { type: "done" };
+      return;
+    }
+
     yield {
       type: "answer",
-      text: msg1?.content || "Natanggap ang tanong ngunit walang nakitang kaugnay na tala.",
+      text: directText,
+      guard_passed: true,
+      fallback: false,
     };
     yield { type: "done" };
     return;

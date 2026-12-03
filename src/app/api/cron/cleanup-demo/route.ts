@@ -1,23 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { selectExpiredAnonymousUsers, type CleanupUserCandidate } from "@/lib/demo-cleanup";
+import { safeErrorResponse, safeTimingEqual } from "@/lib/security/http";
+import { recordAuditEvent } from "@/lib/security/audit";
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request.headers.get("authorization") ?? "";
   const cronSecret = process.env.CRON_SECRET;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  // 1. Verify cron secret and service role key exist
+  // 1. Fail closed without leaking environment variable names (OWASP A05)
   if (!cronSecret || !serviceRoleKey) {
-    return NextResponse.json(
-      { error: "Missing required server keys (CRON_SECRET or SUPABASE_SERVICE_ROLE_KEY)" },
-      { status: 500 }
+    return safeErrorResponse(
+      "SERVER_MISCONFIGURED",
+      "Scheduled cleanup is unavailable.",
+      500,
+      { route: "/api/cron/cleanup-demo" }
     );
   }
 
-  // 2. Authenticate cron trigger
-  if (authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // 2. Constant-time cron secret verification (OWASP A02)
+  if (!safeTimingEqual(authHeader, `Bearer ${cronSecret}`)) {
+    return safeErrorResponse("UNAUTHORIZED", "Unauthorized.", 401);
   }
 
   try {
@@ -30,21 +34,24 @@ export async function GET(request: NextRequest) {
     });
 
     if (listError || !userData?.users) {
-      return NextResponse.json(
-        { error: listError?.message || "Failed to list users" },
-        { status: 500 }
+      return safeErrorResponse(
+        "SERVER_ERROR",
+        "Unable to enumerate cleanup candidates.",
+        500,
+        { route: "/api/cron/cleanup-demo", err: listError }
       );
     }
 
     // 4. Filter expired anonymous users
-    const expiredUsers = selectExpiredAnonymousUsers(userData.users as unknown as CleanupUserCandidate[]);
+    const expiredUsers = selectExpiredAnonymousUsers(
+      userData.users as unknown as CleanupUserCandidate[]
+    );
 
     let deletedCount = 0;
-    const errors: Array<{ userId: string; error: string }> = [];
+    let failedCount = 0;
 
     for (const user of expiredUsers) {
       try {
-        // Step A: Find user's store(s) to remove associated storage objects
         const { data: stores } = await admin
           .from("stores")
           .select("id")
@@ -63,27 +70,42 @@ export async function GET(request: NextRequest) {
           }
         }
 
-        // Step B: Delete the auth user (cascades to stores, pages, entries in Postgres)
         const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
         if (deleteError) {
-          errors.push({ userId: user.id, error: deleteError.message });
+          failedCount++;
         } else {
           deletedCount++;
         }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Unknown error during user cleanup";
-        errors.push({ userId: user.id, error: msg });
+      } catch {
+        failedCount++;
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      processed: expiredUsers.length,
-      deleted_users: deletedCount,
-      errors,
+    void recordAuditEvent({
+      action: "demo_cleanup_run",
+      targetType: "cron",
+      targetId: "cleanup-demo",
+      status: failedCount > 0 ? "error" : "success",
+      metadata: {
+        processed: expiredUsers.length,
+        deleted_users: deletedCount,
+        failed_users: failedCount,
+      },
     });
+
+    return NextResponse.json(
+      {
+        success: true,
+        processed: expiredUsers.length,
+        deleted_users: deletedCount,
+        failed_users: failedCount,
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Cron execution failed";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return safeErrorResponse("SERVER_ERROR", "Cron execution failed.", 500, {
+      route: "/api/cron/cleanup-demo",
+      err,
+    });
   }
 }

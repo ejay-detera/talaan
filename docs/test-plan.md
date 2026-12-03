@@ -52,16 +52,23 @@ Every business requirement (`BR-NN`), user story (`US-NN`), and sprint story (`T
 | **BR-05 / US-05 / TAL-06** | Customer balance calculation: `sum(credit) - sum(payment)` for confirmed entries only (`cash_sale` excluded) + fuzzy customer name matching | **T-006** | Unit | **Passing** | 2026-10-29 | `npm test` |
 | **BR-06 / US-06 / TAL-06** | Taglish reminder draft schema validation (`friendly` vs. `firm` tones) citing itemized debt and exact balance | **T-007** | Unit / Contract | **Passing** | 2026-10-29 | `npm test` |
 | **BR-07 / US-02, US-03 / TAL-03, TAL-07** | **Meta Muse Glimmer Canonical Evaluation Harness & Scoring Engine:** Pure deterministic scoring engine (`src/lib/eval/__tests__/score.test.ts`), 30-page dataset (`eval/pages-30/`), and `scripts/eval-glimmer.ts` provenance watermarking | **T-008** | Unit / AI Eval Harness | **Passing** (Unit + 2-page dry run; live Glimmer run pending `TAL-03`) | 2026-10-29 | `npm test` |
-| **BR-08 / US-08** | Weekly/30d store summary, restock velocity ranking, and UTF-8 BOM CSV export (`src/lib/ledger/__tests__/summary.test.ts`, `src/app/api/ledger/export/__tests__/route.test.ts`) | **T-009** | Unit / Integration | **Passing** | 2026-10-29 | `npm test` |
+| **BR-08 / US-08** | Weekly/30d store summary, restock velocity ranking, and UTF-8 BOM CSV export with CSV formula injection neutralization (OWASP A03) | **T-009** | Unit / Integration | **Passing** | 2026-12-03 | `npm test` |
+| **OWASP A01/A02/A05/A10 / TAL-11** | Constant-time `safeTimingEqual`, open-redirect blocking (`validateSafeRedirect`), UUID validation, same-origin CSRF check, SSRF private/metadata IP block, sanitized `safeErrorResponse` | **T-010** | Unit | **Passing** | 2026-12-03 | `npm test` (`http.test.ts`) |
+| **OWASP A03/A04 / TAL-11** | Magic-byte image validation (JPEG/PNG/WebP allowlist; blocks SVG/HTML/spoofed MIME headers) | **T-011** | Unit | **Passing** | 2026-12-03 | `npm test` (`upload.test.ts`) |
+| **OWASP A04 / TAL-11** | Rate limiting window enforcement, per-key isolation, and `429 RATE_LIMITED` + `Retry-After` response | **T-012** | Unit | **Passing** | 2026-12-03 | `npm test` (`rate-limit.test.ts`) |
+| **OWASP A01/A07 / TAL-11** | Next.js 16 `src/proxy.ts` blocks cross-origin API `POST` (`403 ORIGIN_MISMATCH`) and redirects unauthenticated `/dashboard` visits | **T-013** | Integration | **Passing** | 2026-12-03 | `npm test` (`proxy.test.ts`) |
+| **OWASP A01/A02 / TAL-11** | Authenticated `GET /api/pages/[id]/image` enforces UUID, auth, RLS, and AES-256-GCM decryption (`Cache-Control: private, no-store`) | **T-014** | Integration | **Passing** | 2026-12-03 | `npm test` (`image/__tests__/route.test.ts`) |
+| **OWASP A02/A07 / TAL-11** | Shared-device sign-out wipes `talaan_*` `sessionStorage` PII and `IndexedDB` offline scan blobs | **T-015** | Unit | **Passing** | 2026-12-03 | `npm test` (`SignOutButton.test.ts`) |
+| **OWASP A02/A08 / TAL-11** | AES-256-GCM text & binary (`TLN1`) encryption/decryption, unique IVs, AAD tamper rejection, key rotation (`DATA_ENCRYPTION_KEY_PREVIOUS`), fail-closed missing key | **T-016** | Unit | **Passing** | 2026-12-03 | `npm test` (`crypto.test.ts`) |
 
 ---
 
 ## 4. Coverage
 
-| Metric | Target | Baseline (`2026-10-29`) |
+| Metric | Target | Baseline (`2026-12-03`) |
 |---|---|---|
-| `src/lib/ledger/` & `src/lib/eval/` line & branch coverage | **100% of arithmetic, discrepancy, summary & scoring branches** | 100% (78 passing unit/integration tests across 15 test files) |
-| Requirements with a mapped test ID (§3) | **100% of Must requirements (`BR-01`–`BR-07`) + `US-08`** | 9 / 9 mapped (`9 Passing`) |
+| `src/lib/ledger/`, `src/lib/eval/` & `src/lib/security/` test suite | **100% of arithmetic, discrepancy, summary, scoring & OWASP security helpers** | 171 passing unit & integration tests across 35 test files (`0` failures) |
+| Requirements & OWASP Top 10 controls mapped (§3) | **100% of Must requirements (`BR-01`–`BR-07`), `US-08`, and `TAL-11` (`T-010`–`T-016`)** | 16 / 16 mapped (`16 Passing`) |
 
 ---
 

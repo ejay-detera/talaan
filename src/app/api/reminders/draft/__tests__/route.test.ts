@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { POST } from "../route";
 import { NextRequest } from "next/server";
+import { isEncryptedText, decryptText } from "@/lib/security/crypto";
+import { resetLocalRateLimits } from "@/lib/security/rate-limit";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
@@ -25,6 +27,8 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLocalRateLimits();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     mockGetModelClient.mockReturnValue({
       client: {
         chat: {
@@ -242,6 +246,11 @@ describe("POST /api/reminders/draft (API-04 / T-007)", () => {
         tone: "friendly",
         model: "muse-glimmer",
       })
+    );
+    const persistedArg = mockInsert.mock.calls[0][0] as { message: string };
+    expect(isEncryptedText(persistedArg.message)).toBe(true);
+    expect(decryptText(persistedArg.message, `reminder_msg:s1:${customerId}`)).toContain(
+      "₱36.00"
     );
   });
 });

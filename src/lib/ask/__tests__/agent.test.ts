@@ -207,6 +207,36 @@ describe("runAskAgent", () => {
     expect(answerEvt).toEqual({
       type: "answer",
       text: "Kamusta po! Ano po ang maitutulong ko sa inyong tindahan?",
+      guard_passed: true,
+      fallback: false,
     });
+  });
+
+  it("blocks ungrounded Peso amounts on no-tool direct responses (OWASP A03)", async () => {
+    mockCreate.mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content: "Si Nanay Cora ay may utang na ₱750.00.",
+          },
+        },
+      ],
+    });
+
+    const events: AskStreamEvent[] = [];
+    for await (const evt of runAskAgent({
+      question: "Magkano utang ni Cora?",
+      supabase: mockSupabase,
+    })) {
+      events.push(evt);
+    }
+
+    const answerEvt = events.find(
+      (e): e is Extract<AskStreamEvent, { type: "answer" }> => e.type === "answer"
+    );
+    expect(answerEvt?.guard_passed).toBe(false);
+    expect(answerEvt?.fallback).toBe(true);
+    expect(answerEvt?.text).not.toContain("₱750.00");
   });
 });

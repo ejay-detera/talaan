@@ -83,11 +83,11 @@ Pinned versions come from `package.json` / `package-lock.json` (`S-10`). Planned
 
 | Package / Service | Pinned version | Lockfile | Official docs (versioned) | Verified | Version-specific notes |
 |---|---|---|---|---|---|
-| `next` | `16.4.3` | `package-lock.json` | `https://nextjs.org/docs` | 2026-10-27 | App Router (`src/app/`); async `params`/`searchParams` in Next 15/16 |
+| `next` | `^16.5.0` | `package-lock.json` | `https://nextjs.org/docs` | 2026-12-03 | Upgraded from `16.4.3` to patch 7 advisories (OWASP A06); App Router + `src/proxy.ts` convention |
 | `react` / `react-dom` | `19.3.0` | `package-lock.json` | `https://react.dev` | 2026-10-27 | React 19 hooks & Server Components |
 | `tailwindcss` / `@tailwindcss/turbopack` | `^4` | `package-lock.json` | `https://tailwindcss.com/docs` | 2026-10-27 | CSS-first `@import "tailwindcss"` and `@theme inline` in `src/app/globals.css` |
 | `typescript` | `^5` | `package-lock.json` | `https://www.typescriptlang.org/docs/` | 2026-10-27 | Strict mode enabled in `tsconfig.json` |
-| `eslint` / `eslint-config-next` | `^9` / `16.4.3` | `package-lock.json` | `https://eslint.org/docs/latest/` | 2026-10-27 | Flat config in `eslint.config.mjs` |
+| `eslint` / `eslint-config-next` | `^9` / `^16.5.0` | `package-lock.json` | `https://eslint.org/docs/latest/` | 2026-12-03 | Flat config in `eslint.config.mjs`; `npm audit` 0 vulnerabilities |
 | `@supabase/supabase-js` / `@supabase/ssr` | `2.118.0` / `0.12.7` | `package-lock.json` | `https://supabase.com/docs/reference/javascript` | 2026-10-27 | Postgres, Storage, Auth + RLS client & Next.js cookie session handler |
 | `openai` | `7.45.0` | `package-lock.json` | `https://github.com/openai/openai-node` | 2026-10-27 | Used in `src/lib/model.ts` exclusively for Meta Muse Glimmer 30B OpenAI-compatible endpoint |
 | `zod` | `4.6.7` | `package-lock.json` | `https://zod.dev` | 2026-10-27 | Schema validation of model tool calls and API inputs |

@@ -120,6 +120,7 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 | 17. Credit Limit Alert & 24h Duplicate Payment Review Warning (`US-13`, `TAL-10`) | Should | ✅ | `src/lib/ledger/math.ts`, `src/components/review/ExcelReviewRow.tsx`, `src/components/review/RedMarginGutter.tsx` | `npm test` (`math.test.ts`) |
 | 18. Semi-Offline Fast-Scan Queue (`US-14`, `TAL-10`) | Should | ✅ | `src/lib/offline-db.ts`, `src/hooks/useOfflineScanQueue.ts`, `src/components/dashboard/OfflineQueueBanner.tsx` | `npm test` (`offline-db.test.ts`) |
 | 18b. Paper Motion & Animation Stack (Lenis, GSAP, Motion, FormKit, Impeccable) | Must | ✅ | `src/components/providers/SmoothScrollProvider.tsx`, `src/components/landing/GsapPaperChoreography.tsx`, `motion/react`, `@formkit/auto-animate` | `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| 18c. OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest (`TAL-11`, `ADR-0004`) | Must | ✅ (code & SQL ready; push `0003_`/`0004_` to Supabase & set Vercel env vars) | `src/proxy.ts`, `next.config.ts`, `src/lib/security/*`, `src/app/api/pages/[id]/image/route.ts`, `supabase/migrations/0004_security_hardening.sql` | `npm audit --omit=dev` (0 vulns), `npm run lint`, `npx tsc --noEmit`, `npm test` (171/171, `T-010`–`T-016`), `npm run build` |
 | 19. Shelf Photo Stock Count (Experimental) | Could | ⬜ roadmap | Deferred (`US-08`) | — |
 | 20–23. Voice input, Auto-SMS sending, External payment rails, Credit scoring, Native app | Won't | ❌ out of scope | Excluded by `S-01` §3, §8 | — |
 

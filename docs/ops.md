@@ -100,6 +100,9 @@ Never call the Kaggle tunnel, Supabase demo project, or Vercel preview "live" or
 | **RB-02** | Hosted Vercel route times out waiting for model response | Serverless function execution limit is shorter than 30B vision inference (`S-01` §4, §8) | Check `pages.latency_ms` | 1. Ensure `sharp` pre-crops/resizes image (`src/lib/image.ts`) 2. Run `npm run dev` locally against the endpoint for evaluation and demo recording | Dev Ejay |
 | **RB-03** | Tool-call JSON parsing fails on Meta Muse Glimmer extraction | Format drift or prompt mismatch | Inspect Zod `VALIDATION_ERROR` details | Ensure tool call format aligns with `extract_rows` schema and adjust `src/lib/prompts/` | Dev Ejay |
 
+| **RB-04** | Suspected secret leak (`DATA_ENCRYPTION_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `SMS_API_KEY`, or exposed `supabase/.temp/` metadata) | Committed file, leaked log, or unauthorized usage in `audit_logs` | Inspect `public.audit_logs` and Vercel/Supabase access logs | 1. Immediately rotate the compromised credential in Supabase/Vercel/provider dashboard 2. For `DATA_ENCRYPTION_KEY`, move old key to `DATA_ENCRYPTION_KEY_PREVIOUS`, set new 32-byte key in `DATA_ENCRYPTION_KEY`, re-encrypt stored records, then remove `_PREVIOUS` 3. Redeploy Vercel to invalidate old environment | Dev Ejay |
+| **RB-05** | Elevated `429 RATE_LIMITED` or `403 ORIGIN_MISMATCH` spikes on Vercel | Credential stuffing, SMS credit abuse, or cross-origin CSRF attempt | Query `public.audit_logs WHERE action = 'rate_limit_exceeded' ORDER BY occurred_at DESC` and Vercel Edge logs | 1. Verify `ENABLE_DEMO_AUTH=false` in Vercel env 2. Tighten bucket thresholds in `src/lib/security/rate-limit.ts` if needed 3. Revoke abused Supabase user session via Supabase Auth dashboard | Dev Ejay |
+
 | Date | Incident | Severity | Root cause | Actions | Status |
 |---|---|---|---|---|---|
 | — | None recorded | — | — | — | — |
@@ -116,11 +119,14 @@ Each row remains ⬜ because Talaan is in hackathon `Build` stage:
 | Tested backup restore | ⬜ | — |
 | Tested rollback | ⬜ | — |
 | Incident ownership assigned | ✅ | Dev Ejay (§7) |
-| Security reviews done ([`security.md`](security.md) §9) | ✅ | Internal Threat Model review completed (2026-11-02) |
-| API Rate Limiting & Abuse Defense | ⬜ Planned | Deferred to post-hackathon (Upstash Redis token bucket; avoided in demo to prevent evaluator 429 lockouts) |
+| Security reviews done ([`security.md`](security.md) §9) | ✅ | OWASP Top 10:2021 Threat Model v2.0 + `ADR-0004` + `npm audit` = 0 vulnerabilities (`2026-12-03`) |
+| API Rate Limiting & Abuse Defense (OWASP A04) | ✅ | Serverless Postgres rate limiter (`public.check_rate_limit` + `src/lib/security/rate-limit.ts`, `T-012`); requires pushing `0004_security_hardening.sql` |
+| Data-at-Rest Encryption (OWASP A02) | ✅ | AES-256-GCM (`src/lib/security/crypto.ts`, `T-016`) on `customers.phone_optional`, `reminders.message`, and `notebook-pages` blobs (`GET /api/pages/[id]/image`); requires `DATA_ENCRYPTION_KEY` on Vercel |
+| HTTP Security Headers, CSP & Proxy CSRF (OWASP A01/A05) | ✅ | `next.config.ts` headers + `src/proxy.ts` (`T-013`) |
+| Append-Only Security Audit Logging (OWASP A09) | ✅ | `public.audit_logs` (`0004_security_hardening.sql`) + `src/lib/security/audit.ts` |
 | Load and capacity characterized (30+ page Glimmer eval `TAL-07`) | ⬜ | — |
 | Legal and privacy review done | ⬜ | — |
-| Release check passes (`npm run lint && npx tsc --noEmit && npm test`) | ✅ | 137 unit and contract tests passing across 28 test files |
+| Release check passes (`npm run lint && npx tsc --noEmit && npm test && npm audit --omit=dev && npm run build`) | ✅ | 171 passing tests across 35 test files; 0 lint warnings; 0 vulnerabilities; clean Next.js 16.5.0 build (`2026-12-03`) |
 
 ---
 

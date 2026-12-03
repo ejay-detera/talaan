@@ -21,7 +21,7 @@
 |---|---|
 | Lifecycle stage | **Build**. Repository contains the Next.js 16.4.3 / React 19.3.0 / Tailwind v4 scaffold (`S-10`); product features are `⬜` Planned across SAD, SDD, PRD, Flow, and Sprint docs. |
 | Source basis | **Brief**: `S-01` (*Talaan: Notebook-to-Ledger Agent for Sari-Sari Stores*, Draft v1, 2026-10-27) in [`evidence.md`](evidence.md) §2 |
-| Context | **Competition**: Meta Global AI Developer Hackathon (Oct 26 – Nov 4, 2026) · Track: Indie Developer · Problem Statement: *Build for Your World* |
+| Context | **Originally built for:** Meta Global AI Developer Hackathon (Oct 26 – Nov 4, 2026) · **Active phase (`2026-12-03`):** System Administration Management (SAM) — Deployed Vercel + Supabase system hardening (Phase 1: OWASP Top 10:2021 Security & AES-256-GCM at Rest [`ADR-0004`]; Phase 2: Backups & DR; Phase 3: Gemini API migration) |
 
 **Active modules.** Inactive module files (`mobile-client.md`) are removed from `docs/modules/`.
 
@@ -366,7 +366,7 @@ Naming these groups in the brief establishes product positioning only—no endor
 
 - **Local open-weights privacy:** Muse Glimmer runs on self-hosted/Kaggle GPU instances rather than third-party commercial data-harvesting clouds (`S-01` §3).
 - **Consented/synthetic data only:** Only synthetic or explicitly consented, redacted notebook pages are used in the repo, evaluation set, and demo (`S-01` §4, §8).
-- **Private storage & RLS:** Notebook photos reside in a private Supabase Storage bucket accessed via signed URLs; all Postgres tables enforce Row-Level Security (`stores.owner_id = auth.uid()`).
+- **Private storage, AES-256-GCM at rest & RLS (`ADR-0004`, OWASP Top 10:2021):** Customer phones (`customers.phone_optional`), reminder drafts (`reminders.message`), and notebook photos (`notebook-pages` `.enc` blobs) are encrypted at the application layer with AES-256-GCM (`src/lib/security/crypto.ts`) with tenant/record AAD binding; photos stream only through authenticated, RLS-verified `GET /api/pages/[id]/image`; all Postgres tables enforce `FORCE ROW LEVEL SECURITY` (`TO authenticated`) with confirmed-row immutability triggers, Postgres-backed rate limiting, and append-only `audit_logs`.
 - **Deterministic financial integrity:** All arithmetic happens in code (`src/lib/ledger`), and every row requires human confirmation (`confirmed_by_user = true`) before affecting balances.
 
 ---

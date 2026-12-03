@@ -4,9 +4,41 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { clearOfflineScans } from "@/lib/offline-db";
 
 interface SignOutButtonProps {
   className?: string;
+}
+
+/**
+ * Signs out of Supabase Auth and wipes all client-side PII caches
+ * (`sessionStorage` chat/review drafts and `IndexedDB` offline notebook photos)
+ * to protect shared store devices (OWASP A02 / A07).
+ */
+export async function clearClientSessionCaches(): Promise<void> {
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.removeItem("talaan_ask_messages");
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.sessionStorage.length; i++) {
+        const key = window.sessionStorage.key(i);
+        if (key && key.startsWith("talaan_")) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        window.sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors in restricted browser modes
+  }
+
+  try {
+    await clearOfflineScans();
+  } catch {
+    // Ignore IndexedDB cleanup errors
+  }
 }
 
 export function SignOutButton({ className = "" }: SignOutButtonProps) {
@@ -18,7 +50,7 @@ export function SignOutButton({ className = "" }: SignOutButtonProps) {
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
-      document.cookie = "talaan_demo_user=; path=/; max-age=0";
+      await clearClientSessionCaches();
       router.push("/");
       router.refresh();
     } catch {

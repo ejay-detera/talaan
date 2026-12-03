@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { POST } from "../route";
+import { encryptText } from "@/lib/security/crypto";
+import { resetLocalRateLimits } from "@/lib/security/rate-limit";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
@@ -23,6 +25,8 @@ describe("POST /api/reminders/send-sms", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLocalRateLimits();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
   it("returns 401 if unauthenticated", async () => {
@@ -141,6 +145,56 @@ describe("POST /api/reminders/send-sms", () => {
     expect(body.error.code).toBe("BAD_REQUEST");
     expect(body.error.message).toContain("160");
     expect(mockSendCustomerSMS).not.toHaveBeenCalled();
+  });
+
+  it("decrypts AES-256-GCM encrypted customer phone before dispatching SMS (OWASP A02)", async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "user-2" } },
+      error: null,
+    });
+
+    const storeId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    const encryptedPhone = encryptText(
+      "09171234567",
+      `customer_phone:${storeId}:${validCustomerId}`
+    );
+
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValueOnce({
+            data: {
+              id: validCustomerId,
+              store_id: storeId,
+              name: "Mang Jose",
+              phone_optional: encryptedPhone,
+            },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    mockSendCustomerSMS.mockResolvedValueOnce({
+      success: true,
+      message: "Sent",
+    });
+
+    const req = new Request("http://localhost/api/reminders/send-sms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customer_id: validCustomerId,
+        message: "Paalala sa utang: ₱50.00",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(mockSendCustomerSMS).toHaveBeenCalledWith({
+      recipient: "09171234567",
+      message: "Paalala sa utang: ₱50.00",
+    });
   });
 });
 

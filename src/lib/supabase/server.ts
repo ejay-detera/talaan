@@ -3,10 +3,31 @@ import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 
 export async function createClient() {
-  const cookieStore = await cookies();
+  if (typeof window !== "undefined") {
+    throw new Error("Server Supabase client must not run in the browser.");
+  }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://dummy.supabase.co";
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "dummy-anon-key";
+  const cookieStore = await cookies();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Supabase environment variables are not configured.");
+    }
+    return createServerClient<Database>(
+      "https://dummy.supabase.co",
+      "dummy-anon-key",
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll() {},
+        },
+      }
+    );
+  }
 
   return createServerClient<Database>(supabaseUrl, supabaseKey, {
     cookies: {
@@ -19,7 +40,7 @@ export async function createClient() {
             cookieStore.set(name, value, options)
           );
         } catch {
-          // Can be ignored if called from Server Component
+          // Ignored in Server Components; token refresh is handled in src/proxy.ts
         }
       },
     },

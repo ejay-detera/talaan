@@ -249,6 +249,28 @@
 
 ---
 
+### TAL-11 — OWASP Top 10:2021 Security Hardening & AES-256-GCM at Rest (SAM Phase 1)
+
+| Field | Value |
+|---|---|
+| Priority | P1 |
+| Points | 8 |
+| Status | ✅ Done (code & SQL verified; operator push of `0003_`/`0004_` & Vercel env pending) |
+| Developer | Dev Ejay |
+| Traces | OWASP Top 10:2021 (`A01`–`A10`) · `ADR-0004` · tests `T-010`–`T-016` |
+
+> **As a System Administrator (SAM)** deploying Talaan to Vercel + Supabase, I want every security layer mapped to OWASP Top 10:2021 with AES-256-GCM application-layer encryption at rest, serverless Postgres rate limiting, confirmed-ledger DB immutability, CSP/HSTS headers, `src/proxy.ts` CSRF/session protection, and append-only audit logs.
+
+**Acceptance criteria:**
+- [x] Upgrade `next` & `eslint-config-next` to `^16.5.0` and achieve `0 vulnerabilities` on `npm audit` and `npm audit --omit=dev` (A06).
+- [x] Implement AES-256-GCM encryption at rest (`src/lib/security/crypto.ts`) with tenant/record AAD and `DATA_ENCRYPTION_KEY_PREVIOUS` rotation for `customers.phone_optional`, `reminders.message`, and `notebook-pages` blobs served via authenticated `GET /api/pages/[id]/image` (A01/A02/A08).
+- [x] Add `src/proxy.ts` (SSR cookie refresh, same-origin CSRF guard, route gate) and `next.config.ts` security headers/CSP/HSTS/`poweredByHeader: false` (A01/A05/A07).
+- [x] Add `0003_counter_payments_and_credit_limit.sql` (renamed from duplicate unapplied `0002_`) and `0004_security_hardening.sql` (`REVOKE ALL FROM PUBLIC, anon`, `FORCE RLS`, confirmed-row immutability triggers, SQL total recomputation in `confirm_page`, Storage bucket limits, Postgres `check_rate_limit` RPC, append-only `audit_logs`) (A01/A04/A08/A09).
+- [x] Harden all API routes, Zod schemas, magic-byte + 25 MP pixel-bomb upload guards, CSV formula neutralization, SSRF outbound URL guard, 12-char password policy, open-redirect guard, constant-time cron auth, demo kill-switch, and shared-device sign-out PII wipe (A01–A10).
+- [x] Pass all quality gates (`npx tsc --noEmit`, `npm run lint`, `npm test` 171/171 across 35 files, `npm audit`, `npm run build`) and sync full documentation suite.
+
+---
+
 ## §4. Hackathon Sprint Schedule (`S-01` §11)
 
 | Sprint | Dates | Goal | Status |
@@ -297,6 +319,7 @@
 | 2026-10-28 | Delivered full TAL-05: Phase 0 anonymous demo auth (`POST /api/auth/demo`), daily demo cleanup cron (`GET /api/cron/cleanup-demo`), extraction persistence (`src/services/pages.ts`), atomic confirm API (`API-02`) via Postgres RPC (`confirm_page`), Review UI (`/pages/[id]/review`), and Upload Dashboard (`/dashboard`). Verified with 47 passing tests (`T-005`). | Story delivery (`TAL-05`) | `TAL-05`, `TAL-01` |
 | 2026-10-28 | Delivered full TAL-06: Customer balance ledger (`API-03`: `GET /api/customers`, `GET /api/customers/[id]/balance`), Taglish payment reminder generator (`API-04`: `POST /api/reminders/draft`), `/customers` list, `/customers/[id]` detail screen with `ReminderCard`, confirmed page review sheet (`ConfirmedPageSheet`), and total store *utang* card (`TotalUtangCard`). Verified with 68 passing tests (`T-006`, `T-007`). | Story delivery (`TAL-06`) | `TAL-06` |
 | 2026-11-01 | Delivered TAL-09: Customer E-Resibo itemized statement slip modal (`CustomerReceiptModal`), CustomerBalanceCard integration, Pamalengke restock checklist modal (`PamalengkeChecklistModal`) with localStorage check persistence, and deterministic text formatters (`formatResiboText`, `formatPamalengkeListText`). | Story delivery (`TAL-09`) | `TAL-09` |
+| 2026-12-03 | Delivered TAL-11: OWASP Top 10:2021 security hardening baseline & AES-256-GCM encryption at rest for SAM Vercel deployment (`ADR-0004`). Patched `next@^16.5.0` (0 vulns), added `src/proxy.ts`, `next.config.ts` security headers/CSP/HSTS, `src/lib/security/*`, `GET /api/pages/[id]/image`, `0003_`/`0004_` migrations, and 33 new security tests (171/171 passing across 35 files). | SAM Phase 1 security hardening | `TAL-11` |
 
 
 ---

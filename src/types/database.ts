@@ -192,6 +192,60 @@ export interface Database {
         };
         Relationships: [];
       };
+      rate_limits: {
+        Row: {
+          key: string;
+          count: number;
+          reset_at: string;
+        };
+        Insert: {
+          key: string;
+          count?: number;
+          reset_at: string;
+        };
+        Update: {
+          key?: string;
+          count?: number;
+          reset_at?: string;
+        };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          occurred_at: string;
+          actor_id: string | null;
+          store_id: string | null;
+          action: string;
+          target_type: string | null;
+          target_id: string | null;
+          status: "success" | "denied" | "error";
+          metadata: Json;
+        };
+        Insert: {
+          id?: string;
+          occurred_at?: string;
+          actor_id?: string | null;
+          store_id?: string | null;
+          action: string;
+          target_type?: string | null;
+          target_id?: string | null;
+          status: "success" | "denied" | "error";
+          metadata?: Json;
+        };
+        Update: {
+          id?: string;
+          occurred_at?: string;
+          actor_id?: string | null;
+          store_id?: string | null;
+          action?: string;
+          target_type?: string | null;
+          target_id?: string | null;
+          status?: "success" | "denied" | "error";
+          metadata?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -199,6 +253,14 @@ export interface Database {
         Args: {
           p_page_id: string;
           p_payload: Record<string, unknown> | Json;
+        };
+        Returns: Json;
+      };
+      check_rate_limit: {
+        Args: {
+          p_key: string;
+          p_limit: number;
+          p_window_seconds: number;
         };
         Returns: Json;
       };

@@ -50,7 +50,10 @@ describe("GET /api/cron/cleanup-demo", () => {
     const res = await GET(req);
     expect(res.status).toBe(500);
     const json = await res.json();
-    expect(json.error).toContain("Missing required server keys");
+    expect(json.error.code).toBe("SERVER_MISCONFIGURED");
+    // Must not expose internal environment variable names (OWASP A05)
+    expect(JSON.stringify(json)).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(JSON.stringify(json)).not.toContain("CRON_SECRET");
   });
 
   it("successfully cleans up storage and deletes expired anonymous users", async () => {

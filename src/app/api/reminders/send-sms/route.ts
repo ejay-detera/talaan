@@ -2,9 +2,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { sendCustomerSMS } from "@/lib/sms";
+import { decryptText } from "@/lib/security/crypto";
+import { safeErrorResponse } from "@/lib/security/http";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { recordAuditEvent } from "@/lib/security/audit";
 
 const sendSmsSchema = z.object({
-  customer_id: z.string().min(1, "Customer ID is required."),
+  customer_id: z
+    .string()
+    .trim()
+    .regex(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      "Valid customer UUID is required."
+    ),
   message: z
     .string()
     .trim()
@@ -20,10 +34,26 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
-        { error: { code: "UNAUTHORIZED", message: "Authentication required." } },
-        { status: 401 }
+      return safeErrorResponse("UNAUTHORIZED", "Authentication required.", 401);
+    }
+
+    // Enforce strict SMS rate limit to protect gateway credits (OWASP A04)
+    const rateCheck = await checkRateLimit({
+      key: `send_sms:${user.id}`,
+      ...RATE_LIMITS.send_sms,
+    });
+    if (!rateCheck.allowed) {
+      void recordAuditEvent(
+        {
+          action: "rate_limit_exceeded",
+          actorId: user.id,
+          targetType: "route",
+          targetId: "/api/reminders/send-sms",
+          status: "denied",
+        },
+        supabase
       );
+      return rateLimitExceededResponse(rateCheck.retryAfterSeconds);
     }
 
     const body = await request.json().catch(() => null);
@@ -40,13 +70,13 @@ export async function POST(request: Request) {
             details: parsed.error.format(),
           },
         },
-        { status: 400 }
+        { status: 400, headers: { "Cache-Control": "no-store" } }
       );
     }
 
     const { customer_id, message } = parsed.data;
 
-    // Fetch customer and verify existence
+    // Fetch customer and verify existence under RLS
     const { data: customer, error: fetchError } = await supabase
       .from("customers")
       .select("id, name, phone_optional, store_id")
@@ -54,54 +84,74 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (fetchError || !customer) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Customer not found." } },
-        { status: 404 }
-      );
+      return safeErrorResponse("NOT_FOUND", "Customer not found.", 404);
     }
 
     if (!customer.phone_optional) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "PHONE_MISSING",
-            message: `No mobile phone recorded for ${customer.name}.`,
-          },
-        },
-        { status: 400 }
+      return safeErrorResponse(
+        "PHONE_MISSING",
+        `No mobile phone recorded for ${customer.name}.`,
+        400
       );
     }
 
-    // Dispatch SMS via SMS API PH
+    // Decrypt AES-256-GCM phone number at rest (supports legacy plaintext seamlessly)
+    const decryptedPhone = decryptText(
+      customer.phone_optional,
+      `customer_phone:${customer.store_id}:${customer.id}`
+    );
+
     const result = await sendCustomerSMS({
-      recipient: customer.phone_optional,
+      recipient: decryptedPhone,
       message,
     });
 
     if (!result.success) {
-      return NextResponse.json(
+      void recordAuditEvent(
         {
-          error: {
-            code: "SMS_GATEWAY_ERROR",
-            message: result.error || "Failed to dispatch SMS through gateway.",
-          },
+          action: "sms_failed",
+          actorId: user.id,
+          storeId: customer.store_id,
+          targetType: "customer",
+          targetId: customer.id,
+          status: "error",
         },
-        { status: 502 }
+        supabase
+      );
+      return safeErrorResponse(
+        "SMS_GATEWAY_ERROR",
+        result.error || "Failed to dispatch SMS through gateway.",
+        502
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      message: result.message || "SMS reminder sent successfully.",
-      recipient: customer.phone_optional,
-      customer_name: customer.name,
-    });
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Internal server error during SMS send.";
+    void recordAuditEvent(
+      {
+        action: "sms_sent",
+        actorId: user.id,
+        storeId: customer.store_id,
+        targetType: "customer",
+        targetId: customer.id,
+        status: "success",
+      },
+      supabase
+    );
+
     return NextResponse.json(
-      { error: { code: "INTERNAL_ERROR", message } },
-      { status: 500 }
+      {
+        success: true,
+        message: result.message || "SMS reminder sent successfully.",
+        recipient: decryptedPhone,
+        customer_name: customer.name,
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err: unknown) {
+    return safeErrorResponse(
+      "INTERNAL_ERROR",
+      "Unable to send SMS reminder.",
+      500,
+      { route: "/api/reminders/send-sms", err }
     );
   }
 }
