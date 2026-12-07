@@ -23,8 +23,8 @@
 | **Local Dev (`next dev`)** | ✅ | Primary development, evaluation harness, and demo recording (`S-01` §4) | Developer machine (`http://localhost:3000`) | Consented / synthetic test pages | `npm run dev` | Dev Ejay |
 | **Google Gemini API (`3.1` + `2.5`)** | ✅ Live Verified (`ADR-0006`) | Primary `gemini-3.1-flash-lite` + automatic backup `gemini-2.5-flash` for vision extraction, reminders, and Ask Talaan | `https://generativelanguage.googleapis.com/v1beta/openai/` (`GEMINI_BASE_URL`) | Stateless inference only | Google AI Studio / Vercel env (`GEMINI_API_KEY`) | Dev Ejay |
 | **Supabase Cloud Project (Non-Prod)** | ⬜ Planned (`TAL-01`) | Postgres tables, Auth, RLS, and private Storage bucket for hackathon build | Hosted Supabase project | Consented / synthetic demo data only | `npx supabase db push` | Dev Ejay |
-| **Vercel Preview (Optional)** | ⬜ Planned | Hosted web preview (subject to serverless timeout limits against T4 tunnel; `S-01` §4, §8) | Vercel preview URL | Consented / synthetic demo data only | Git push / `vercel` CLI | Dev Ejay |
-| **Production** | ❌ Does not exist | — | — | — | — | — |
+| **Vercel Preview (`staging` branch)** | 🟡 Configured in Git (`ci.yml`) | Hosted staging preview (`staging` branch); auto-deployed via Vercel Git integration after `ci` check passes (`docs/git-workflow.md`) | Vercel preview URL | Consented / synthetic demo data only | Vercel Git integration (`staging` push) | Dev Ejay |
+| **Production (`main` branch)** | 🟡 Protected (`main`) | Release branch protected (`ci` + PR required); deploys to Vercel Production only after manual `npm run ship:promote` + PR merge | Vercel production URL | — | Vercel Git integration (`main` push) | Dev Ejay |
 
 Never call the Supabase demo project or Vercel preview "live" or "in production" unless formally promoted for SAM course submission (`AGENTS.md` §7).
 
@@ -34,8 +34,8 @@ Never call the Supabase demo project or Vercel preview "live" or "in production"
 
 | Item | Value |
 |---|---|
-| Pipeline | Manual local execution (`npm run dev`) + optional Vercel preview deploy |
-| Approval | Dev Ejay |
+| Pipeline | GitHub Actions CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) + Vercel Git integration (`docs/git-workflow.md`) |
+| Approval | Auto-squash to `staging` after `ci` passes; explicit owner approval via `npm run ship:promote` + manual PR merge for `main` |
 | Pre-deploy / Pre-demo check | `npm run lint && npx tsc --noEmit && npm test` ([`test-plan.md`](test-plan.md) §5) |
 | Migration order | Run `npx supabase db push` before starting app against new schema |
 | Demo / SAM deploy setup (`ADR-0006`) | 1. Push migrations `0001`–`0006` (`npx supabase db push`) 2. Set `GEMINI_API_KEY`, `DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` in `.env` / Vercel 3. Run `npm run dev` or deploy to Vercel |

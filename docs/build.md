@@ -177,6 +177,8 @@ npm test         # Run Vitest unit & contract tests
 npm run backup         # Create & verify Monthly Full / Daily Differential encrypted backup
 npm run backup:verify  # Verify encrypted archive integrity & centavo checksum
 npm run backup:restore # Dry-run verify (add --confirm-restore to execute restore)
+npm run ship           # Branch from staging, verify, commit, PR, and squash-merge to staging
+npm run ship:promote   # Interactive human-gated PR from staging to main
 ```
 
 Planned scripts (`TAL-03`, `TAL-07`):
@@ -231,6 +233,8 @@ No hosted staging or production environment exists as of `2026-10-27`.
 ## 14. Git Rules
 
 Inspect freely read-only (`git status`, `git log`, `git diff`). Never commit, amend, or push without explicit permission (`AGENTS.md` §8).
+
+Daily branch, commit, PR-to-`staging`, and gated `staging`-to-`main` release rules live in [`git-workflow.md`](git-workflow.md) (`npm run ship` and `npm run ship:promote`).
 
 ---
 

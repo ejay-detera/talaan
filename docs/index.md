@@ -46,6 +46,7 @@ Read in this order.
 | Security | [security.md](security.md) | Assets, trust boundaries, threat model, permission matrix, review status |
 | Test plan | [test-plan.md](test-plan.md) | Test levels, requirement-to-test traceability, quality gates |
 | Ops | [ops.md](ops.md) | Environments, deploy, rollback, monitoring, recovery, incidents |
+| Git workflow | [git-workflow.md](git-workflow.md) | Branching, `npm run ship`, `staging` squash PRs, CI check, `main` promotion gate |
 
 ### 2.3 Grounding and decisions
 
@@ -94,6 +95,7 @@ Write each fact once, in its owner. Everywhere else, link. Duplicates drift.
 | Feature status | flow | Everyone else links |
 | Schema | `supabase/migrations/` (code), derived in data-model | SDD links |
 | Endpoints | contract and code, indexed in api | SDD links |
+| Git branching, CI, and release gate | [git-workflow](git-workflow.md) | `build.md` §14 and `ops.md` §2 link |
 | Status marks | [grounding](grounding.md) §3 | Never redefine |
 
 ---
