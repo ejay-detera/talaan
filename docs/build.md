@@ -177,6 +177,8 @@ npm test         # Run Vitest unit & contract tests
 npm run backup         # Create & verify Monthly Full / Daily Differential encrypted backup
 npm run backup:verify  # Verify encrypted archive integrity & centavo checksum
 npm run backup:restore # Dry-run verify (add --confirm-restore to execute restore)
+npm run seed:admin     # Idempotently provision system admin from .env
+npm run seed           # Idempotently seed 5 synthetic stores + 50 ledger entries (--clean removes)
 npm run ship           # Branch from staging, verify, commit, PR, and squash-merge to staging
 npm run ship:promote   # Interactive human-gated PR from staging to main
 ```
@@ -241,7 +243,7 @@ Daily branch, commit, PR-to-`staging`, and gated `staging`-to-`main` release rul
 
 ## Owner bookkeeping additions
 
-Apply migrations 0007 and 0008 after the prior migrations. Supply server-only `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM_ADDRESS` for Brevo SMTP. Set `MAIL_REPLY_TO` if replies use a different mailbox from the configured sender. Verify the relay in a hosted test environment with a synthetic recipient.
+Apply migrations 0007 and 0008 after the prior migrations, and `0009_admin_audit_indexes.sql` for admin audit index performance. Supply server-only `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM_ADDRESS` for Brevo SMTP. Set `MAIL_REPLY_TO` if replies use a different mailbox from the configured sender. Verify the relay in a hosted test environment with a synthetic recipient. Set server-only `ADMIN_EMAILS` (and `ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD` locally) per `ADR-0009`.
 
 ## Self-Check
 

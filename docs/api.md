@@ -226,6 +226,16 @@ Any change to an endpoint request/response shape must update `src/lib/schemas.ts
 
 `POST /api/reminders/send-email` takes `customer_id` and `preview: true` for the statement, quota, and `preview_token`. Send with `customer_id`, `preview_token`, and a UUID `request_id`. SMS accepts the same UUID field. Shared quota and cooldown return 429. A stale preview or unknown send returns 409. `POST /api/catalog` accepts `kind: item` with store ID, name, retail price, and unit cost, or `kind: history` with entry ID, original unit cost, and verified receipt reference.
 
+## Admin Oversight Endpoints (`ADR-0009`)
+
+All `/api/admin/*` routes fail closed behind `requireAdminUser()` (`app_metadata.role === "admin"` or email-confirmed match in `ADMIN_EMAILS`), enforce `Cache-Control: no-store`, and log access to `public.audit_logs`.
+
+- `GET /api/admin/audit-logs` (`T-022`): Paginated, filtered (`action`, `status`, `storeId`, `from`, `to`) read-only query over `audit_logs` (`admin_read` rate limit).
+- `GET /api/admin/backups` (`T-023`): Lists `.talaan.enc` archives in private bucket `system-backups` and returns `lastBackedUpAt` timestamp.
+- `POST /api/admin/backups/[filename]/download` (`T-023`): Validates `parseBackupFilename(filename)` and step-up `password` via Supabase Auth (`admin_backup_download` rate limit: `5 / 600s`), then streams raw `.talaan.enc` (`application/octet-stream`, `Content-Disposition: attachment`).
+- `GET /api/admin/stores` (`T-024`): Lists all stores with owner email, counts, and centavo-exact `net_utang` (`GET`-only).
+- `GET /api/admin/stores/[id]` (`T-024`): Returns a store's read-only ledger (`entries`, `customers` with `has_phone`/`has_email` booleans only and zero raw PII/ciphertext, `pages`, totals; `GET`-only).
+
 ## Self-Check
 
 - [x] Every endpoint in §2 is honestly marked `⬜ Planned` with sprint story and test IDs

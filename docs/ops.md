@@ -77,7 +77,7 @@ Never call the Supabase demo project or Vercel preview "live" or "in production"
 
 ## 6. Configuration and Secrets Operations
 
-- All secrets (`GEMINI_API_KEY`, `DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `SMS_API_KEY`) live in git-ignored `.env` / `.env.local` and Vercel / GitHub encrypted Secrets ([`security.md`](security.md) §6).
+- All secrets (`GEMINI_API_KEY`, `DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `SMS_API_KEY`, `ADMIN_EMAILS`, `ADMIN_SEED_PASSWORD`) live in git-ignored `.env` / `.env.local` and Vercel / GitHub encrypted Secrets ([`security.md`](security.md) §6).
 - `GEMINI_BASE_URL` defaults to `https://generativelanguage.googleapis.com/v1beta/openai/` and is validated against `assertSafeOutboundUrl()` in `src/lib/model.ts`.
 
 ---
