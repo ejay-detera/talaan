@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminUser } from "@/lib/security/admin-auth";
+import { safeErrorResponse } from "@/lib/security/http";
+import {
+  RATE_LIMITS,
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import { listSystemBackups } from "@/services/admin/backups";
+
+export async function GET() {
+  const gate = await requireAdminUser("/api/admin/backups");
+  if (!gate.ok) return gate.response;
+
+  const rateCheck = await checkRateLimit({
+    key: `admin_read:${gate.user.id}`,
+    ...RATE_LIMITS.admin_read,
+  });
+  if (!rateCheck.allowed) {
+    return rateLimitExceededResponse(rateCheck.retryAfterSeconds);
+  }
+
+  try {
+    const admin = createAdminClient();
+    const summary = await listSystemBackups(admin);
+    return NextResponse.json(summary, {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (err: unknown) {
+    return safeErrorResponse(
+      "SERVER_ERROR",
+      "Failed to load backup history.",
+      500,
+      { route: "/api/admin/backups", err }
+    );
+  }
+}
