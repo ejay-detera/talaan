@@ -10,7 +10,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertSameOrigin } from "@/lib/security/http";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/customers", "/pages", "/summary"];
+const PROTECTED_PREFIXES = ["/dashboard", "/customers", "/pages", "/summary", "/admin"];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

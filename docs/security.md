@@ -85,7 +85,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 | Topic | Decision | Status |
 |---|---|---|
 | Authentication methods | Email/Password (12–128 char minimum) + 6/8-digit OTP verification via Brevo Custom SMTP (`/login`), 1-click `/auth/confirm` (strict `EmailOtpType` + same-origin redirect), `/reset-password` recovery; anonymous Demo Auth (`POST /api/auth/demo`) **disabled by default** (`ENABLE_DEMO_AUTH=false`) | ✅ Active (`TAL-01`, `TAL-11`) |
-| Session refresh & perimeter | `src/proxy.ts` refreshes Supabase HTTP-only SSR cookies, enforces same-origin CSRF on mutating `/api/*`, and redirects unauthenticated visits on `/dashboard`, `/customers`, `/pages`, `/summary` | ✅ Active (`TAL-11`) |
+| Session refresh & perimeter | `src/proxy.ts` refreshes Supabase HTTP-only SSR cookies, enforces same-origin CSRF on mutating `/api/*`, and redirects unauthenticated visits on `/dashboard`, `/customers`, `/pages`, `/summary`, `/admin` | ✅ Active (`TAL-11`, `T-021`) |
 | Shared-device cleanup | `SignOutButton` wipes `talaan_*` `sessionStorage` drafts/chat and `IndexedDB` offline photos (`clearClientSessionCaches()`) | ✅ Active (`TAL-11`) |
 | MFA / step-up | Out of scope for Phase 1; evaluated for future SAM iteration | ⬜ Planned |
 
@@ -107,6 +107,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 | Export CSV ledger (`GET /api/ledger/export`) | ✅ | — | — | Auth + Rate limit + RLS + CSV formula neutralization |
 | Ask conversational ledger (`POST /api/ask`) | ✅ | — | — | Proxy CSRF + Auth + Rate limit + Number Guard (tool & no-tool) |
 | Read store audit logs (`public.audit_logs`) | ✅ (Read-only) | — | — | `FORCE RLS` + append-only trigger |
+| Admin oversight (`/admin`, `/api/admin/*`) | — (unless `system_admin`) | — | — | `requireAdminUser()` (`app_metadata.role = 'admin'` or confirmed `ADMIN_EMAILS`), `admin_read`/`admin_backup_download` rate limits, step-up password on backup download (`ADR-0009`) |
 | Cleanup expired demo users (`GET /api/cron/cleanup-demo`) | — | — | — (`vercel_cron` Bearer only) | Constant-time `safeTimingEqual(CRON_SECRET)` + `service_role` |
 
 ---
@@ -124,6 +125,7 @@ Likelihood (`L`) and Impact (`I`) reflect engineering judgment (`L` / `M` / `H`)
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged server-only key for rate limiting, audit logs, and cron cleanup | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
 | `CRON_SECRET` | Authenticates Vercel Cron `GET /api/cron/cleanup-demo` | `.env` / Vercel Env (server-only) | Provision before Vercel deploy | Dev Ejay |
 | `ENABLE_DEMO_AUTH` | Kill-switch (`"false"` default in production) | Vercel Env (server-only) | N/A (feature flag) | Dev Ejay |
+| `ADMIN_EMAILS` / `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` | Server-only admin allowlist & local CLI seed credentials (`ADR-0009`) | `.env` / Vercel Env (server-only) | 2026-12-08 | Dev Ejay |
 | `GEMINI_API_KEY` / `GEMINI_BASE_URL` / `GEMINI_MODEL` / `GEMINI_BACKUP_MODEL` | Google Gemini API key, HTTPS endpoint, and 3.1/2.5 model config | `.env` / Vercel Env (server-only) | SAM Phase 3 (`2026-12-03`) | Dev Ejay |
 | `SMS_API_KEY` / `SMS_API_URL` | SMS API PH key & HTTPS endpoint | `.env` / Vercel Env (server-only) | Per deployment | Dev Ejay |
 | `MAIL_*` / `BREVO_*` | Custom Brevo SMTP relay credentials | `.env` / Supabase Auth SMTP | Per deployment | Dev Ejay |
