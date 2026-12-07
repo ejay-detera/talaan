@@ -27,6 +27,7 @@
 17. `docs/ops.md` — environments, deploy, rollback, monitoring, incident runbooks
 18. `docs/sprint.md` — sprint backlog: stories, acceptance criteria, priorities, traces
 19. `docs/adr/` — accepted architectural and design decision records
+20. `docs/git-workflow.md` — branching, `npm run ship` automation, `staging` gate, CI, and `main` promotion
 
 `docs/index.md` maps the whole suite and defines fact ownership.
 
@@ -146,6 +147,7 @@ Rules:
 ## 8. Git & Development Workflow
 
 - Inspect freely in read-only mode (`git status`, `git log`, `git diff`). Never commit, amend, or push without explicit permission.
+- **Staging-first branch flow:** See [`docs/git-workflow.md`](docs/git-workflow.md). Use `npm run ship -- <feat|fix|bug|issue|chore> "<message>"` to branch from `staging`, verify, commit, open a PR, and squash-merge into `staging`. Never promote `staging` → `main` without explicit user confirmation via `npm run ship:promote`.
 - **Plan first.** For every implementation task:
   1. State what files will be created or modified.
   2. List the specific changes per file.
