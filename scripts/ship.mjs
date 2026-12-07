@@ -108,17 +108,28 @@ function switchToWorkBranch(targetBranch) {
   return targetBranch;
 }
 
-function waitAndMergePr(prUrl, noMerge) {
+async function waitAndMergePr(prUrl, noMerge) {
   if (noMerge) {
     console.log(`PR ready (auto-merge skipped): ${prUrl}`);
     return;
   }
-  try {
-    const checks = gh(["pr", "checks", prUrl], { capture: true });
-    if (checks) gh(["pr", "checks", prUrl, "--watch"]);
-  } catch {
-    // Allow bootstrap PRs when ci.yml is not yet on base branch
+
+  let checks = [];
+  for (let i = 0; i < 4; i++) {
+    try {
+      const raw = gh(["pr", "checks", prUrl, "--json", "bucket"], { capture: true });
+      checks = JSON.parse(raw || "[]");
+      if (checks.length > 0) break;
+    } catch {
+      // GitHub may take a few seconds after PR creation to register workflow runs
+    }
+    if (i < 3) await new Promise((r) => setTimeout(r, 3000));
   }
+
+  if (checks.length > 0) {
+    gh(["pr", "checks", prUrl, "--watch", "--fail-fast", "--interval", "5"]);
+  }
+
   gh(["pr", "merge", prUrl, "--squash", "--delete-branch"]);
   git(["checkout", "staging"]);
   git(["pull", "--ff-only", "origin", "staging"]);
@@ -161,12 +172,18 @@ async function main() {
   git(["push", "-u", "origin", activeBranch]);
 
   const body = `${plan.commitBody || plan.commitTitle}\n\nAutomated PR to \`staging\`.`;
-  const prUrl = gh(
-    ["pr", "create", "--base", "staging", "--head", activeBranch, "--title", plan.commitTitle, "--body", body],
+  const existingPr = gh(
+    ["pr", "list", "--head", activeBranch, "--base", "staging", "--state", "open", "--json", "url", "--jq", ".[0].url"],
     { capture: true }
   );
-  console.log(`Opened PR: ${prUrl}`);
-  waitAndMergePr(prUrl, parsed.noMerge);
+  const prUrl =
+    existingPr ||
+    gh(
+      ["pr", "create", "--base", "staging", "--head", activeBranch, "--title", plan.commitTitle, "--body", body],
+      { capture: true }
+    );
+  console.log(existingPr ? `Updated PR: ${prUrl}` : `Opened PR: ${prUrl}`);
+  await waitAndMergePr(prUrl, parsed.noMerge);
 }
 
 main().catch((err) => {

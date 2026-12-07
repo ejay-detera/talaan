@@ -61,7 +61,7 @@ npm run ship:promote
 
 ## 4. CI Checks & Branch Protection
 
-- **Workflow:** `.github/workflows/ci.yml` runs job `ci` on `pull_request` and `push` to `staging` and `main` (`npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`).
+- **Workflow:** `.github/workflows/ci.yml` runs job `ci` on `pull_request` and `push` to `staging` and `main` (`npm install`, `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`).
 - **Vercel Hosting:** Vercel's Git integration handles Preview (`staging`) and Production (`main`) deployments; GitHub Actions runs CI checks only.
 - **Branch Protection on `main`:** Enforces PRs, passing `ci` status check (`strict: true`), `enforce_admins: true`, `required_approving_review_count: 0`, and blocks force pushes and branch deletions.
 
