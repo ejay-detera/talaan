@@ -13,6 +13,7 @@
     "backup": "npx tsx --env-file=.env scripts/backup-system.ts",
     "backup:verify": "npx tsx --env-file=.env scripts/verify-backup.ts",
     "backup:restore": "npx tsx --env-file=.env scripts/restore-system.ts",
+    "seed:admin": "npx tsx --env-file=.env scripts/seed-admin.ts",
     "ship": "node scripts/ship.mjs",
     "ship:promote": "node scripts/ship.mjs promote"
   },
