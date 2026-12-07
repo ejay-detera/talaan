@@ -172,11 +172,17 @@ async function main() {
   git(["push", "-u", "origin", activeBranch]);
 
   const body = `${plan.commitBody || plan.commitTitle}\n\nAutomated PR to \`staging\`.`;
-  const prUrl = gh(
-    ["pr", "create", "--base", "staging", "--head", activeBranch, "--title", plan.commitTitle, "--body", body],
+  const existingPr = gh(
+    ["pr", "list", "--head", activeBranch, "--base", "staging", "--state", "open", "--json", "url", "--jq", ".[0].url"],
     { capture: true }
   );
-  console.log(`Opened PR: ${prUrl}`);
+  const prUrl =
+    existingPr ||
+    gh(
+      ["pr", "create", "--base", "staging", "--head", activeBranch, "--title", plan.commitTitle, "--body", body],
+      { capture: true }
+    );
+  console.log(existingPr ? `Updated PR: ${prUrl}` : `Opened PR: ${prUrl}`);
   await waitAndMergePr(prUrl, parsed.noMerge);
 }
 

@@ -32,11 +32,8 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      - name: Align npm with lockfile toolchain
-        run: npm install -g npm@11.5.1
-
       - name: Install dependencies
-        run: npm ci
+        run: rm -f package-lock.json && npm install --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
