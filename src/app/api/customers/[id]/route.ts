@@ -101,18 +101,50 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       );
     }
 
-    if (phone !== undefined || email !== undefined) void recordAuditEvent(
-      {
-        action: email !== undefined ? "customer_email_updated" : "customer_phone_updated",
-        actorId: user.id,
-        storeId: customer.store_id,
-        targetType: "customer",
-        targetId: customer.id,
-        status: "success",
-        metadata: email !== undefined ? { has_email: Boolean(email) } : { has_phone: Boolean(formattedPhone) },
-      },
-      supabase
-    );
+    if (phone !== undefined) {
+      void recordAuditEvent(
+        {
+          action: "customer_phone_updated",
+          actorId: user.id,
+          storeId: customer.store_id,
+          targetType: "customer",
+          targetId: customer.id,
+          status: "success",
+          metadata: { has_phone: Boolean(formattedPhone) },
+        },
+        supabase
+      );
+    }
+
+    if (email !== undefined) {
+      void recordAuditEvent(
+        {
+          action: "customer_email_updated",
+          actorId: user.id,
+          storeId: customer.store_id,
+          targetType: "customer",
+          targetId: customer.id,
+          status: "success",
+          metadata: { has_email: Boolean(email) },
+        },
+        supabase
+      );
+    }
+
+    if (credit_limit !== undefined) {
+      void recordAuditEvent(
+        {
+          action: "customer_credit_limit_updated",
+          actorId: user.id,
+          storeId: customer.store_id,
+          targetType: "customer",
+          targetId: customer.id,
+          status: "success",
+          metadata: { credit_limit },
+        },
+        supabase
+      );
+    }
 
     return NextResponse.json(
       {

@@ -31,27 +31,36 @@ export async function GET(request: NextRequest) {
     });
 
     if (!error) {
+      const userRes = await supabase.auth.getUser();
+      const user = userRes?.data?.user ?? null;
+
       // Auto-provision store row if missing for newly confirmed user
-      if (type === "signup" || type === "email") {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+      if (user && (type === "signup" || type === "email")) {
+        const { data: existingStore } = await supabase
+          .from("stores")
+          .select("id")
+          .eq("owner_id", user.id)
+          .maybeSingle();
 
-        if (user) {
-          const { data: existingStore } = await supabase
-            .from("stores")
-            .select("id")
-            .eq("owner_id", user.id)
-            .maybeSingle();
-
-          if (!existingStore) {
-            await supabase.from("stores").insert({
-              owner_id: user.id,
-              name: "Aling Nena's Sari-Sari Store",
-            });
-          }
+        if (!existingStore) {
+          await supabase.from("stores").insert({
+            owner_id: user.id,
+            name: "Aling Nena's Sari-Sari Store",
+          });
         }
       }
+
+      void recordAuditEvent(
+        {
+          action: "auth_confirm_succeeded",
+          actorId: user?.id ?? null,
+          targetType: "auth",
+          targetId: user?.id ?? null,
+          status: "success",
+          metadata: { type },
+        },
+        supabase
+      );
 
       // Strict same-origin relative redirect validation (OWASP A01)
       const safeNext = validateSafeRedirect(rawNext, request.url, "/dashboard");
