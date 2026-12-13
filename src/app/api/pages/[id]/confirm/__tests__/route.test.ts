@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { POST } from "../route";
 import { NextRequest } from "next/server";
 
+vi.stubEnv("DATA_ENCRYPTION_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
 const mockRpc = vi.fn();
@@ -201,5 +203,104 @@ describe("POST /api/pages/[id]/confirm (API-02 / T-005)", () => {
         p_page_id: pageId,
       })
     );
+  });
+
+  it("encrypts and persists customer_phone and customer_email after confirm without overwriting existing contacts with blanks", async () => {
+    const cust1 = "c1111111-2222-3333-4444-555555555555";
+    const cust2 = "c2222222-2222-3333-4444-555555555555";
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+
+    const pageChain = {
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValueOnce({
+            data: { id: pageId, status: "needs_review", store_id: "store-1" },
+            error: null,
+          }),
+        }),
+      }),
+    };
+
+    const existingCustomersChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValueOnce({
+        data: [
+          {
+            id: cust1,
+            name: "Aling Nena",
+            normalized_name: "aling nena",
+            phone_optional: null,
+            email_optional: null,
+          },
+          {
+            id: cust2,
+            name: "Mang Tomas",
+            normalized_name: "mang tomas",
+            phone_optional: "v1:existing",
+            email_optional: "v1:existing-email",
+          },
+        ],
+        error: null,
+      }),
+    };
+
+    const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+    const updateMock = vi.fn().mockReturnValue({ eq: updateEq1 });
+
+    mockFrom
+      .mockReturnValueOnce(pageChain)
+      .mockReturnValueOnce(existingCustomersChain)
+      .mockReturnValueOnce({ update: updateMock });
+
+    mockRpc.mockResolvedValueOnce({
+      data: {
+        success: true,
+        page_id: pageId,
+        status: "confirmed",
+        computed_total: 80,
+        balances: [
+          { customer_id: cust1, net_balance: 50 },
+          { customer_id: cust2, net_balance: 30 },
+        ],
+      },
+      error: null,
+    });
+
+    const req = new NextRequest(`http://localhost/api/pages/${pageId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({
+        written_total: 80,
+        entries: [
+          {
+            item: "Kape",
+            amount: 50,
+            entry_type: "credit",
+            customer_id: cust1,
+            customer_phone: "09171234567",
+            customer_email: "nena@example.com",
+          },
+          {
+            item: "Asukal",
+            amount: 30,
+            entry_type: "credit",
+            customer_id: cust2,
+            customer_phone: null,
+            customer_email: null,
+          },
+        ],
+      }),
+    });
+
+    const res = await POST(req, { params: routeParams });
+    expect(res.status).toBe(200);
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    const updateArg = updateMock.mock.calls[0]?.[0] as Record<string, string>;
+    expect(updateArg.phone_optional).toMatch(/^enc:v1:/);
+    expect(updateArg.email_optional).toMatch(/^enc:v1:/);
   });
 });

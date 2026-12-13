@@ -4,6 +4,8 @@ import { ConfirmPageSchema } from "@/lib/schemas";
 import { prepareConfirmation } from "@/lib/ledger/confirm";
 import { isValidUuid, safeErrorResponse } from "@/lib/security/http";
 import { recordAuditEvent } from "@/lib/security/audit";
+import { encryptText } from "@/lib/security/crypto";
+import { normalizePhilippinePhone } from "@/lib/sms";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -132,6 +134,115 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         500,
         { route: "/api/pages/[id]/confirm", err: rpcError }
       );
+    }
+
+    const contactEntries = entries.filter(
+      (e) =>
+        (e.customer_phone && e.customer_phone.trim().length > 0) ||
+        (e.customer_email && e.customer_email.trim().length > 0)
+    );
+
+    if (contactEntries.length > 0) {
+      const explicitIds = Array.from(
+        new Set(contactEntries.map((e) => e.customer_id).filter((cid): cid is string => Boolean(cid)))
+      );
+      const hasNewCustomerNames = contactEntries.some(
+        (e) => !e.customer_id && e.new_customer_name?.trim()
+      );
+
+      let query = supabase
+        .from("customers")
+        .select("id, normalized_name, phone_optional, email_optional")
+        .eq("store_id", page.store_id);
+
+      if (!hasNewCustomerNames && explicitIds.length > 0) {
+        query = query.in("id", explicitIds);
+      }
+
+      const { data: candidateCustomers } = await query;
+      const byId = new Map((candidateCustomers ?? []).map((c) => [c.id, c]));
+      const byName = new Map(
+        (candidateCustomers ?? []).map((c) => [c.normalized_name, c])
+      );
+
+      const pendingUpdates = new Map<
+        string,
+        { phone?: string; email?: string }
+      >();
+
+      for (const entry of contactEntries) {
+        const cust = entry.customer_id
+          ? byId.get(entry.customer_id)
+          : entry.new_customer_name
+          ? byName.get(entry.new_customer_name.trim().toLowerCase())
+          : undefined;
+        if (!cust) continue;
+
+        const next = pendingUpdates.get(cust.id) ?? {};
+        const rawPhone = entry.customer_phone?.trim();
+        if (rawPhone) {
+          next.phone = normalizePhilippinePhone(rawPhone) ?? rawPhone;
+        }
+        const rawEmail = entry.customer_email?.trim().toLowerCase();
+        if (rawEmail) {
+          next.email = rawEmail;
+        }
+        if (next.phone || next.email) {
+          pendingUpdates.set(cust.id, next);
+        }
+      }
+
+      for (const [custId, patch] of pendingUpdates.entries()) {
+        const updatePayload: { phone_optional?: string; email_optional?: string } = {};
+        if (patch.phone) {
+          updatePayload.phone_optional = encryptText(
+            patch.phone,
+            `customer_phone:${page.store_id}:${custId}`
+          );
+        }
+        if (patch.email) {
+          updatePayload.email_optional = encryptText(
+            patch.email,
+            `customer_email:${page.store_id}:${custId}`
+          );
+        }
+        if (Object.keys(updatePayload).length === 0) continue;
+
+        await supabase
+          .from("customers")
+          .update(updatePayload)
+          .eq("id", custId)
+          .eq("store_id", page.store_id);
+
+        if (updatePayload.phone_optional) {
+          void recordAuditEvent(
+            {
+              action: "customer_phone_updated",
+              actorId: authData.user.id,
+              storeId: page.store_id,
+              targetType: "customer",
+              targetId: custId,
+              status: "success",
+              metadata: { source: "page_confirm" },
+            },
+            supabase
+          );
+        }
+        if (updatePayload.email_optional) {
+          void recordAuditEvent(
+            {
+              action: "customer_email_updated",
+              actorId: authData.user.id,
+              storeId: page.store_id,
+              targetType: "customer",
+              targetId: custId,
+              status: "success",
+              metadata: { source: "page_confirm" },
+            },
+            supabase
+          );
+        }
+      }
     }
 
     void recordAuditEvent(

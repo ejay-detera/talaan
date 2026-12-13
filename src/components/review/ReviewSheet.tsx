@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import { useConfirmLedgerPage } from "@/hooks/useConfirmLedgerPage";
-import { Plus, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Plus, CheckCircle2, AlertTriangle, PackagePlus, X } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { NotebookStrip } from "./NotebookStrip";
 import { ExcelReviewRow } from "./ExcelReviewRow";
 import { TwoPlyProofBar } from "./TwoPlyProofBar";
+import { InventoryItemModal, type InventoryItemRecord } from "@/components/inventory/InventoryItemModal";
+import { MissingContactConfirmModal, type MissingContactCustomer } from "./MissingContactConfirmModal";
 import { useReviewDraft } from "@/hooks/useReviewDraft";
 import { computePageTotals, checkRowDiscrepancy, toCentavos, toPesos } from "@/lib/ledger/math";
 import { normalizeItemName } from "@/lib/ledger/margin";
@@ -15,6 +17,7 @@ import type { ReviewEntry, ReviewCustomerCandidate } from "@/types/ledger";
 interface ReviewSheetProps {
   page: {
     id: string;
+    store_id: string;
     page_date: string | null;
     written_total: number | null;
     status: string;
@@ -22,7 +25,7 @@ interface ReviewSheetProps {
   };
   initialEntries: ReviewEntry[];
   customerCandidates: ReviewCustomerCandidate[];
-  catalog: { normalized_name: string; unit_price: number }[];
+  catalog: { normalized_name: string; unit_price: number; cost_price?: number; stock_qty?: number }[];
   imageUrl?: string | null;
 }
 
@@ -41,6 +44,15 @@ export function ReviewSheet({
   imageUrl,
 }: ReviewSheetProps) {
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [catalogItems, setCatalogItems] = useState(catalog);
+  const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => new Set());
+  const [toastDismissed, setToastDismissed] = useState(false);
+  const [suggestedTarget, setSuggestedTarget] = useState<{
+    originalKey: string;
+    name: string;
+    unit_price: number | null;
+  } | null>(null);
+  const [missingModalOpen, setMissingModalOpen] = useState(false);
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
 
   const {
@@ -52,7 +64,53 @@ export function ReviewSheet({
 
   // Compute live deterministic totals
   const totals = computePageTotals(entries, writtenTotal ?? undefined);
-  const prices = new Map(catalog.map((item) => [item.normalized_name, item.unit_price]));
+  const prices = new Map(catalogItems.map((item) => [item.normalized_name, item.unit_price]));
+
+  const uncataloguedItems = entries.reduce<Array<{ key: string; name: string; unit_price: number | null }>>(
+    (acc, entry) => {
+      if (entry.entry_type === "payment") return acc;
+      const trimmed = entry.item.trim();
+      if (!trimmed) return acc;
+      const key = normalizeItemName(trimmed);
+      if (prices.has(key) || dismissedKeys.has(key) || acc.some((item) => item.key === key)) {
+        return acc;
+      }
+      const derivedPrice =
+        entry.unit_price ??
+        (entry.quantity && entry.quantity > 0
+          ? Number((entry.amount / entry.quantity).toFixed(2))
+          : entry.amount > 0
+          ? Number(entry.amount.toFixed(2))
+          : null);
+      acc.push({ key, name: trimmed, unit_price: derivedPrice });
+      return acc;
+    },
+    []
+  );
+
+  const missingContactCustomers: MissingContactCustomer[] = Array.from(
+    entries
+      .reduce<Map<string, { name: string; hasPhone: boolean; hasEmail: boolean }>>((map, entry) => {
+        if (entry.entry_type === "cash_sale") return map;
+        const name = (entry.customer_name || entry.extracted_customer_name || "").trim();
+        if (!name) return map;
+        const groupKey = entry.customer_id ?? name.toLowerCase();
+        const prev = map.get(groupKey) ?? { name, hasPhone: false, hasEmail: false };
+        map.set(groupKey, {
+          name: prev.name,
+          hasPhone: prev.hasPhone || Boolean(entry.customer_phone?.trim()),
+          hasEmail: prev.hasEmail || Boolean(entry.customer_email?.trim()),
+        });
+        return map;
+      }, new Map())
+      .values()
+  )
+    .filter((cust) => !cust.hasPhone || !cust.hasEmail)
+    .map((cust) => ({
+      name: cust.name,
+      missingPhone: !cust.hasPhone,
+      missingEmail: !cust.hasEmail,
+    }));
   const projected = new Map(customerCandidates.map((candidate) => [candidate.id, toCentavos(candidate.current_balance ?? 0)]));
   const customerNames = new Map(customerCandidates.map((candidate) => [candidate.name.trim().toLowerCase(), candidate.id]));
   const previousBalances = entries.map((entry) => {
@@ -140,6 +198,54 @@ export function ReviewSheet({
       {/* Collapsible Notebook Preview Strip */}
       <NotebookStrip imageUrl={imageUrl} />
 
+      {!toastDismissed && uncataloguedItems.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-row border border-ink/30 bg-sheet px-4 py-3 shadow-paper"
+        >
+          <div className="flex items-start gap-2.5">
+            <PackagePlus className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
+            <div className="text-xs">
+              <p className="font-bold text-pencil">
+                {uncataloguedItems.length === 1
+                  ? `"${uncataloguedItems[0].name}" is not in inventory yet.`
+                  : `${uncataloguedItems.length} scanned items are not in inventory yet.`}
+              </p>
+              <p className="text-sage">
+                Add cost per item and current stock so Pamalengke restock lists calculate margins automatically.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const first = uncataloguedItems[0];
+                if (first) {
+                  setSuggestedTarget({
+                    originalKey: first.key,
+                    name: first.name,
+                    unit_price: first.unit_price,
+                  });
+                }
+              }}
+              className="min-h-10 rounded-row bg-ink px-3 text-xs font-bold text-sheet hover:bg-ink-hover"
+            >
+              Add {uncataloguedItems[0]?.name}
+            </button>
+            <button
+              type="button"
+              onClick={() => setToastDismissed(true)}
+              aria-label="Dismiss inventory suggestion toast"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-row text-sage hover:bg-paper hover:text-pencil"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {submitError && (
         <div
           role="alert"
@@ -226,26 +332,49 @@ export function ReviewSheet({
             </thead>
 
             <tbody ref={tableBodyRef} className="divide-y divide-rule/60 bg-sheet">
-              {entries.map((entry, idx) => (
-                <ExcelReviewRow
-                  key={entry.id || `row-${idx}`}
-                  index={idx}
-                  entry={entry}
-                  isSelected={selectedIdx === idx}
-                  customerCandidates={customerCandidates}
-                  precedingBalance={previousBalances[idx]}
-                  catalogPrice={prices.get(normalizeItemName(entry.item))}
-                  onSelect={() => setSelectedIdx(idx)}
-                  onUpdate={(updated) =>
-                    updateEntries((prev) =>
-                      prev.map((item, i) => (i === idx ? updated : item))
-                    )
-                  }
-                  onRemove={() =>
-                    updateEntries((prev) => prev.filter((_, i) => i !== idx))
-                  }
-                />
-              ))}
+              {entries.map((entry, idx) => {
+                const itemKey = normalizeItemName(entry.item.trim());
+                const isUncatalogued =
+                  entry.entry_type !== "payment" &&
+                  Boolean(entry.item.trim()) &&
+                  !prices.has(itemKey) &&
+                  !dismissedKeys.has(itemKey);
+                const derivedPrice =
+                  entry.unit_price ??
+                  (entry.quantity && entry.quantity > 0
+                    ? Number((entry.amount / entry.quantity).toFixed(2))
+                    : entry.amount > 0
+                    ? Number(entry.amount.toFixed(2))
+                    : null);
+                return (
+                  <ExcelReviewRow
+                    key={entry.id || `row-${idx}`}
+                    index={idx}
+                    entry={entry}
+                    isSelected={selectedIdx === idx}
+                    customerCandidates={customerCandidates}
+                    precedingBalance={previousBalances[idx]}
+                    catalogPrice={prices.get(itemKey)}
+                    isUncatalogued={isUncatalogued}
+                    onSuggestCatalog={() =>
+                      setSuggestedTarget({
+                        originalKey: itemKey,
+                        name: entry.item.trim(),
+                        unit_price: derivedPrice,
+                      })
+                    }
+                    onSelect={() => setSelectedIdx(idx)}
+                    onUpdate={(updated) =>
+                      updateEntries((prev) =>
+                        prev.map((item, i) => (i === idx ? updated : item))
+                      )
+                    }
+                    onRemove={() =>
+                      updateEntries((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                  />
+                );
+              })}
 
               {/* Row N+2: Written total in notebook */}
               <tr className="bg-sheet border-t-2 border-rule">
@@ -331,10 +460,64 @@ export function ReviewSheet({
         computedTotal={totals.computedTotal}
         hasPageDiscrepancy={totals.hasPageDiscrepancy}
         discrepancyDiff={totals.discrepancyDiff}
+        missingContactsCount={missingContactCustomers.length}
         isConfirmDisabled={isConfirmDisabled}
         isSubmitting={submitting}
         disabledReason={disabledReason}
-        onConfirm={() => { if (!isConfirmDisabled && !submitting) void confirm(entries, writtenTotal); }}
+        onConfirm={() => {
+          if (isConfirmDisabled || submitting) return;
+          if (missingContactCustomers.length > 0) {
+            setMissingModalOpen(true);
+            return;
+          }
+          void confirm(entries, writtenTotal);
+        }}
+      />
+
+      <InventoryItemModal
+        isOpen={Boolean(suggestedTarget)}
+        storeId={page.store_id}
+        initialItem={
+          suggestedTarget
+            ? {
+                name: suggestedTarget.name,
+                unit_price: suggestedTarget.unit_price,
+                cost_price: null,
+                stock_qty: 0,
+              }
+            : null
+        }
+        title="Add Scanned Item to Inventory"
+        subtitle="Set the wholesale cost per item and current store stock."
+        onClose={() => {
+          if (suggestedTarget) {
+            setDismissedKeys((prev) => new Set(prev).add(suggestedTarget.originalKey));
+          }
+          setToastDismissed(true);
+          setSuggestedTarget(null);
+        }}
+        onSaved={(saved: InventoryItemRecord) => {
+          setCatalogItems((prev) => [
+            ...prev.filter((item) => item.normalized_name !== saved.normalized_name),
+            saved,
+          ]);
+          if (suggestedTarget) {
+            setDismissedKeys((prev) => new Set(prev).add(suggestedTarget.originalKey));
+          }
+          setToastDismissed(true);
+          setSuggestedTarget(null);
+        }}
+      />
+
+      <MissingContactConfirmModal
+        isOpen={missingModalOpen}
+        customers={missingContactCustomers}
+        isSubmitting={submitting}
+        onClose={() => setMissingModalOpen(false)}
+        onConfirmAnyway={() => {
+          setMissingModalOpen(false);
+          void confirm(entries, writtenTotal);
+        }}
       />
     </div>
   );
