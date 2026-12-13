@@ -6,7 +6,7 @@ import { listRecentPages } from "@/services/pages";
 import { findOverdueCustomers } from "@/lib/ledger/overdue";
 import { findMatchingCustomer, normalizeCustomerName } from "@/lib/ledger/match";
 import { computeLiquidityHealth, type LiquidityEntry } from "@/lib/ledger/liquidity";
-import { toCentavos } from "@/lib/ledger/math";
+import { toCentavos, toPesos } from "@/lib/ledger/math";
 import type { AskResultCards } from "./schemas";
 
 export const ASK_TOOLS: ChatCompletionTool[] = [
@@ -57,11 +57,59 @@ export const ASK_TOOLS: ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "get_store_summary",
-      description: "Get general store health including liquidity ratio (cash vs credit) and total customer debtors.",
+      description: "Get general store health including liquidity ratio (cash vs credit), paid vs unpaid customer counts, and inventory stock counts.",
       parameters: {
         type: "object",
         properties: {
           period: { type: "string", enum: ["week", "month"], description: "Time period (default 'week')" },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_customers_by_payment_status",
+      description: "List customers who have already settled/paid their balances ('paid'), customers who still owe unpaid credit ('unpaid'), or all customers ('all'). Never includes phone numbers or email addresses.",
+      parameters: {
+        type: "object",
+        properties: {
+          status: {
+            type: "string",
+            enum: ["paid", "unpaid", "all"],
+            description: "Filter by payment status: 'paid' (settled, ₱0.00 balance), 'unpaid' (still has balance), or 'all'.",
+          },
+          limit: { type: "number", description: "Max customers to return (default 10, max 25)" },
+        },
+        required: ["status"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_recent_transactions",
+      description: "List recent confirmed store ledger transactions (credits, payments, cash sales) without any personal phone/email PII.",
+      parameters: {
+        type: "object",
+        properties: {
+          limit: { type: "number", description: "Max transactions to return (default 10, max 25)" },
+          entry_type: { type: "string", enum: ["credit", "payment", "cash_sale"], description: "Optional filter by entry type" },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_inventory_and_sales",
+      description: "List catalog products with retail price, wholesale cost, and stock count, highlighting low-stock items (5 or fewer pcs).",
+      parameters: {
+        type: "object",
+        properties: {
+          limit: { type: "number", description: "Max inventory items to return (default 12, max 30)" },
         },
         required: [],
       },
@@ -252,7 +300,7 @@ export async function executeAskTool(
     }
 
     case "get_store_summary": {
-      const [customersRes, entriesRes] = await Promise.all([
+      const [customersRes, entriesRes, storeItemsRes] = await Promise.all([
         listCustomersWithBalances(ctx.supabase),
         ctx.supabase
           .from("entries")
@@ -260,6 +308,7 @@ export async function executeAskTool(
           .eq("confirmed_by_user", true)
           .order("created_at", { ascending: false })
           .limit(300),
+        ctx.supabase.from("store_items").select("normalized_name, stock_qty"),
       ]);
 
       const liquidityEntries: LiquidityEntry[] = (entriesRes.data || []).map((e) => ({
@@ -271,6 +320,11 @@ export async function executeAskTool(
       }));
 
       const health = computeLiquidityHealth(liquidityEntries);
+      const settledCustomersCount = customersRes.customers.filter((c) => c.balance <= 0).length;
+      const totalCustomersCount = customersRes.customers.length;
+      const storeItems = storeItemsRes.data || [];
+      const inventoryItemCount = storeItems.length;
+      const lowStockCount = storeItems.filter((i) => Number(i.stock_qty ?? 0) <= 5).length;
 
       allowedAmountsCentavos.push(toCentavos(health.totalCash));
       allowedAmountsCentavos.push(toCentavos(health.totalCredit));
@@ -284,6 +338,10 @@ export async function executeAskTool(
           credit_sales: `₱${health.totalCredit.toFixed(2)}`,
           total_volume: `₱${health.totalVolume.toFixed(2)}`,
           debtor_count: customersRes.activeDebtorCount,
+          settled_count: settledCustomersCount,
+          total_customers: totalCustomersCount,
+          inventory_item_count: inventoryItemCount,
+          low_stock_count: lowStockCount,
         },
       };
 
@@ -298,8 +356,164 @@ export async function executeAskTool(
           total_volume: `₱${health.totalVolume.toFixed(2)}`,
           total_customer_utang: `₱${customersRes.totalStoreUtang.toFixed(2)}`,
           active_debtors: customersRes.activeDebtorCount,
+          settled_customers_count: settledCustomersCount,
+          total_customers_count: totalCustomersCount,
+          inventory_item_count: inventoryItemCount,
+          low_stock_count: lowStockCount,
         },
         cards,
+        allowedAmountsCentavos,
+      };
+    }
+
+    case "list_customers_by_payment_status": {
+      const statusArg = rawArgs.status;
+      const status: "paid" | "unpaid" | "all" =
+        statusArg === "paid" || statusArg === "unpaid" || statusArg === "all"
+          ? statusArg
+          : "unpaid";
+      const limit = Math.min(25, Math.max(1, typeof rawArgs.limit === "number" ? rawArgs.limit : 10));
+
+      const { customers } = await listCustomersWithBalances(ctx.supabase);
+      const filtered = customers
+        .filter((c) => {
+          if (status === "paid") return c.balance <= 0;
+          if (status === "unpaid") return c.balance > 0;
+          return true;
+        })
+        .sort((a, b) => {
+          if (status === "paid") return b.total_payment - a.total_payment;
+          return b.balance - a.balance;
+        })
+        .slice(0, limit);
+
+      let totalBalanceCentavos = 0;
+      const safeList = filtered.map((c) => {
+        const balC = toCentavos(c.balance);
+        const paidC = toCentavos(c.total_payment);
+        const creditC = toCentavos(c.total_credit);
+        totalBalanceCentavos += balC;
+        allowedAmountsCentavos.push(balC, paidC, creditC);
+
+        return {
+          id: c.id,
+          name: c.name,
+          balance: `₱${c.balance.toFixed(2)}`,
+          total_paid: `₱${c.total_payment.toFixed(2)}`,
+          total_credit: `₱${c.total_credit.toFixed(2)}`,
+          is_settled: c.balance <= 0,
+        };
+      });
+      allowedAmountsCentavos.push(totalBalanceCentavos);
+
+      return {
+        toolName,
+        result: {
+          status,
+          count: safeList.length,
+          total_balance: `₱${toPesos(totalBalanceCentavos).toFixed(2)}`,
+          customers: safeList,
+        },
+        cards: {
+          payment_status_customers: {
+            status,
+            customers: safeList,
+          },
+        },
+        allowedAmountsCentavos,
+      };
+    }
+
+    case "list_recent_transactions": {
+      const limit = Math.min(25, Math.max(1, typeof rawArgs.limit === "number" ? rawArgs.limit : 10));
+      const entryTypeArg = rawArgs.entry_type;
+
+      const [customersRes, entriesRes] = await Promise.all([
+        listCustomersWithBalances(ctx.supabase),
+        ctx.supabase
+          .from("entries")
+          .select("id, customer_id, extracted_customer_name, item, amount, entry_type, created_at")
+          .eq("confirmed_by_user", true)
+          .order("created_at", { ascending: false })
+          .limit(limit * 2),
+      ]);
+
+      const nameById = new Map(customersRes.customers.map((c) => [c.id, c.name]));
+      const filteredRows = (entriesRes.data || [])
+        .filter((e) =>
+          entryTypeArg === "credit" || entryTypeArg === "payment" || entryTypeArg === "cash_sale"
+            ? e.entry_type === entryTypeArg
+            : true
+        )
+        .slice(0, limit);
+
+      const transactions = filteredRows.map((e) => {
+        const amt = Number(e.amount);
+        allowedAmountsCentavos.push(toCentavos(amt));
+        return {
+          id: e.id,
+          customer_name:
+            (e.customer_id ? nameById.get(e.customer_id) : null) ||
+            e.extracted_customer_name ||
+            "Walk-in Cash Sale",
+          item: e.item,
+          amount: `₱${amt.toFixed(2)}`,
+          entry_type: e.entry_type,
+          date: e.created_at,
+        };
+      });
+
+      return {
+        toolName,
+        result: {
+          count: transactions.length,
+          transactions,
+        },
+        cards: {
+          recent_transactions: transactions,
+        },
+        allowedAmountsCentavos,
+      };
+    }
+
+    case "list_inventory_and_sales": {
+      const limit = Math.min(30, Math.max(1, typeof rawArgs.limit === "number" ? rawArgs.limit : 12));
+      const { data: rawItems } = await ctx.supabase
+        .from("store_items")
+        .select("name, unit_price, cost_price, stock_qty")
+        .order("stock_qty", { ascending: true });
+
+      const allItems = rawItems || [];
+      const lowStockCount = allItems.filter((i) => Number(i.stock_qty ?? 0) <= 5).length;
+
+      const items = allItems.slice(0, limit).map((i) => {
+        const unit = Number(i.unit_price ?? 0);
+        const cost = Number(i.cost_price ?? 0);
+        const stock = Number(i.stock_qty ?? 0);
+        allowedAmountsCentavos.push(toCentavos(unit), toCentavos(cost));
+        return {
+          name: i.name,
+          unit_price: `₱${unit.toFixed(2)}`,
+          cost_price: `₱${cost.toFixed(2)}`,
+          stock_qty: stock,
+          is_low_stock: stock <= 5,
+        };
+      });
+
+      return {
+        toolName,
+        result: {
+          total_items: allItems.length,
+          low_stock_count: lowStockCount,
+          items,
+        },
+        cards: {
+          inventory_snapshot: {
+            total_items: allItems.length,
+            low_stock_count: lowStockCount,
+            items,
+          },
+        },
         allowedAmountsCentavos,
       };
     }

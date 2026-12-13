@@ -91,6 +91,49 @@ export function generateFallbackAnswer(
       return `Lagom ng Tindahan: ${statusDesc}. Cash benta: ${cashVol}, Utang: ${creditVol}, Kabuuang benta: ${totalVol}. May ${debtors} aktibong may utang na may kabuuang ${totalUtang}.`;
     }
 
+    case "list_customers_by_payment_status": {
+      const status = String(result.status ?? "unpaid");
+      const customers = (result.customers as Array<{ name: string; balance: string; total_paid: string }>) || [];
+      if (customers.length === 0) {
+        return status === "paid"
+          ? "Wala pang customer na naka-settle o bayad na sa talaan."
+          : "Walang customer na may utang sa kasalukuyan.";
+      }
+      if (status === "paid") {
+        const names = customers.map((c) => `${c.name} (bayad na, kabuuang naibayad: ${c.total_paid})`).join("; ");
+        return `Mga suking bayad na: ${names}.`;
+      }
+      const list = customers.map((c) => `${c.name} (${c.balance})`).join("; ");
+      const total = String(result.total_balance ?? "₱0.00");
+      return `Mga customer na hindi pa tapos magbayad: ${list}. Kabuuang natitirang balanse: ${total}.`;
+    }
+
+    case "list_recent_transactions": {
+      const transactions = (result.transactions as Array<{ customer_name: string; item: string; amount: string }>) || [];
+      if (transactions.length === 0) {
+        return "Wala pang kumpirmadong transaksyon sa talaan.";
+      }
+      const list = transactions
+        .slice(0, 5)
+        .map((t) => `${t.customer_name} - ${t.item} (${t.amount})`)
+        .join("; ");
+      return `Mga kamakailang transaksyon: ${list}.`;
+    }
+
+    case "list_inventory_and_sales": {
+      const totalItems = Number(result.total_items ?? 0);
+      const lowStock = Number(result.low_stock_count ?? 0);
+      const items = (result.items as Array<{ name: string; stock_qty: number; unit_price: string }>) || [];
+      if (totalItems === 0 || items.length === 0) {
+        return "Wala pang nakatalang produkto sa inventory.";
+      }
+      const sample = items
+        .slice(0, 5)
+        .map((i) => `${i.name} (${i.stock_qty} pcs, ${i.unit_price})`)
+        .join("; ");
+      return `Inventory: ${totalItems} produkto (${lowStock} ang low stock). Halimbawa: ${sample}.`;
+    }
+
     default:
       return "Natanggap ang impormasyon mula sa talaan.";
   }

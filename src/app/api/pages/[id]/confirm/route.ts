@@ -86,6 +86,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         ? "CUSTOMER_REQUIRED"
         : "VALIDATION_ERROR";
 
+      void recordAuditEvent(
+        {
+          action: "page_confirm_failed",
+          actorId: authData.user.id,
+          storeId: page.store_id,
+          targetType: "page",
+          targetId: page.id,
+          status: "denied",
+          metadata: { code },
+        },
+        supabase
+      );
+
       return safeErrorResponse(code, msg, 422);
     }
 
@@ -127,6 +140,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           409
         );
       }
+
+      void recordAuditEvent(
+        {
+          action: "page_confirm_failed",
+          actorId: authData.user.id,
+          storeId: page.store_id,
+          targetType: "page",
+          targetId: page.id,
+          status: "error",
+          metadata: { code: "RPC_ERROR" },
+        },
+        supabase
+      );
 
       return safeErrorResponse(
         "SERVER_ERROR",

@@ -66,15 +66,38 @@ export async function POST(request: NextRequest) {
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       async start(controller) {
+        let hadError = false;
         try {
           for await (const event of runAskAgent({
             question: parsed.data.question,
             supabase,
             signal: request.signal,
           })) {
+            if (event.type === "error") hadError = true;
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
           }
+
+          void recordAuditEvent(
+            {
+              action: hadError ? "ask_failed" : "ask_queried",
+              actorId: authData.user.id,
+              targetType: "ask",
+              status: hadError ? "error" : "success",
+              metadata: { question_length: parsed.data.question.length },
+            },
+            supabase
+          );
         } catch {
+          void recordAuditEvent(
+            {
+              action: "ask_failed",
+              actorId: authData.user.id,
+              targetType: "ask",
+              status: "error",
+              metadata: { question_length: parsed.data.question.length },
+            },
+            supabase
+          );
           controller.enqueue(
             encoder.encode(
               `data: ${JSON.stringify({

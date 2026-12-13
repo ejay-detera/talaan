@@ -17,7 +17,6 @@ import {
   Send,
 } from "lucide-react";
 import { PinnedStickyNote } from "@/components/landing/FloatingWidgets";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
 type AuthMode = "signin" | "signup" | "otp" | "forgot";
@@ -54,8 +53,6 @@ function LoginForm({
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const supabase = createClient();
-
   // Handle Resend Cooldown Timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -81,19 +78,20 @@ function LoginForm({
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
+      const json = await res.json().catch(() => null);
 
-      if (error) {
+      if (!res.ok) {
         // Generic message avoids account enumeration (OWASP A07)
         setErrorMessage(
-          "Invalid email or password, or email not yet verified."
+          json?.error?.message || "Invalid email or password, or email not yet verified."
         );
       } else {
-        const isAdmin = data.user?.app_metadata?.role === "admin";
-        router.push(isAdmin ? "/admin" : "/dashboard");
+        router.push(json?.redirectTo || "/dashboard");
         router.refresh();
       }
     } catch {
@@ -117,13 +115,17 @@ function LoginForm({
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
+      const json = await res.json().catch(() => null);
 
-      if (error) {
-        setErrorMessage("Unable to create account. Check your email or password requirements.");
+      if (!res.ok) {
+        setErrorMessage(
+          json?.error?.message || "Unable to create account. Check your email or password requirements."
+        );
       } else {
         setMode("otp");
         setResendCooldown(60);
@@ -150,32 +152,19 @@ function LoginForm({
 
     setLoading(true);
     try {
-      const verifyRes = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token,
-        type: "signup",
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", email: email.trim(), token }),
       });
+      const json = await res.json().catch(() => null);
 
-      let verifiedUser = verifyRes.data?.user ?? null;
-      if (verifyRes.error) {
-        // Try fallback with type: 'email'
-        const fallbackRes = await supabase.auth.verifyOtp({
-          email: email.trim(),
-          token,
-          type: "email",
-        });
-
-        if (fallbackRes.error) {
-          setErrorMessage(
-            fallbackRes.error.message || "Invalid or expired verification code."
-          );
-          return;
-        }
-        verifiedUser = fallbackRes.data?.user ?? null;
+      if (!res.ok) {
+        setErrorMessage(json?.error?.message || "Invalid or expired verification code.");
+        return;
       }
 
-      const isAdmin = verifiedUser?.app_metadata?.role === "admin";
-      router.push(isAdmin ? "/admin" : "/dashboard");
+      router.push(json?.redirectTo || "/dashboard");
       router.refresh();
     } catch {
       setErrorMessage("Verification error. Please check your code or retry.");
@@ -192,13 +181,15 @@ function LoginForm({
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: email.trim(),
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend", email: email.trim() }),
       });
+      const json = await res.json().catch(() => null);
 
-      if (error) {
-        setErrorMessage(error.message);
+      if (!res.ok) {
+        setErrorMessage(json?.error?.message || "Failed to resend code. Please retry.");
       } else {
         setResendCooldown(60);
         setSuccessMessage(`New verification code sent to ${email.trim()}!`);
@@ -223,22 +214,17 @@ function LoginForm({
 
     setLoading(true);
     try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${origin}/auth/confirm?next=/reset-password`,
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request", email: email.trim() }),
       });
+      const json = await res.json().catch(() => null);
 
-      if (error) {
-        // Always show neutral success copy to prevent email enumeration (OWASP A07)
-        setSuccessMessage(
-          "If an account matches that email, a password reset link has been sent."
-        );
-      } else {
-        setSuccessMessage(
-          "If an account matches that email, a password reset link has been sent."
-        );
-      }
+      // Always show neutral success copy to prevent email enumeration (OWASP A07)
+      setSuccessMessage(
+        json?.message || "If an account matches that email, a password reset link has been sent."
+      );
     } catch {
       setErrorMessage("Unable to send reset email. Please retry.");
     } finally {
