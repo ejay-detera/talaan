@@ -102,7 +102,7 @@ export const BackupTablesSchema = z.object({
   entries: z.array(EntryBackupRowSchema),
   reminders: z.array(ReminderBackupRowSchema),
   audit_logs: z.array(AuditLogBackupRowSchema),
-  store_items: z.array(z.object({ store_id: z.string().uuid(), normalized_name: z.string(), name: z.string(), unit_price: z.number(), cost_price: z.number() })).optional(),
+  store_items: z.array(z.object({ store_id: z.string().uuid(), normalized_name: z.string(), name: z.string(), unit_price: z.number(), cost_price: z.number(), stock_qty: z.number().optional() })).optional(),
   entry_costs: z.array(z.object({ entry_id: z.string().uuid(), cost_price: z.number(), receipt_reference: z.string() })).optional(),
   reminder_dispatches: z.array(z.object({ customer_id: z.string().uuid(), id: z.string().uuid(), balance_cycle: z.string(),
     channel: z.enum(["sms", "email"]), status: z.enum(["reserved", "submitted", "failed", "unknown"]), created_at: z.string() })).optional(),

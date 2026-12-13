@@ -29,6 +29,9 @@ export function CustomerLedgerControls({ customerId, creditLimit, entries }: {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Unable to save the change.");
       setStatus(payment ? "Credit applied." : "Credit limit saved.");
+      if (payment && Number(result.balance ?? 1) <= 0) {
+        router.push("/customers");
+      }
       router.refresh();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Unable to save the change.");

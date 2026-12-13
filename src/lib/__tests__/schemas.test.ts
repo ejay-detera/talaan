@@ -44,6 +44,33 @@ describe("T-002: Zod Schema Contract Validation", () => {
     expect(parsed.rows[0].customer).toBe("Aling Nena");
   });
 
+  it("accepts optional extracted customer_phone and customer_email and ignores invalid OCR strings", () => {
+    const parsed = PageExtractionSchema.parse({
+      rows: [
+        {
+          customer: "Erron",
+          item: "Sardinas",
+          amount: 45,
+          entry_type: "credit",
+          customer_phone: "09171234567",
+          customer_email: "Erron@Example.com",
+        },
+        {
+          customer: "Jose",
+          item: "Toyo",
+          amount: 24,
+          entry_type: "credit",
+          customer_phone: "not-a-phone",
+          customer_email: "not-an-email",
+        },
+      ],
+    });
+    expect(parsed.rows[0].customer_phone).toBe("09171234567");
+    expect(parsed.rows[0].customer_email).toBe("erron@example.com");
+    expect(parsed.rows[1].customer_phone).toBeUndefined();
+    expect(parsed.rows[1].customer_email).toBeUndefined();
+  });
+
   it("rejects rows with negative amounts", () => {
     const raw = {
       rows: [

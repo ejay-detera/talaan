@@ -1,6 +1,10 @@
 import nodemailer from "nodemailer";
 
-export async function submitReminderEmail(to: string, text: string): Promise<"submitted" | "failed" | "unknown"> {
+export async function submitReminderEmail(
+  to: string,
+  text: string,
+  options?: { subject?: string; html?: string }
+): Promise<"submitted" | "failed" | "unknown"> {
   const { MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_REPLY_TO } = process.env;
   if (!MAIL_HOST || Number(MAIL_PORT) !== 587 || !MAIL_USERNAME || !MAIL_PASSWORD || !MAIL_FROM_ADDRESS) return "failed";
 
@@ -13,7 +17,10 @@ export async function submitReminderEmail(to: string, text: string): Promise<"su
     });
     const response = await transport.sendMail({
       from: { name: "Talaan", address: MAIL_FROM_ADDRESS }, replyTo: MAIL_REPLY_TO || MAIL_FROM_ADDRESS,
-      to: { name: "", address: to }, subject: "Talaan balance reminder", text,
+      to: { name: "", address: to },
+      subject: options?.subject || "Talaan balance reminder",
+      text,
+      ...(options?.html ? { html: options.html } : {}),
     });
     return response.accepted.length === 1 ? "submitted" : "failed";
   } catch (error) {

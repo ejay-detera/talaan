@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { X, Copy, Share2, Printer, Check } from "lucide-react";
+import { X, Copy, Share2, Printer, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import type { CustomerLedgerEntry } from "@/types/ledger";
 import { formatResiboText } from "@/lib/ledger/formatters";
 
@@ -31,6 +32,14 @@ export function CustomerReceiptModal({
 }: CustomerReceiptModalProps) {
   const [copied, setCopied] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [entryPage, setEntryPage] = useState(0);
+
+  useLockBodyScroll(isOpen);
+
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(entries.length / pageSize));
+  const safePage = Math.min(entryPage, totalPages - 1);
+  const visibleEntries = entries.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
   // Generate deterministic date, time, and trans # on client render
   const receiptMeta = useMemo(() => {
@@ -105,13 +114,13 @@ export function CustomerReceiptModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-modal-title"
-      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-hidden print:static print:bg-transparent print:p-0"
     >
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="relative w-full max-w-[330px] sm:max-w-[340px] my-auto flex flex-col items-center space-y-3"
+        className="relative w-full max-w-[330px] sm:max-w-[350px] flex flex-col items-center space-y-2.5"
       >
         {/* Floating Close Button Top Right */}
         <div className="print:hidden w-full flex justify-end">
@@ -126,7 +135,7 @@ export function CustomerReceiptModal({
         </div>
 
         {/* Thermal Receipt Paper Roll Slip (Image 2 Replica) */}
-        <div className="w-full bg-white text-zinc-900 font-sans tabular-nums text-xs shadow-[0_12px_40px_rgba(0,0,0,0.22)] border border-zinc-300 p-5 sm:p-6 space-y-3 select-none print:p-0 print:border-none print:shadow-none">
+        <div className="w-full bg-white text-zinc-900 font-sans tabular-nums text-xs shadow-[0_12px_40px_rgba(0,0,0,0.22)] border border-zinc-300 p-4 sm:p-5 space-y-2.5 select-none print:p-0 print:border-none print:shadow-none">
           {/* Header Title (Matching Image 2) */}
           <div className="text-center space-y-0.5">
             <h2
@@ -183,41 +192,99 @@ export function CustomerReceiptModal({
           {/* Dashed Separator */}
           <div className="border-t border-dashed border-zinc-400" />
 
-          {/* Itemized Credit / Payment Entries */}
-          <div className="space-y-1.5 text-[11px] max-h-44 overflow-y-auto pr-0.5">
+          {/* Itemized Credit / Payment Entries (Paginated on screen, full on print) */}
+          <div className="space-y-1.5 text-[11px]">
             {entries.length === 0 ? (
               <div className="text-center text-zinc-500 py-2 text-[10px]">
                 No outstanding ledger items.
               </div>
             ) : (
-              entries.map((entry) => {
-                const isPayment = entry.entry_type === "payment";
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-start justify-between gap-2 leading-tight"
-                  >
-                    <div className="min-w-0 pr-1">
-                      <span className="uppercase font-medium block truncate">
-                        {entry.item}
-                      </span>
-                      {entry.quantity && entry.unit_price && (
-                        <span className="text-[10px] text-zinc-500 block">
-                          {entry.quantity} &times; ₱{Number(entry.unit_price).toFixed(2)}
+              <>
+                <div className="space-y-1.5 print:hidden">
+                  {visibleEntries.map((entry) => {
+                    const isPayment = entry.entry_type === "payment";
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-start justify-between gap-2 leading-tight"
+                      >
+                        <div className="min-w-0 pr-1">
+                          <span className="uppercase font-medium block truncate">
+                            {entry.item}
+                          </span>
+                          {entry.quantity && entry.unit_price && (
+                            <span className="text-[10px] text-zinc-500 block">
+                              {entry.quantity} &times; ₱{Number(entry.unit_price).toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`tabular-nums font-bold text-right flex-shrink-0 ${
+                            isPayment ? "text-paid" : "text-zinc-900"
+                          }`}
+                        >
+                          {isPayment ? "-₱" : "₱"}
+                          {Number(entry.amount).toFixed(2)}
                         </span>
-                      )}
+                      </div>
+                    );
+                  })}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between pt-1 text-[10px] text-zinc-600">
+                      <button
+                        type="button"
+                        onClick={() => setEntryPage((p) => Math.max(0, p - 1))}
+                        disabled={safePage === 0}
+                        className="inline-flex items-center gap-0.5 font-bold disabled:opacity-30 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3 h-3" /> Prev
+                      </button>
+                      <span className="tabular-nums">
+                        {safePage + 1} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEntryPage((p) => Math.min(totalPages - 1, p + 1))}
+                        disabled={safePage >= totalPages - 1}
+                        className="inline-flex items-center gap-0.5 font-bold disabled:opacity-30 cursor-pointer"
+                      >
+                        Next <ChevronRight className="w-3 h-3" />
+                      </button>
                     </div>
-                    <span
-                      className={`tabular-nums font-bold text-right flex-shrink-0 ${
-                        isPayment ? "text-paid" : "text-zinc-900"
-                      }`}
-                    >
-                      {isPayment ? "-₱" : "₱"}
-                      {Number(entry.amount).toFixed(2)}
-                    </span>
-                  </div>
-                );
-              })
+                  )}
+                </div>
+
+                <div className="hidden print:block space-y-1.5">
+                  {entries.map((entry) => {
+                    const isPayment = entry.entry_type === "payment";
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-start justify-between gap-2 leading-tight"
+                      >
+                        <div className="min-w-0 pr-1">
+                          <span className="uppercase font-medium block truncate">
+                            {entry.item}
+                          </span>
+                          {entry.quantity && entry.unit_price && (
+                            <span className="text-[10px] text-zinc-500 block">
+                              {entry.quantity} &times; ₱{Number(entry.unit_price).toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`tabular-nums font-bold text-right flex-shrink-0 ${
+                            isPayment ? "text-paid" : "text-zinc-900"
+                          }`}
+                        >
+                          {isPayment ? "-₱" : "₱"}
+                          {Number(entry.amount).toFixed(2)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
 
