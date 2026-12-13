@@ -87,5 +87,40 @@ describe("generateFallbackAnswer", () => {
     expect(withDiff).toContain("May 1 pahina na may discrepancy");
     expect(withDiff).toContain("Nakasulat ay ₱71.00, pero ang kinalkula ay ₱121.00");
   });
+
+  it("formats list_customers_by_payment_status for paid and unpaid queries", () => {
+    const paidText = generateFallbackAnswer("list_customers_by_payment_status", {
+      status: "paid",
+      count: 1,
+      customers: [{ name: "Ate Tess", balance: "₱0.00", total_paid: "₱50.00" }],
+    });
+    expect(paidText).toContain("Ate Tess");
+    expect(paidText).toContain("bayad na");
+
+    const unpaidText = generateFallbackAnswer("list_customers_by_payment_status", {
+      status: "unpaid",
+      count: 1,
+      total_balance: "₱45.00",
+      customers: [{ name: "Nanay Cora", balance: "₱45.00", total_paid: "₱0.00" }],
+    });
+    expect(unpaidText).toContain("Nanay Cora (₱45.00)");
+  });
+
+  it("formats list_recent_transactions and list_inventory_and_sales", () => {
+    const txText = generateFallbackAnswer("list_recent_transactions", {
+      count: 1,
+      transactions: [{ customer_name: "Ate Tess", item: "Bayad", amount: "₱50.00", entry_type: "payment" }],
+    });
+    expect(txText).toContain("Ate Tess");
+    expect(txText).toContain("₱50.00");
+
+    const invText = generateFallbackAnswer("list_inventory_and_sales", {
+      total_items: 2,
+      low_stock_count: 1,
+      items: [{ name: "Sardinas", stock_qty: 3, unit_price: "₱25.00" }],
+    });
+    expect(invText).toContain("Sardinas");
+    expect(invText).toContain("low stock");
+  });
 });
 

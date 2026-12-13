@@ -3,7 +3,25 @@ import type { Database } from "@/types/database";
 import type { ExtractionResponse, ReviewEntry, ReviewCustomerCandidate } from "@/types/ledger";
 import { findMatchingCustomer } from "@/lib/ledger/match";
 import { computeCustomerBalance } from "@/lib/ledger/math";
-import { encryptBuffer } from "@/lib/security/crypto";
+import { decryptText, encryptBuffer, encryptText } from "@/lib/security/crypto";
+
+function safeDecryptField(value: string | null | undefined, aad: string): string | null {
+  if (!value) return null;
+  try {
+    return decryptText(value, aad);
+  } catch {
+    return null;
+  }
+}
+
+function normalizePageDate(raw?: string | null): string {
+  const today = new Date().toISOString().split("T")[0];
+  if (!raw || !raw.trim()) return today;
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? today : parsed.toISOString().split("T")[0];
+}
 
 export async function persistExtraction(
   supabase: SupabaseClient<Database>,
@@ -51,7 +69,7 @@ export async function persistExtraction(
     id: pageId,
     store_id: storeId,
     image_path: imagePath,
-    page_date: result.page_date || new Date().toISOString().split("T")[0],
+    page_date: normalizePageDate(result.page_date),
     written_total: result.written_total ?? null,
     computed_total: result.computed_total,
     has_page_discrepancy: result.has_page_discrepancy,
@@ -75,12 +93,18 @@ export async function persistExtraction(
   // 5. Bulk insert extracted row entries (staged, unconfirmed)
   if (result.rows && result.rows.length > 0) {
     const entriesToInsert = result.rows.map((row) => {
+      const entryId = crypto.randomUUID();
       const match = findMatchingCustomer(row.customer, customerCandidates);
+      const phone = row.customer_phone?.trim() || null;
+      const email = row.customer_email?.trim().toLowerCase() || null;
       return {
+        id: entryId,
         page_id: pageId,
         store_id: storeId,
         customer_id: match ? match.id : null,
         extracted_customer_name: row.customer,
+        extracted_customer_phone: phone ? encryptText(phone, `entry_phone:${storeId}:${entryId}`) : null,
+        extracted_customer_email: email ? encryptText(email, `entry_email:${storeId}:${entryId}`) : null,
         item: row.item,
         quantity: row.quantity ?? null,
         unit_price: row.unit_price ?? null,
@@ -126,7 +150,7 @@ export async function getReviewPage(
   const [customersRes, confirmedEntriesRes] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, name, credit_limit")
+      .select("id, name, phone_optional, email_optional, credit_limit")
       .eq("store_id", page.store_id)
       .order("name", { ascending: true }),
     supabase
@@ -175,31 +199,46 @@ export async function getReviewPage(
     return {
       id: c.id,
       name: c.name,
+      phone_optional: safeDecryptField(c.phone_optional, `customer_phone:${page.store_id}:${c.id}`),
+      email_optional: safeDecryptField(c.email_optional, `customer_email:${page.store_id}:${c.id}`),
       credit_limit: c.credit_limit,
       current_balance: balanceInfo.balance,
       recent_payments: recentPayments,
     };
   });
 
-  const customerMap = new Map(customers.map((c) => [c.id, c.name]));
+  const customerMap = new Map(customers.map((c) => [c.id, c]));
 
-  const entries: ReviewEntry[] = (entriesRes.data || []).map((e) => ({
-    id: e.id,
-    customer_id: e.customer_id,
-    extracted_customer_name: e.extracted_customer_name,
-    customer_name:
-      (e.customer_id ? customerMap.get(e.customer_id) : null) ||
-      e.extracted_customer_name ||
-      "Walang Pangalan",
-    item: e.item,
-    quantity: e.quantity,
-    unit_price: e.unit_price,
-    amount: e.amount,
-    entry_type: e.entry_type,
-    confidence: e.confidence,
-    needs_review: e.needs_review,
-    line_discrepancy: e.line_discrepancy,
-  }));
+  const entries: ReviewEntry[] = (entriesRes.data || []).map((e) => {
+    const linkedCustomer = e.customer_id ? customerMap.get(e.customer_id) : undefined;
+    const stagedPhone = safeDecryptField(
+      e.extracted_customer_phone,
+      `entry_phone:${page.store_id}:${e.id}`
+    );
+    const stagedEmail = safeDecryptField(
+      e.extracted_customer_email,
+      `entry_email:${page.store_id}:${e.id}`
+    );
+    return {
+      id: e.id,
+      customer_id: e.customer_id,
+      extracted_customer_name: e.extracted_customer_name,
+      customer_phone: stagedPhone ?? linkedCustomer?.phone_optional ?? null,
+      customer_email: stagedEmail ?? linkedCustomer?.email_optional ?? null,
+      customer_name:
+        linkedCustomer?.name ||
+        e.extracted_customer_name ||
+        "Walang Pangalan",
+      item: e.item,
+      quantity: e.quantity,
+      unit_price: e.unit_price,
+      amount: e.amount,
+      entry_type: e.entry_type,
+      confidence: e.confidence,
+      needs_review: e.needs_review,
+      line_discrepancy: e.line_discrepancy,
+    };
+  });
 
   const hasStoredPhoto =
     Boolean(page.image_path) && !page.image_path.startsWith("counter/");

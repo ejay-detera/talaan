@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Trash2, AlertCircle, CheckCircle2, User, UserPlus } from "lucide-react";
+import { Trash2, AlertCircle, AlertTriangle, CheckCircle2, Mail, PackagePlus, Phone, User, UserPlus } from "lucide-react";
 import { checkRowDiscrepancy, toPesos, toCentavos, checkCreditLimitExceeded } from "@/lib/ledger/math";
 import { priceAnomaly } from "@/lib/ledger/margin";
 import type { ReviewEntry, EntryType, ReviewCustomerCandidate } from "@/types/ledger";
@@ -13,6 +13,8 @@ interface ExcelReviewRowProps {
   customerCandidates: ReviewCustomerCandidate[];
   precedingBalance?: number;
   catalogPrice?: number;
+  isUncatalogued?: boolean;
+  onSuggestCatalog?: () => void;
   onSelect: () => void;
   onUpdate: (updated: ReviewEntry) => void;
   onRemove: () => void;
@@ -32,6 +34,8 @@ export function ExcelReviewRow({
   customerCandidates,
   precedingBalance,
   catalogPrice,
+  isUncatalogued = false,
+  onSuggestCatalog,
   onSelect,
   onUpdate,
   onRemove,
@@ -149,64 +153,112 @@ export function ExcelReviewRow({
         </td>
 
         {/* Column A: Customer */}
-        <td className="py-1 px-2 border-r border-rule min-w-[170px]">
-          <div className="flex items-center gap-1.5">
-            {entry.customer_id ? (
-              <User className="w-3.5 h-3.5 text-ink flex-shrink-0" />
-            ) : (
-              <UserPlus className="w-3.5 h-3.5 text-muted flex-shrink-0" />
-            )}
-            <input
-              type="text"
-              value={entry.extracted_customer_name || entry.customer_name || ""}
-              onFocus={onSelect}
-              onChange={(e) =>
-                onUpdate({
-                  ...entry,
-                  customer_id: null,
-                  extracted_customer_name: e.target.value,
-                  customer_name: e.target.value,
-                })
-              }
-              placeholder="Customer name..."
-              className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
-              aria-label={`Customer name row ${rowNumber}`}
-            />
-            {customerCandidates.length > 0 && (
-              <select
-                value={entry.customer_id || ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val) {
-                    const found = customerCandidates.find((c) => c.id === val);
-                    onUpdate({
-                      ...entry,
-                      customer_id: val,
-                      extracted_customer_name: found ? found.name : null,
-                      customer_name: found ? found.name : entry.customer_name,
-                    });
-                  }
-                }}
-                className="w-5 h-8 opacity-40 hover:opacity-100 bg-transparent text-xs text-pencil border-0 cursor-pointer"
-                title="Select existing customer"
-                aria-label="Select from existing customers"
-              >
-                <option value="">-- Match --</option>
-                {customerCandidates.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            {isLimitExceeded && (
-              <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-row text-[10px] font-bold bg-[#FFF2E5] text-[#9A4A00] border border-[#FFD8B3] shrink-0 whitespace-nowrap"
-                title={`Projected debt ₱${creditLimitCheck?.projectedBalance.toFixed(2)} exceeds ₱${creditLimitCheck?.limit.toFixed(2)} limit`}
-              >
-                <AlertCircle className="w-3 h-3 text-[#9A4A00]" />
-                <span>Limit Exceeded</span>
-              </span>
+        <td className="py-1.5 px-2 border-r border-rule min-w-[230px]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              {entry.customer_id ? (
+                <User className="w-3.5 h-3.5 text-ink flex-shrink-0" />
+              ) : (
+                <UserPlus className="w-3.5 h-3.5 text-muted flex-shrink-0" />
+              )}
+              <input
+                type="text"
+                value={entry.extracted_customer_name || entry.customer_name || ""}
+                onFocus={onSelect}
+                onChange={(e) =>
+                  onUpdate({
+                    ...entry,
+                    customer_id: null,
+                    extracted_customer_name: e.target.value,
+                    customer_name: e.target.value,
+                  })
+                }
+                placeholder="Customer name..."
+                className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
+                aria-label={`Customer name row ${rowNumber}`}
+              />
+              {customerCandidates.length > 0 && (
+                <select
+                  value={entry.customer_id || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val) {
+                      const found = customerCandidates.find((c) => c.id === val);
+                      onUpdate({
+                        ...entry,
+                        customer_id: val,
+                        extracted_customer_name: found ? found.name : null,
+                        customer_name: found ? found.name : entry.customer_name,
+                        customer_phone: entry.customer_phone?.trim() ? entry.customer_phone : (found?.phone_optional ?? null),
+                        customer_email: entry.customer_email?.trim() ? entry.customer_email : (found?.email_optional ?? null),
+                      });
+                    }
+                  }}
+                  className="w-5 h-8 opacity-40 hover:opacity-100 bg-transparent text-xs text-pencil border-0 cursor-pointer"
+                  title="Select existing customer"
+                  aria-label="Select from existing customers"
+                >
+                  <option value="">-- Match --</option>
+                  {customerCandidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {isLimitExceeded && (
+                <span
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-row text-[10px] font-bold bg-[#FFF2E5] text-[#9A4A00] border border-[#FFD8B3] shrink-0 whitespace-nowrap"
+                  title={`Projected debt ₱${creditLimitCheck?.projectedBalance.toFixed(2)} exceeds ₱${creditLimitCheck?.limit.toFixed(2)} limit`}
+                >
+                  <AlertCircle className="w-3 h-3 text-[#9A4A00]" />
+                  <span>Limit Exceeded</span>
+                </span>
+              )}
+            </div>
+
+            {entry.entry_type !== "cash_sale" && (
+              <div className="grid grid-cols-2 gap-1 pl-5">
+                <label className="relative flex items-center rounded-row border border-rule bg-paper/40 px-1.5">
+                  <Phone className="h-3 w-3 shrink-0 text-sage" aria-hidden="true" />
+                  <input
+                    type="tel"
+                    value={entry.customer_phone ?? ""}
+                    onFocus={onSelect}
+                    onChange={(e) =>
+                      onUpdate({ ...entry, customer_phone: e.target.value })
+                    }
+                    placeholder="No SMS"
+                    aria-label={`Customer SMS row ${rowNumber}`}
+                    className="h-7 w-full bg-transparent px-1 text-[11px] text-pencil placeholder:text-sage focus:outline-none"
+                  />
+                </label>
+
+                <label
+                  className={`relative flex items-center gap-1 rounded-row border px-1.5 ${
+                    !entry.customer_email?.trim()
+                      ? "border-marker bg-marker/35 text-[#744210]"
+                      : "border-rule bg-paper/40 text-pencil"
+                  }`}
+                >
+                  {!entry.customer_email?.trim() ? (
+                    <AlertTriangle className="h-3 w-3 shrink-0 text-[#B45309]" aria-hidden="true" />
+                  ) : (
+                    <Mail className="h-3 w-3 shrink-0 text-sage" aria-hidden="true" />
+                  )}
+                  <input
+                    type="email"
+                    value={entry.customer_email ?? ""}
+                    onFocus={onSelect}
+                    onChange={(e) =>
+                      onUpdate({ ...entry, customer_email: e.target.value })
+                    }
+                    placeholder="No email"
+                    aria-label={`Customer email row ${rowNumber}`}
+                    className="h-7 w-full bg-transparent px-0.5 text-[11px] font-medium placeholder:font-bold placeholder:text-[#744210] focus:outline-none"
+                  />
+                </label>
+              </div>
             )}
           </div>
         </td>
@@ -231,16 +283,32 @@ export function ExcelReviewRow({
         </td>
 
         {/* Column C: Item */}
-        <td className="py-1 px-2 border-r border-rule min-w-[170px]">
-          <input
-            type="text"
-            value={entry.item}
-            onFocus={onSelect}
-            onChange={(e) => onUpdate({ ...entry, item: e.target.value })}
-            placeholder="Item description..."
-            className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
-            aria-label={`Item description row ${rowNumber}`}
-          />
+        <td className="py-1 px-2 border-r border-rule min-w-[180px]">
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              value={entry.item}
+              onFocus={onSelect}
+              onChange={(e) => onUpdate({ ...entry, item: e.target.value })}
+              placeholder="Item description..."
+              className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
+              aria-label={`Item description row ${rowNumber}`}
+            />
+            {isUncatalogued && onSuggestCatalog && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSuggestCatalog();
+                }}
+                title={`Add "${entry.item}" to inventory`}
+                aria-label={`Add ${entry.item} to inventory`}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-row border border-ink/30 bg-ink/10 text-ink hover:bg-ink hover:text-sheet transition-colors"
+              >
+                <PackagePlus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </td>
 
         {/* Column D: Qty */}

@@ -1,8 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-const mocks = vi.hoisted(() => ({ detail: vi.fn(), reserve: vi.fn(), finish: vi.fn(), mail: vi.fn(), audit: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) } }) }));
+const mocks = vi.hoisted(() => ({ detail: vi.fn(), reserve: vi.fn(), finish: vi.fn(), mail: vi.fn(), audit: vi.fn(), storeName: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: mocks.storeName,
+        }),
+      }),
+    }),
+  }),
+}));
 vi.mock("@/services/customers", () => ({ getCustomerBalanceDetail: mocks.detail }));
 vi.mock("@/lib/email", () => ({ submitReminderEmail: mocks.mail }));
 vi.mock("@/lib/security/audit", () => ({ recordAuditEvent: mocks.audit }));
@@ -18,21 +29,31 @@ const request = (body: object) => new Request("http://localhost/api/reminders/se
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.detail.mockResolvedValue({ customer: { email_optional: "customer@example.test", store_id: "store" }, entries: [
+  mocks.storeName.mockResolvedValue({ data: { name: "Aling Nena's Store" } });
+  mocks.detail.mockResolvedValue({ customer: { name: "Erron", email_optional: "customer@example.test", store_id: "store" }, entries: [
     { id: "item", item: "Rice", amount: 10, entry_type: "credit", page_date: "2020-01-01", created_at: "2020-01-01T02:00:00Z" },
   ] });
   mocks.reserve.mockResolvedValue({ result: "status", remaining: 3 });
 });
 
-it("sends an itemized preview only to the stored recipient and audits relay acceptance", async () => {
+it("sends an itemized receipt preview only to the stored recipient and audits relay acceptance", async () => {
   const preview = await (await POST(request({ preview: true }))).json();
   expect(preview.message).toContain("Total owed: ₱10.00");
+  expect(preview.receipt.storeName).toBe("Aling Nena's Store");
+  expect(preview.receipt.items).toHaveLength(1);
   expect(mocks.mail).not.toHaveBeenCalled();
   mocks.reserve.mockResolvedValue({ result: "created", remaining: 2 });
   mocks.mail.mockResolvedValue("submitted");
   const result = await POST(request({ request_id: requestId, preview_token: preview.preview_token, to: "other@example.test" }));
   expect(result.status).toBe(200);
-  expect(mocks.mail).toHaveBeenCalledWith("customer@example.test", preview.message);
+  expect(mocks.mail).toHaveBeenCalledWith(
+    "customer@example.test",
+    preview.message,
+    expect.objectContaining({
+      subject: expect.stringContaining("Aling Nena's Store"),
+      html: expect.stringContaining("E-RESIBO"),
+    })
+  );
   expect(mocks.finish).toHaveBeenCalledWith(customerId, requestId, "submitted");
   expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "email_sent", storeId: "store" }), expect.anything());
 });

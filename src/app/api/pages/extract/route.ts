@@ -57,6 +57,8 @@ export async function POST(request: NextRequest) {
       .from("stores")
       .select("id")
       .eq("owner_id", authData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
 
     if (!store) {
@@ -148,6 +150,19 @@ export async function POST(request: NextRequest) {
         );
         result.page_id = pageId;
 
+        void recordAuditEvent(
+          {
+            action: "page_extract_retake",
+            actorId: authData.user.id,
+            storeId: store.id,
+            targetType: "page",
+            targetId: pageId,
+            status: "success",
+            metadata: { reason: retakeData.reason },
+          },
+          supabase
+        );
+
         return NextResponse.json(result);
       }
 
@@ -161,6 +176,8 @@ export async function POST(request: NextRequest) {
 
           return {
             customer: row.customer,
+            customer_phone: row.customer_phone ?? undefined,
+            customer_email: row.customer_email ?? undefined,
             item: row.item,
             quantity: row.quantity,
             unit_price: row.unit_price,
@@ -218,6 +235,8 @@ export async function POST(request: NextRequest) {
           const parsed = PageExtractionSchema.parse(JSON.parse(jsonMatch[0]));
           const processedRows: ExtractedRow[] = parsed.rows.map((row) => ({
             customer: row.customer,
+            customer_phone: row.customer_phone ?? undefined,
+            customer_email: row.customer_email ?? undefined,
             item: row.item,
             quantity: row.quantity,
             unit_price: row.unit_price,
@@ -250,12 +269,37 @@ export async function POST(request: NextRequest) {
           );
           result.page_id = pageId;
 
+          void recordAuditEvent(
+            {
+              action: "page_extracted",
+              actorId: authData.user.id,
+              storeId: store.id,
+              targetType: "page",
+              targetId: pageId,
+              status: "success",
+              metadata: { outcome: "needs_review_fallback", row_count: processedRows.length },
+            },
+            supabase
+          );
+
           return NextResponse.json(result);
         }
       } catch {
         // Fall through to error
       }
     }
+
+    void recordAuditEvent(
+      {
+        action: "page_extract_failed",
+        actorId: authData.user.id,
+        storeId: store.id,
+        targetType: "page",
+        status: "error",
+        metadata: { code: "EXTRACTION_FAILED" },
+      },
+      supabase
+    );
 
     return NextResponse.json(
       {

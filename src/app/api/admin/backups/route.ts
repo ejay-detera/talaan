@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminUser } from "@/lib/security/admin-auth";
+import { recordAuditEvent } from "@/lib/security/audit";
 import { safeErrorResponse } from "@/lib/security/http";
 import {
   RATE_LIMITS,
@@ -24,6 +25,15 @@ export async function GET() {
   try {
     const admin = createAdminClient();
     const summary = await listSystemBackups(admin);
+    void recordAuditEvent(
+      {
+        action: "admin_backups_listed",
+        actorId: gate.user.id,
+        targetType: "backup",
+        status: "success",
+      },
+      admin
+    );
     return NextResponse.json(summary, {
       status: 200,
       headers: { "Cache-Control": "no-store" },

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="1040" viewBox="0 0 1540 1040">
+  <rect width="1540" height="1040" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text x="770" y="40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#000000">Talaan — High-Level Architecture Diagram</text>
+<text x="770" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#000000">Four-tier web architecture separating deterministic financial code from AI inference and database isolation</text>
+<rect x="40" y="90" width="1460" height="160" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="54" y="114" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Presentation Tier (Mobile-First Web Clients)</text>
+<text x="54" y="132" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">High-contrast daylight interface with client offline queue</text>
+<rect x="90" y="145" width="630" height="88" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="405" y="174.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Store Owner Workspace</text>
+<text x="405" y="192.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Photo Capture &amp; Offline Scan Queue · Two-Ply Review Screen</text>
+<text x="405" y="209.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Customer Utang Directory, Counter Payments, Summary &amp; Conversational Agent</text>
+<rect x="820" y="145" width="630" height="88" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1135" y="174.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">System Administration Console</text>
+<text x="1135" y="192.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Read-Only Cross-Store Ledger Oversight · Security Audit Log Viewer</text>
+<text x="1135" y="209.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Backup Status Verification &amp; Step-Up Encrypted Archive Download</text>
+<rect x="40" y="295" width="1460" height="270" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="54" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Application &amp; Security Tier (Vercel / Next.js Server)</text>
+<text x="54" y="337" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Server-side enforcement; zero LLM arithmetic; zero client secrets</text>
+<rect x="80" y="375" width="315" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="237.5" y="428.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Security Perimeter</text>
+<text x="237.5" y="446.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Edge Proxy (CSP, HSTS, CSRF)</text>
+<text x="237.5" y="463.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Session &amp; Admin Role Gate</text>
+<text x="237.5" y="480.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Step-Up Password Verification</text>
+<text x="237.5" y="497.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Postgres Sliding Rate Limiter</text>
+<rect x="435" y="375" width="325" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="597.5" y="428.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Deterministic Ledger Core</text>
+<text x="597.5" y="446.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Integer-Centavo Math Engine</text>
+<text x="597.5" y="463.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Row &amp; Page Discrepancy Checks</text>
+<text x="597.5" y="480.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">FIFO Debt Aging &amp; Margins</text>
+<text x="597.5" y="497.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">CSV Formula Neutralization</text>
+<rect x="800" y="375" width="325" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="962.5" y="428.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Media &amp; AI Orchestration</text>
+<text x="962.5" y="446.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">sharp Image Pre-Processor</text>
+<text x="962.5" y="463.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Gemini API Client (3.1 -&gt; 2.5)</text>
+<text x="962.5" y="480.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Strict Zod Schema Validators</text>
+<text x="962.5" y="497.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Deterministic Hallucination Guard</text>
+<rect x="1165" y="375" width="295" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1312.5" y="428.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Crypto &amp; Backup Core</text>
+<text x="1312.5" y="446.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">AES-256-GCM PII Encryption</text>
+<text x="1312.5" y="463.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Photo Streaming Proxy</text>
+<text x="1312.5" y="480.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Monthly Full + Daily Diff Builder</text>
+<text x="1312.5" y="497.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">SHA-256 &amp; Centavo Checksums</text>
+<rect x="40" y="615" width="1460" height="170" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="54" y="639" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Data &amp; Identity Tier (Supabase Platform)</text>
+<text x="54" y="657" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Authoritative tenant isolation &amp; immutable financial records</text>
+<rect x="80" y="678" width="360" height="88" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="260" y="707.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Supabase Auth</text>
+<text x="260" y="725.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Email/Password, OTP &amp; Recovery Links</text>
+<text x="260" y="742.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Admin Metadata Claims &amp; Demo Anon Auth</text>
+<rect x="500" y="678" width="520" height="88" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="760" y="707.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">PostgreSQL Database</text>
+<text x="760" y="725.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Stores, Customers, Catalog Items, Pages, Entries, Audit Logs</text>
+<text x="760" y="742.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">FORCE RLS · Immutability Triggers · Atomic Confirm RPC</text>
+<rect x="1080" y="678" width="380" height="88" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1270" y="707.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Private Object Storage</text>
+<text x="1270" y="725.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Notebook Photos Bucket</text>
+<text x="1270" y="742.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted System Backups Bucket (Service Role Only)</text>
+<rect x="40" y="835" width="1460" height="150" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="54" y="859" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">External Services &amp; Automation Tier</text>
+<text x="54" y="877" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">SSRF-validated HTTPS endpoints &amp; off-provider backup redundancy</text>
+<rect x="80" y="898" width="315" height="68" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="237.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Google Gemini API</text>
+<text x="237.5" y="944.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Multimodal Extraction &amp; Reasoning</text>
+<rect x="435" y="898" width="315" height="68" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="592.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">SMS Gateway (SMS API PH)</text>
+<text x="592.5" y="944.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Automated Payment Reminders</text>
+<rect x="790" y="898" width="315" height="68" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="947.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Email Relay (Brevo SMTP)</text>
+<text x="947.5" y="944.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">OTP, Password Reset &amp; Email Reminders</text>
+<rect x="1145" y="898" width="315" height="68" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1302.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">GitHub Actions</text>
+<text x="1302.5" y="944.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Scheduled Backups &amp; Off-Provider Artifacts</text>
+<path d="M 450 233 L 450 272 L 597 272 L 597 375" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 450 272 L 450 356 L 237 356 L 237 375" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1135 233 L 1135 272 L 1312 272 L 1312 375" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1135 272 L 775 272 L 775 356 L 270 356 L 270 375" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 237 545 L 237 590 L 458 590 L 458 666 L 260 666 L 260 678" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 597 545 L 597 590 L 710 590 L 710 678" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 962 545 L 962 590 L 820 590 L 820 678" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1312 545 L 1312 678" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1312 590 L 920 590 L 920 678" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 962 545 L 962 578 L 475 578 L 475 810 L 237 810 L 237 898" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 475 810 L 592 810 L 592 898" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 592 810 L 947 810 L 947 898" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1302 766 L 1302 898" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<rect x="40" y="998" width="1460" height="28" rx="4" fill="none" stroke="#000000" stroke-width="1.2"/>
+<text x="770" y="1011.7" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Core Invariant: Financial calculations run strictly in Deterministic Ledger Core &amp; PostgreSQL RPC — never in the LLM or browser.</text>
+</svg>

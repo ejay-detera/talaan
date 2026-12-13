@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, AlertTriangle, UserCheck, ShieldAlert, FileText, Wallet } from "lucide-react";
+import { ArrowRight, AlertTriangle, UserCheck, ShieldAlert, FileText, Wallet, Package, Receipt } from "lucide-react";
 import type { AskResultCards } from "@/lib/ask/schemas";
 
 interface AskCardsProps {
@@ -8,15 +8,26 @@ interface AskCardsProps {
 }
 
 export function AskCards({ cards }: AskCardsProps) {
-  const { overdue_customers, customer_balance, discrepancy_pages, store_summary, ambiguous_candidates } =
-    cards;
+  const {
+    overdue_customers,
+    customer_balance,
+    discrepancy_pages,
+    store_summary,
+    ambiguous_candidates,
+    payment_status_customers,
+    recent_transactions,
+    inventory_snapshot,
+  } = cards;
 
   const hasAnyCard =
     (overdue_customers && overdue_customers.length > 0) ||
     customer_balance ||
     (discrepancy_pages && discrepancy_pages.length > 0) ||
     store_summary ||
-    (ambiguous_candidates && ambiguous_candidates.length > 0);
+    (ambiguous_candidates && ambiguous_candidates.length > 0) ||
+    (payment_status_customers && payment_status_customers.customers.length > 0) ||
+    (recent_transactions && recent_transactions.length > 0) ||
+    (inventory_snapshot && inventory_snapshot.items.length > 0);
 
   if (!hasAnyCard) return null;
 
@@ -190,7 +201,85 @@ export function AskCards({ cards }: AskCardsProps) {
         </div>
       )}
 
-      {/* 5. Ambiguous Candidates */}
+      {/* 5. Customers by Payment Status (Non-PII) */}
+      {payment_status_customers && payment_status_customers.customers.length > 0 && (
+        <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+            <span className="flex items-center gap-1.5 text-pencil">
+              <UserCheck className="w-3.5 h-3.5 text-paid" aria-hidden="true" />
+              {payment_status_customers.status === "paid"
+                ? "Mga Suking Bayad Na"
+                : payment_status_customers.status === "unpaid"
+                ? "Mga May Natitirang Utang"
+                : "Lahat ng Suki"}
+            </span>
+            <span>{payment_status_customers.customers.length} suki</span>
+          </div>
+          <div className="divide-y divide-rule">
+            {payment_status_customers.customers.map((c) => (
+              <Link
+                key={c.id}
+                href={`/customers/${c.id}`}
+                className="flex items-center justify-between gap-2 py-2 text-xs hover:bg-paper/60 px-1 rounded-row"
+              >
+                <span className="font-bold text-pencil truncate">{c.name}</span>
+                <span className={`font-bold tabular-nums shrink-0 ${c.is_settled ? "text-paid" : "text-red"}`}>
+                  {c.is_settled ? `Settled · Paid ${c.total_paid}` : c.balance}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. Recent Transactions (Non-PII) */}
+      {recent_transactions && recent_transactions.length > 0 && (
+        <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+            <span className="flex items-center gap-1.5 text-pencil">
+              <Receipt className="w-3.5 h-3.5 text-ink" aria-hidden="true" />
+              Kamakailang Transaksyon
+            </span>
+            <span>{recent_transactions.length} rows</span>
+          </div>
+          <div className="divide-y divide-rule">
+            {recent_transactions.map((t) => (
+              <div key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                <div className="min-w-0">
+                  <span className="font-bold text-pencil">{t.customer_name}</span>
+                  <span className="text-sage"> · {t.item}</span>
+                </div>
+                <span className="font-bold tabular-nums text-pencil shrink-0">{t.amount}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 7. Inventory Snapshot */}
+      {inventory_snapshot && inventory_snapshot.items.length > 0 && (
+        <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+            <span className="flex items-center gap-1.5 text-pencil">
+              <Package className="w-3.5 h-3.5 text-ink" aria-hidden="true" />
+              Inventory Snapshot
+            </span>
+            <span>{inventory_snapshot.low_stock_count} low stock</span>
+          </div>
+          <div className="divide-y divide-rule">
+            {inventory_snapshot.items.slice(0, 6).map((item) => (
+              <div key={item.name} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                <span className="font-bold text-pencil truncate">{item.name}</span>
+                <span className={`font-bold tabular-nums shrink-0 ${item.is_low_stock ? "text-red" : "text-pencil"}`}>
+                  {item.stock_qty} pcs · {item.unit_price}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 8. Ambiguous Candidates */}
       {ambiguous_candidates && ambiguous_candidates.length > 0 && (
         <div className="bg-[#FFFDF5] border border-[#DDD3BC] p-3 rounded-sm text-xs space-y-1.5">
           <span className="font-bold text-pencil">Tumutugmang mga suki:</span>

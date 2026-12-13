@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Loader2, ShieldCheck, AlertCircle } from "lucide-react";
+import { Loader2, ShieldCheck, AlertCircle, AlertTriangle } from "lucide-react";
 import { Amount } from "@/components/shared/Amount";
 
 interface TwoPlyProofBarProps {
@@ -10,6 +10,7 @@ interface TwoPlyProofBarProps {
   computedTotal: number;
   hasPageDiscrepancy: boolean;
   discrepancyDiff: number;
+  missingContactsCount?: number;
   isConfirmDisabled: boolean;
   isSubmitting: boolean;
   disabledReason?: string | null;
@@ -22,6 +23,7 @@ export function TwoPlyProofBar({
   computedTotal,
   hasPageDiscrepancy,
   discrepancyDiff,
+  missingContactsCount = 0,
   isConfirmDisabled,
   isSubmitting,
   disabledReason,
@@ -56,6 +58,15 @@ export function TwoPlyProofBar({
             <span>
               Discrepancy: {discrepancyDiff > 0 ? "+" : ""}
               ₱{discrepancyDiff.toFixed(2)}. Computed total will be recorded in the ledger.
+            </span>
+          </div>
+        )}
+
+        {missingContactsCount > 0 && (
+          <div className="flex items-center gap-2 rounded-row border border-marker bg-marker/25 px-3 py-2 text-xs font-bold text-[#744210]">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+            <span>
+              {missingContactsCount} {missingContactsCount === 1 ? "customer has" : "customers have"} no email or SMS saved yet.
             </span>
           </div>
         )}

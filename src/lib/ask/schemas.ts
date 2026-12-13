@@ -70,6 +70,40 @@ export interface AskResultCards {
     credit_sales: string;
     total_volume: string;
     debtor_count: number;
+    settled_count?: number;
+    total_customers?: number;
+    inventory_item_count?: number;
+    low_stock_count?: number;
+  };
+  payment_status_customers?: {
+    status: "paid" | "unpaid" | "all";
+    customers: Array<{
+      id: string;
+      name: string;
+      balance: string;
+      total_paid: string;
+      total_credit: string;
+      is_settled: boolean;
+    }>;
+  };
+  recent_transactions?: Array<{
+    id: string;
+    customer_name: string;
+    item: string;
+    amount: string;
+    entry_type: string;
+    date: string;
+  }>;
+  inventory_snapshot?: {
+    total_items: number;
+    low_stock_count: number;
+    items: Array<{
+      name: string;
+      unit_price: string;
+      cost_price: string;
+      stock_qty: number;
+      is_low_stock: boolean;
+    }>;
   };
 }
 

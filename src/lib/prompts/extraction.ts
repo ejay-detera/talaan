@@ -16,7 +16,9 @@ RULES:
    - Assign a confidence score from 0.00 to 1.00 for each row reflecting handwriting legibility.
 5. Written Total:
    - If a subtotal or total sum is written at the bottom of the page, extract it as written_total. Do not calculate or invent a total if not written.
-6. Failure Recovery:
+6. Customer Contact Info (when written on listahan):
+   - If a mobile/SMS phone number (e.g., 09171234567, +63...) or email address is written beside a customer name or page header, extract it into customer_phone or customer_email. Never invent or guess missing contact details.
+7. Failure Recovery:
    - If the image is completely illegible, too blurry, dark, or not a store record, invoke the flag_unreadable tool with a clear reason explaining what to re-photograph.
    - Otherwise, invoke extract_rows.`;
 
@@ -46,6 +48,14 @@ export const EXTRACTION_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
                 customer: {
                   type: "string",
                   description: "Customer name as written on the row or page heading (e.g., 'Aling Nena', 'Ate Nena').",
+                },
+                customer_phone: {
+                  type: "string",
+                  description: "Customer phone/SMS number if written beside the customer or header.",
+                },
+                customer_email: {
+                  type: "string",
+                  description: "Customer email address if written beside the customer or header.",
                 },
                 item: {
                   type: "string",

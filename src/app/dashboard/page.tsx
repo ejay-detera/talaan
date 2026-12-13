@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listRecentPages } from "@/services/pages";
 import { listCustomersWithBalances } from "@/services/customers";
 import { AppHeaderNav } from "@/components/shared/AppHeaderNav";
+import { StoreNameHeader } from "@/components/shared/StoreNameHeader";
 import { TotalUtangCard } from "@/components/dashboard/TotalUtangCard";
 import { RecentPagesList, type PreviewRow } from "@/components/dashboard/RecentPagesList";
 import { WhoOwesCreditCard } from "@/components/dashboard/WhoOwesCreditCard";
@@ -29,6 +30,8 @@ export default async function DashboardPage() {
       .from("stores")
       .select("id, name")
       .eq("owner_id", authData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle(),
     listRecentPages(supabase, 20),
     listCustomersWithBalances(supabase),
@@ -119,22 +122,19 @@ export default async function DashboardPage() {
 
       {/* Main Dashboard Layout */}
       <main className="paper-enter max-w-5xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 space-y-6">
-        {/* Store Title & Date Header */}
-        <header className="space-y-1 select-none">
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-pencil tracking-tight">
-            {storeName}
-          </h1>
-          <p className="text-xs sm:text-sm text-muted font-sans font-medium">
-            {todayFormatted}
-          </p>
-        </header>
+        {/* Store Title (Editable) & Date Header */}
+        <StoreNameHeader
+          storeId={store?.id}
+          storeName={storeName}
+          subtitle={todayFormatted}
+        />
 
         {/* Offline Fast-Scan Queue & Network Status Banner */}
         <OfflineQueueBanner />
 
-        {/* 2-Column Responsive Dashboard Grid matching the wireframe */}
+        {/* 2-Column Responsive Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* Left Column: Total Store Credit & Liquidity Health */}
+          {/* Left Column: Total Store Credit, Liquidity Health, and Notebook Pages */}
           <div className="space-y-6 paper-stagger">
             <section aria-label="Total Customer Credit">
               <TotalUtangCard
@@ -147,9 +147,18 @@ export default async function DashboardPage() {
             <section aria-label="Liquidity Health">
               <LiquidityHealthCard entries={liquidityEntries} />
             </section>
+
+            <section aria-label="Notebook Pages">
+              <RecentPagesList
+                pages={recentPages}
+                previewRows={previewRows}
+                previewRowsByPageId={previewRowsByPageId}
+                pageEntryCounts={pageEntryCounts}
+              />
+            </section>
           </div>
 
-          {/* Right Column: Who Owes Credit, Trust Stamp Card, and Notebook Pages */}
+          {/* Right Column: Who Owes Credit and Trust Stamp Card */}
           <div className="space-y-6 paper-stagger">
             <section aria-label="Who Owes Credit">
               <WhoOwesCreditCard
@@ -160,16 +169,6 @@ export default async function DashboardPage() {
 
             <section aria-label="Deterministic Engine Verification">
               <DeterministicTrustCard />
-            </section>
-
-            {/* Notebook Pages placed below Deterministic Code Engine per user request */}
-            <section aria-label="Notebook Pages">
-              <RecentPagesList
-                pages={recentPages}
-                previewRows={previewRows}
-                previewRowsByPageId={previewRowsByPageId}
-                pageEntryCounts={pageEntryCounts}
-              />
             </section>
           </div>
         </div>

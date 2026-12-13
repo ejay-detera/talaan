@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1780" height="1080" viewBox="0 0 1780 1080">
+  <rect width="1780" height="1080" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text x="890" y="40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#000000">Talaan — Network Topology &amp; Security Boundary Diagram</text>
+<text x="890" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#000000">Trust zones, authentication gates, encryption boundaries, and outbound service isolation</text>
+<rect x="30" y="125" width="270" height="885" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="44" y="149" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Zone 1: Public Internet</text>
+<text x="44" y="167" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Untrusted clients &amp; external triggers</text>
+<rect x="50" y="200" width="230" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="165" y="234.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Store Owner Browser</text>
+<text x="165" y="252.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Mobile / Desktop Web App</text>
+<text x="165" y="269.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">IndexedDB Offline Queue</text>
+<text x="165" y="286.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">HTTP-Only Session Cookies</text>
+<rect x="50" y="455" width="230" height="110" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="165" y="495.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">System Admin Browser</text>
+<text x="165" y="513.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Read-Only Oversight UI</text>
+<text x="165" y="530.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Step-Up Password Prompt</text>
+<rect x="50" y="765" width="230" height="110" rx="6" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="165" y="805.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Scheduled Runners</text>
+<text x="165" y="823.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Vercel Cron / GitHub Actions</text>
+<text x="165" y="840.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Constant-Time Bearer Auth</text>
+<rect x="400" y="125" width="490" height="885" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="414" y="149" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Zone 2: Application Perimeter (Vercel)</text>
+<text x="414" y="167" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">TLS 1.3 · HSTS · CSP · Same-Origin CSRF</text>
+<rect x="430" y="190" width="430" height="110" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="645" y="222.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Edge Security Proxy</text>
+<text x="645" y="240.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Enforces HTTPS &amp; Security Headers</text>
+<text x="645" y="257.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Validates Same-Origin on Mutations</text>
+<text x="645" y="274.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Refreshes Session Cookies · Gates Views</text>
+<rect x="430" y="340" width="430" height="345" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="645" y="455.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Next.js Application Server</text>
+<text x="645" y="473.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Session Auth &amp; Role Gate (Owner / Admin)</text>
+<text x="645" y="490.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Postgres Sliding-Window Rate Limiter</text>
+<text x="645" y="507.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Zod Input &amp; Output Schema Validation</text>
+<text x="645" y="524.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Image Guard (Magic Bytes · 25MP · sharp)</text>
+<text x="645" y="541.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">AES-256-GCM Crypto (PII, Photos, Backups)</text>
+<text x="645" y="558.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Deterministic Ledger &amp; Hallucination Guard</text>
+<text x="645" y="575.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Outbound SSRF IP &amp; HTTPS Allowlist Guard</text>
+<rect x="430" y="740" width="430" height="150" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="645" y="792.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Privileged &amp; Scheduled Handlers</text>
+<text x="645" y="810.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Scheduled Encrypted Backup Builder (TLBK)</text>
+<text x="645" y="827.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Demo Tenant Cleanup Worker</text>
+<text x="645" y="844.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Admin Oversight Services (Read-Only + Audit)</text>
+<rect x="1030" y="125" width="300" height="885" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="1044" y="149" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Zone 3: Data Tier (Supabase)</text>
+<text x="1044" y="167" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Tenant isolation &amp; at-rest protection</text>
+<rect x="1050" y="200" width="260" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1180" y="234.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Supabase Auth</text>
+<text x="1180" y="252.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Email / Password &amp; OTP Verify</text>
+<text x="1180" y="269.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Admin Role Metadata Claims</text>
+<text x="1180" y="286.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">JWT Session Verification</text>
+<rect x="1050" y="385" width="260" height="240" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1180" y="456.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">PostgreSQL Database</text>
+<text x="1180" y="474.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">FORCE Row-Level Security (RLS)</text>
+<text x="1180" y="491.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Owner Tenant Scoping</text>
+<text x="1180" y="508.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Confirmed Ledger Immutability</text>
+<text x="1180" y="525.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Atomic Confirm RPC (Row Lock)</text>
+<text x="1180" y="542.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Append-Only Security Audit Logs</text>
+<text x="1180" y="559.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Sliding-Window Rate Limit Store</text>
+<rect x="1050" y="690" width="260" height="185" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1180" y="751.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Private Object Storage</text>
+<text x="1180" y="769.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Notebook Photos (TLN1)</text>
+<text x="1180" y="786.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">10 MB &amp; Strict MIME Allowlist</text>
+<text x="1180" y="803.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Backup Archives (TLBK)</text>
+<text x="1180" y="820.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Private Buckets (No Public URLs)</text>
+<rect x="1470" y="125" width="280" height="885" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="1484" y="149" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Zone 4: External APIs</text>
+<text x="1484" y="167" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Outbound HTTPS / TLS only</text>
+<rect x="1495" y="205" width="230" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1610" y="239.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Google Gemini API</text>
+<text x="1610" y="257.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Primary: Gemini 3.1 Flash Lite</text>
+<text x="1610" y="274.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Failover: Gemini 2.5 Flash</text>
+<text x="1610" y="291.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Vision &amp; Tool Calling</text>
+<rect x="1495" y="395" width="230" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1610" y="428.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">SMS Gateway</text>
+<text x="1610" y="446.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">SMS API PH (HTTPS)</text>
+<text x="1610" y="463.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Owner-Triggered Reminders</text>
+<rect x="1495" y="560" width="230" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1610" y="593.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Email Relay</text>
+<text x="1610" y="611.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Brevo SMTP / Relay</text>
+<text x="1610" y="628.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">OTP, Reset &amp; Reminders</text>
+<rect x="1495" y="765" width="230" height="110" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1610" y="805.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Off-Provider Artifacts</text>
+<text x="1610" y="823.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">GitHub Actions Storage</text>
+<text x="1610" y="840.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Backup Mirrors</text>
+<path d="M 280 240 L 430 240" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="350" y="217" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">HTTPS +</text>
+<text x="350" y="231.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Cookies</text>
+<path d="M 280 510 L 350 510 L 350 265 L 430 265" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="350" y="530" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">HTTPS +</text>
+<text x="350" y="544.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Step-Up</text>
+<path d="M 280 820 L 430 820" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="350" y="797" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">HTTPS +</text>
+<text x="350" y="811.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Bearer Secret</text>
+<path d="M 645 300 L 645 340" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="655" y="325" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="start" fill="#000000">Verified Request</text>
+<path d="M 645 685 L 645 740" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="655" y="717" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="start" fill="#000000">Shared Guards</text>
+<path d="M 860 250 L 1050 250" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="960" y="227" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Session /</text>
+<text x="960" y="241.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Admin Auth</text>
+<path d="M 860 460 L 1050 460" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="960" y="437" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">User JWT +</text>
+<text x="960" y="451.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">FORCE RLS</text>
+<path d="M 860 775 L 965 775 L 965 575 L 1050 575" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="965" y="675" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Service Role</text>
+<text x="965" y="689.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">(Scoped)</text>
+<path d="M 860 835 L 1050 835" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="960" y="812" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Encrypted</text>
+<text x="960" y="826.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Blobs</text>
+<path d="M 860 625 L 912 625 L 912 735 L 1050 735" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="912" y="760" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Photo</text>
+<text x="912" y="774.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Stream</text>
+<path d="M 860 365 L 912 365 L 912 102 L 1420 102 L 1420 255 L 1495 255" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1180" y="93" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Outbound HTTPS (SSRF Guard)</text>
+<path d="M 860 390 L 925 390 L 925 345 L 1375 345 L 1375 442 L 1495 442" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1418" y="430" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">HTTPS + Key</text>
+<path d="M 860 415 L 938 415 L 938 360 L 1358 360 L 1358 607 L 1495 607" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1412" y="595" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">TLS / SMTP</text>
+<path d="M 860 875 L 965 875 L 965 945 L 1400 945 L 1400 820 L 1495 820" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="1180" y="935" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Encrypted Backup Mirror</text>
+<rect x="30" y="1025" width="1720" height="34" rx="4" fill="none" stroke="#000000" stroke-width="1.2"/>
+<text x="890" y="1041.7" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Solid Arrow = Runtime Request / Data Flow     |     Dashed Border = Security / Trust Boundary     |     Dashed Arrow = Scheduled / Async Mirror</text>
+</svg>

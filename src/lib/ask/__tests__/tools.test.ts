@@ -11,6 +11,7 @@ describe("executeAskTool", () => {
         store_id: "s-1",
         name: "Nanay Cora",
         phone_optional: "09171234567",
+        email_optional: "cora@example.com",
         created_at: "2026-10-20T00:00:00Z",
       },
       {
@@ -18,6 +19,15 @@ describe("executeAskTool", () => {
         store_id: "s-1",
         name: "Kuya Jun",
         phone_optional: null,
+        email_optional: null,
+        created_at: "2026-10-20T00:00:00Z",
+      },
+      {
+        id: "c-3",
+        store_id: "s-1",
+        name: "Ate Tess",
+        phone_optional: "09189998888",
+        email_optional: "tess@example.com",
         created_at: "2026-10-20T00:00:00Z",
       },
     ];
@@ -42,6 +52,45 @@ describe("executeAskTool", () => {
         entry_type: "credit",
         confirmed_by_user: true,
         created_at: "2026-11-01T00:00:00Z", // Over 500 limit
+      },
+      {
+        id: "e-3",
+        customer_id: "c-3",
+        extracted_customer_name: "Ate Tess",
+        item: "Sardinas",
+        amount: 50.0,
+        entry_type: "credit",
+        confirmed_by_user: true,
+        created_at: "2026-11-01T00:00:00Z",
+      },
+      {
+        id: "e-4",
+        customer_id: "c-3",
+        extracted_customer_name: "Ate Tess",
+        item: "Bayad",
+        amount: 50.0,
+        entry_type: "payment",
+        confirmed_by_user: true,
+        created_at: "2026-11-02T00:00:00Z",
+      },
+    ];
+
+    const mockStoreItems = [
+      {
+        store_id: "s-1",
+        name: "Sardinas",
+        normalized_name: "sardinas",
+        unit_price: 25,
+        cost_price: 21,
+        stock_qty: 3,
+      },
+      {
+        store_id: "s-1",
+        name: "Lucky Me",
+        normalized_name: "lucky me",
+        unit_price: 12,
+        cost_price: 9.5,
+        stock_qty: 24,
       },
     ];
 
@@ -90,6 +139,7 @@ describe("executeAskTool", () => {
         if (table === "customers") return createQueryBuilder(mockCustomers);
         if (table === "entries") return createQueryBuilder(mockEntries);
         if (table === "pages") return createQueryBuilder(mockPages);
+        if (table === "store_items") return createQueryBuilder(mockStoreItems);
         return createQueryBuilder([]);
       }),
     } as unknown as SupabaseClient<Database>;
@@ -137,13 +187,56 @@ describe("executeAskTool", () => {
     expect(out.allowedAmountsCentavos).toContain(5000);
   });
 
-  it("executes get_store_summary and calculates liquidity", async () => {
+  it("executes get_store_summary and calculates liquidity plus non-PII store metrics", async () => {
     const supabase = createMockSupabase();
     const ctx: ToolExecutionContext = { supabase };
 
     const out = await executeAskTool("get_store_summary", { period: "week" }, ctx);
     expect(out.toolName).toBe("get_store_summary");
     expect(out.cards?.store_summary?.debtor_count).toBe(2);
+    expect(out.result.settled_customers_count).toBe(1);
+    expect(out.result.inventory_item_count).toBe(2);
+    expect(out.result.low_stock_count).toBe(1);
     expect(out.allowedAmountsCentavos.length).toBeGreaterThan(0);
+  });
+
+  it("executes list_customers_by_payment_status for paid and unpaid customers without leaking phone/email PII", async () => {
+    const supabase = createMockSupabase();
+    const ctx: ToolExecutionContext = { supabase };
+
+    const paidOut = await executeAskTool("list_customers_by_payment_status", { status: "paid" }, ctx);
+    expect(paidOut.toolName).toBe("list_customers_by_payment_status");
+    expect(paidOut.cards?.payment_status_customers?.customers.map((c) => c.name)).toEqual(["Ate Tess"]);
+    expect(JSON.stringify(paidOut)).not.toContain("09189998888");
+    expect(JSON.stringify(paidOut)).not.toContain("tess@example.com");
+    expect(JSON.stringify(paidOut)).not.toContain("phone");
+    expect(JSON.stringify(paidOut)).not.toContain("email");
+
+    const unpaidOut = await executeAskTool("list_customers_by_payment_status", { status: "unpaid" }, ctx);
+    expect(unpaidOut.cards?.payment_status_customers?.customers.map((c) => c.name)).toEqual([
+      "Kuya Jun",
+      "Nanay Cora",
+    ]);
+    expect(unpaidOut.allowedAmountsCentavos).toContain(64500);
+    expect(JSON.stringify(unpaidOut)).not.toContain("09171234567");
+    expect(JSON.stringify(unpaidOut)).not.toContain("cora@example.com");
+  });
+
+  it("executes list_recent_transactions and list_inventory_and_sales without PII", async () => {
+    const supabase = createMockSupabase();
+    const ctx: ToolExecutionContext = { supabase };
+
+    const txOut = await executeAskTool("list_recent_transactions", { limit: 10 }, ctx);
+    expect(txOut.toolName).toBe("list_recent_transactions");
+    expect(txOut.cards?.recent_transactions?.length).toBeGreaterThan(0);
+    expect(txOut.allowedAmountsCentavos).toContain(60000);
+    expect(JSON.stringify(txOut)).not.toContain("cora@example.com");
+    expect(JSON.stringify(txOut)).not.toContain("09171234567");
+
+    const invOut = await executeAskTool("list_inventory_and_sales", { limit: 10 }, ctx);
+    expect(invOut.toolName).toBe("list_inventory_and_sales");
+    expect(invOut.cards?.inventory_snapshot?.low_stock_count).toBe(1);
+    expect(invOut.cards?.inventory_snapshot?.items.length).toBe(2);
+    expect(invOut.allowedAmountsCentavos).toContain(2500);
   });
 });

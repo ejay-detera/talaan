@@ -133,58 +133,62 @@ export function RecentPagesList({
     <div
       className={`rounded-row border border-rule bg-[#FFFEFB] overflow-hidden shadow-paper select-none ${className}`}
     >
-      {/* Top Spiral Binder Header Strip */}
-      <div className="h-9 px-3.5 sm:px-4 bg-[#F2F6EC] border-b border-rule flex items-center justify-between select-none gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 flex-shrink-0" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full bg-paper border border-[#C5D0B4]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-paper border border-[#C5D0B4]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-paper border border-[#C5D0B4]" />
-          </div>
-          <span className="text-xs font-sans font-bold tracking-wider uppercase text-muted ml-1 whitespace-nowrap">
-            Notebook Pages
-          </span>
+      {/* Top Physical Spiral Spine & Header */}
+      <div className="relative pt-3 bg-[#E9EFE0] border-b-2 border-[#C7D2B6] select-none">
+        {/* Wire Spiral Rings + Punched Holes */}
+        <div className="px-5 flex items-center justify-between gap-1.5 mb-2" aria-hidden="true">
+          {Array.from({ length: 10 }).map((_, idx) => (
+            <div key={idx} className="flex flex-col items-center">
+              <span className="w-1.5 h-3.5 rounded-xs border-2 border-[#5B6457] bg-paper -mt-4 mb-0.5 block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#D5DEC6] border border-[#AEB99B] block" />
+            </div>
+          ))}
         </div>
 
-        {/* Quick Page Selector on Header */}
-        {pages.length > 1 ? (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setActivePageIndex((prev) => Math.max(0, prev - 1))}
-              disabled={safeIndex === 0}
-              className="p-1 rounded text-muted hover:text-pencil hover:bg-sheet active:scale-95 disabled:opacity-25 disabled:pointer-events-none transition-all"
-              aria-label="Previous notebook page"
-              title="Previous page"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-xs font-bold text-pencil font-sans tabular-nums px-1">
-              Page {safeIndex + 1} of {pages.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setActivePageIndex((prev) => Math.min(pages.length - 1, prev + 1))}
-              disabled={safeIndex === pages.length - 1}
-              className="p-1 rounded text-muted hover:text-pencil hover:bg-sheet active:scale-95 disabled:opacity-25 disabled:pointer-events-none transition-all"
-              aria-label="Next notebook page"
-              title="Next page"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : (
-          <span className="text-xs font-semibold text-muted font-sans">
-            1 page
+        <div className="px-4 pb-2.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-sans font-bold tracking-wider uppercase text-pencil whitespace-nowrap">
+            Notebook Pages
           </span>
-        )}
+
+          {/* Quick Page Selector */}
+          {pages.length > 1 ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setActivePageIndex((prev) => Math.max(0, prev - 1))}
+                disabled={safeIndex === 0}
+                className="p-1.5 rounded-xs text-muted hover:text-pencil hover:bg-sheet active:scale-95 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+                aria-label="Previous notebook page"
+                title="Previous page"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-xs font-bold text-pencil font-sans tabular-nums px-1">
+                Page {safeIndex + 1} of {pages.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePageIndex((prev) => Math.min(pages.length - 1, prev + 1))}
+                disabled={safeIndex === pages.length - 1}
+                className="p-1.5 rounded-xs text-muted hover:text-pencil hover:bg-sheet active:scale-95 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+                aria-label="Next notebook page"
+                title="Next page"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs font-semibold text-muted font-sans">
+              1 page
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Featured Notebook Paper Preview */}
-      <div className="p-5 sm:p-6 space-y-4">
+      {/* Featured Physical Notebook Leaf */}
+      <div className="p-4 sm:p-5 space-y-4">
         {/* Layered Stack Paper Graphic with Interactive Sheet Tabs */}
-        <div className="relative mx-auto my-1 max-w-[320px] sm:max-w-[360px]">
-          {/* Stack Edge Layers (interactive when next pages exist) */}
+        <div className="relative mx-auto my-1 max-w-[340px] sm:max-w-[380px]">
           {safeIndex < pages.length - 1 && (
             <>
               <button
@@ -192,7 +196,7 @@ export function RecentPagesList({
                 onClick={() =>
                   setActivePageIndex((prev) => Math.min(pages.length - 1, prev + 1))
                 }
-                className="absolute inset-0 translate-x-3 translate-y-3 bg-[#EAEFE2] rounded-sm border border-rule/70 hover:translate-x-3.5 hover:translate-y-3.5 transition-transform cursor-pointer focus:outline-none"
+                className="absolute inset-0 translate-x-2.5 translate-y-2.5 bg-[#EAEFE2] rounded-xs border border-rule/80 hover:translate-x-3 hover:translate-y-3 transition-transform cursor-pointer focus:outline-none"
                 title={`Turn to page ${safeIndex + 2}`}
                 aria-label={`Turn to page ${safeIndex + 2}`}
               />
@@ -201,55 +205,58 @@ export function RecentPagesList({
                 onClick={() =>
                   setActivePageIndex((prev) => Math.min(pages.length - 1, prev + 1))
                 }
-                className="absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#F5F8F0] rounded-sm border border-rule/80 hover:translate-x-2 hover:translate-y-2 transition-transform cursor-pointer focus:outline-none"
+                className="absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#F5F8F0] rounded-xs border border-rule hover:translate-x-2 hover:translate-y-2 transition-transform cursor-pointer focus:outline-none"
                 title={`Turn to page ${safeIndex + 2}`}
                 aria-label={`Turn to page ${safeIndex + 2}`}
               />
             </>
           )}
 
-          {/* Previous Stack Layer (interactive when prior pages exist) */}
           {safeIndex > 0 && (
             <button
               type="button"
               onClick={() => setActivePageIndex((prev) => Math.max(0, prev - 1))}
-              className="absolute inset-0 -translate-x-1.5 -translate-y-1 bg-[#EEF3E6] rounded-sm border border-rule/80 hover:-translate-x-2 hover:-translate-y-1.5 transition-transform cursor-pointer focus:outline-none"
+              className="absolute inset-0 -translate-x-1.5 -translate-y-1 bg-[#EEF3E6] rounded-xs border border-rule/80 hover:-translate-x-2 hover:-translate-y-1.5 transition-transform cursor-pointer focus:outline-none"
               title={`Turn back to page ${safeIndex}`}
               aria-label={`Turn back to page ${safeIndex}`}
             />
           )}
 
-          {/* Foreground Notebook Sheet */}
+          {/* Foreground Ruled Notebook Sheet with Double Red Margin */}
           <div
             key={currentPage.id}
-            className="relative paper-lift bg-[#FFFEFA] rounded-sm border border-rule shadow-[0_2px_8px_rgba(35,38,43,0.06)] p-4 sm:p-5 space-y-2.5 overflow-hidden animate-in fade-in-50 duration-200"
+            className="notebook relative paper-lift rounded-xs border border-[#C7D2B6] shadow-[0_4px_14px_rgba(35,38,43,0.08)] pl-11 pr-4 pt-3 pb-4 overflow-hidden animate-in fade-in-50 duration-200"
           >
+            {/* Double Red Margin Gutter */}
+            <div className="absolute left-7 top-0 bottom-0 w-[1px] bg-margin/75 pointer-events-none" aria-hidden="true" />
+            <div className="absolute left-8 top-0 bottom-0 w-[1px] bg-margin/45 pointer-events-none" aria-hidden="true" />
+
             {/* Notebook Sheet Header */}
-            <div className="flex items-center justify-between pb-1 border-b border-[#E1E7D8]/70 text-xs font-hand text-muted select-none">
-              <span>Counter Journal</span>
-              <span className="font-semibold text-pencil">
+            <div className="flex items-center justify-between h-[24px] text-xs font-hand text-muted select-none">
+              <span className="font-bold text-ink">Counter Listahan</span>
+              <span className="font-semibold text-pencil tabular-nums">
                 Page {safeIndex + 1}
               </span>
             </div>
 
-            {/* Handwritten cursive line entries */}
-            <div ref={rowsContainerRef} className="space-y-2 font-hand text-pencil text-base sm:text-lg leading-relaxed select-text min-h-[100px]">
+            {/* Handwritten cursive line entries aligned to 24px ruled grid */}
+            <div ref={rowsContainerRef} className="font-hand text-pencil text-lg leading-[24px] select-text min-h-[96px]">
               {rowsToDisplay.length > 0 ? (
                 rowsToDisplay.map((row, idx) => (
                   <div
                     key={idx}
-                    className="border-b border-[#E1E7D8] pb-1 flex items-baseline justify-between gap-3"
+                    className="h-[24px] flex items-baseline justify-between gap-3"
                   >
                     <span className="truncate">
                       {row.customer_name} - {row.item}
                     </span>
-                    <span className="tabular-nums flex-shrink-0 font-medium">
+                    <span className="tabular-nums flex-shrink-0 font-bold text-ink">
                       {row.amount > 0 ? row.amount.toFixed(0) : "—"}
                     </span>
                   </div>
                 ))
               ) : (
-                <div className="py-6 text-center font-sans text-xs text-muted space-y-1">
+                <div className="py-5 text-center font-sans text-xs text-muted space-y-1 leading-normal">
                   <p className="font-bold text-pencil">Page recorded in ledger</p>
                   <p>Click Open ledger below to review full line items.</p>
                 </div>
