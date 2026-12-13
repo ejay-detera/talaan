@@ -57,6 +57,8 @@ export async function POST(request: NextRequest) {
       .from("stores")
       .select("id")
       .eq("owner_id", authData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
 
     if (!store) {
@@ -161,6 +163,8 @@ export async function POST(request: NextRequest) {
 
           return {
             customer: row.customer,
+            customer_phone: row.customer_phone ?? undefined,
+            customer_email: row.customer_email ?? undefined,
             item: row.item,
             quantity: row.quantity,
             unit_price: row.unit_price,
