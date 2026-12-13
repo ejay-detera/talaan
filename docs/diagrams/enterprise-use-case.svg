@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="1220" viewBox="0 0 1380 1220">
+  <rect width="1380" height="1220" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text x="690" y="40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#000000">Talaan — Enterprise Use Case Diagram</text>
+<text x="690" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#000000">User and automated system roles across notebook bookkeeping, debt follow-up, and governance</text>
+<rect x="295" y="95" width="1040" height="1090" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="309" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Talaan System</text>
+<text x="309" y="137" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Web application, ledger verification, backup pipeline, and administration</text>
+<circle cx="135" cy="356" r="14" fill="none" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="370" x2="135" y2="402" stroke="#000000" stroke-width="2"/>
+<line x1="115" y1="382" x2="155" y2="382" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="402" x2="120" y2="426" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="402" x2="150" y2="426" stroke="#000000" stroke-width="2"/>
+<text x="135" y="446" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Store Owner</text>
+<circle cx="135" cy="781" r="14" fill="none" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="795" x2="135" y2="827" stroke="#000000" stroke-width="2"/>
+<line x1="115" y1="807" x2="155" y2="807" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="827" x2="120" y2="851" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="827" x2="150" y2="851" stroke="#000000" stroke-width="2"/>
+<text x="135" y="871" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">System</text>
+<text x="135" y="891" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Administrator</text>
+<circle cx="135" cy="1021" r="14" fill="none" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="1035" x2="135" y2="1067" stroke="#000000" stroke-width="2"/>
+<line x1="115" y1="1047" x2="155" y2="1047" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="1067" x2="120" y2="1091" stroke="#000000" stroke-width="2"/>
+<line x1="135" y1="1067" x2="150" y2="1091" stroke="#000000" stroke-width="2"/>
+<text x="135" y="1111" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Scheduled</text>
+<text x="135" y="1131" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Automation</text>
+<ellipse cx="545" cy="190" rx="200" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="195.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Sign In &amp; Verify Account</text>
+<ellipse cx="545" cy="280" rx="200" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="285.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Scan &amp; Stage Notebook Page</text>
+<ellipse cx="545" cy="370" rx="200" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="375.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Review &amp; Confirm Ledger</text>
+<ellipse cx="545" cy="460" rx="210" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="465.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Track Utang &amp; Record Payments</text>
+<ellipse cx="545" cy="550" rx="200" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="555.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Send Taglish Reminders</text>
+<ellipse cx="545" cy="640" rx="200" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="645.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Query Ledger Assistant</text>
+<ellipse cx="545" cy="730" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="735.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">View Summary &amp; Export CSV</text>
+<ellipse cx="545" cy="825" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="830.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Inspect Read-Only Ledgers</text>
+<ellipse cx="545" cy="915" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="920.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Review Security Audit Logs</text>
+<ellipse cx="545" cy="1005" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="1010.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Download Encrypted Backup</text>
+<ellipse cx="545" cy="1110" rx="210" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="545" y="1105.3" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#000000">Run Scheduled Backups</text>
+<text x="545" y="1125.3" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#000000">&amp; Demo Cleanup</text>
+<ellipse cx="1080" cy="280" rx="195" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1080" y="285.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Queue Offline Scan</text>
+<ellipse cx="1080" cy="370" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1080" y="375.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Verify Centavo Arithmetic</text>
+<ellipse cx="1080" cy="1005" rx="205" ry="36" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1080" y="1010.6" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#000000">Step-Up Password Check</text>
+<path d="M 195 355 L 345 190" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 365 L 345 280" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 375 L 345 370" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 385 L 335 460" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 395 L 345 550" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 405 L 345 640" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 415 L 340 730" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 810 L 340 825" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 825 L 340 915" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 840 L 340 1005" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 195 1060 L 335 1110" fill="none" stroke="#000000" stroke-width="1.8"/>
+<path d="M 885 280 L 745 280" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-open)"/>
+<text x="815" y="266" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">&lt;&lt;extend&gt;&gt;</text>
+<path d="M 745 370 L 875 370" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-open)"/>
+<text x="810" y="356" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">&lt;&lt;include&gt;&gt;</text>
+<path d="M 750 1005 L 875 1005" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-open)"/>
+<text x="812" y="991" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">&lt;&lt;include&gt;&gt;</text>
+</svg>

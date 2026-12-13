@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1040" viewBox="0 0 1660 1040">
+  <rect width="1660" height="1040" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text x="830" y="40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#000000">Talaan — Cloud Deployment Architecture Diagram</text>
+<text x="830" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#000000">Production and staging cloud topology across Vercel, Supabase, GitHub Actions, and external APIs</text>
+<rect x="35" y="95" width="280" height="900" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="49" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Client &amp; Source Edge</text>
+<text x="49" y="137" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">User browsers and Git repository</text>
+<rect x="55" y="165" width="240" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="175" y="194.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Store Owner Browser</text>
+<text x="175" y="212.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Mobile / Desktop Web App</text>
+<text x="175" y="229.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">IndexedDB Offline Scan Queue</text>
+<text x="175" y="246.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Session Cookies</text>
+<rect x="55" y="305" width="240" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="175" y="334.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">System Admin Browser</text>
+<text x="175" y="352.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Read-Only Oversight Console</text>
+<text x="175" y="369.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Audit Log &amp; Backup Viewer</text>
+<text x="175" y="386.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Step-Up Auth Verification</text>
+<rect x="55" y="760" width="240" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="175" y="794.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">GitHub Repository</text>
+<text x="175" y="812.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Protected main &amp; staging</text>
+<text x="175" y="829.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">SQL Migrations &amp; Source Code</text>
+<text x="175" y="846.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Vercel Git Webhook Trigger</text>
+<rect x="405" y="95" width="510" height="500" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="419" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Vercel Cloud Platform</text>
+<text x="419" y="137" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">TLS 1.3 · Global Edge Network · Serverless Runtime</text>
+<rect x="430" y="165" width="460" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="660" y="198.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Vercel CDN &amp; Edge Proxy</text>
+<text x="660" y="216.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Static Assets, CSP, HSTS &amp; Same-Origin Guard</text>
+<text x="660" y="233.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Session Cookie Refresh &amp; Route Access Control</text>
+<rect x="430" y="290" width="460" height="155" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="660" y="336.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Next.js Serverless Runtime</text>
+<text x="660" y="354.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Web App Rendering &amp; Server Route Handlers</text>
+<text x="660" y="371.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Deterministic Centavo Ledger Engine &amp; Hallucination Guard</text>
+<text x="660" y="388.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">sharp Image Pre-Processor &amp; Zod Validators</text>
+<text x="660" y="405.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">AES-256-GCM PII, Photo &amp; Backup Encryption</text>
+<rect x="430" y="475" width="460" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="660" y="508.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Vercel Cron Scheduler</text>
+<text x="660" y="526.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Daily Encrypted Backup Trigger (18:00 UTC)</text>
+<text x="660" y="543.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Daily Demo Tenant Cleanup Trigger (19:00 UTC)</text>
+<rect x="405" y="675" width="510" height="320" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="419" y="699" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">GitHub Actions Cloud Runners</text>
+<text x="419" y="717" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Automated CI/CD &amp; off-provider disaster recovery</text>
+<rect x="430" y="745" width="215" height="195" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="537.5" y="802.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">CI / CD Pipeline</text>
+<text x="537.5" y="820.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Runs ESLint Checks</text>
+<text x="537.5" y="837.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Runs TypeScript Check</text>
+<text x="537.5" y="854.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Runs Vitest Suite</text>
+<text x="537.5" y="871.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Gates Staging &amp; Main</text>
+<text x="537.5" y="888.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Triggers Vercel Deploy</text>
+<rect x="675" y="745" width="215" height="195" rx="6" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="782.5" y="802.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Off-Provider Backup</text>
+<text x="782.5" y="820.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Daily 02:00 AM PHT</text>
+<text x="782.5" y="837.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Monthly Full + Daily Diff</text>
+<text x="782.5" y="854.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Self-Verifies Checksums</text>
+<text x="782.5" y="871.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Uploads 60-Day</text>
+<text x="782.5" y="888.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Artifacts</text>
+<rect x="1005" y="95" width="620" height="500" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="1019" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Supabase Cloud Platform</text>
+<text x="1019" y="137" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Managed identity, tenant-isolated database &amp; private storage</text>
+<rect x="1035" y="165" width="560" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1315" y="198.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Supabase Auth Service</text>
+<text x="1315" y="216.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Email/Password Auth, OTP Verification &amp; Recovery Links</text>
+<text x="1315" y="233.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">JWT Issuance &amp; Admin Role Metadata Claims</text>
+<rect x="1035" y="290" width="560" height="155" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1315" y="344.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Managed PostgreSQL Database</text>
+<text x="1315" y="362.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Stores, Customers, Catalog Items, Pages, Entries &amp; Audit Logs</text>
+<text x="1315" y="379.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">FORCE Row-Level Security (owner_id Isolation)</text>
+<text x="1315" y="396.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Atomic Ledger Confirm RPC, Sliding Rate Limits &amp; Triggers</text>
+<rect x="1035" y="475" width="560" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1315" y="508.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Private Object Storage</text>
+<text x="1315" y="526.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Notebook Photos Bucket (AES-256-GCM .enc Blobs)</text>
+<text x="1315" y="543.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">System Backups Bucket (Service-Role Only · TLBK Archives)</text>
+<rect x="1005" y="675" width="620" height="320" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="1019" y="699" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">External Cloud Services</text>
+<text x="1019" y="717" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">SSRF-allowlisted outbound HTTPS &amp; TLS relays</text>
+<rect x="1035" y="745" width="560" height="100" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1315" y="780.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Google Gemini API</text>
+<text x="1315" y="798.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">gemini-3.1-flash-lite Primary · gemini-2.5-flash Automatic Failover</text>
+<text x="1315" y="815.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Multimodal Notebook Extraction, Drafts &amp; Assistant Synthesis</text>
+<rect x="1035" y="875" width="265" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1167.5" y="908.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Brevo SMTP Relay</text>
+<text x="1167.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">HTML E-Resibo Receipt Emails</text>
+<text x="1167.5" y="943.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Transactional Auth Delivery</text>
+<rect x="1330" y="875" width="265" height="95" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1462.5" y="908.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">SMS API PH Gateway</text>
+<text x="1462.5" y="926.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Automated Taglish Reminders</text>
+<text x="1462.5" y="943.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Rate-Limited SMS Dispatch</text>
+<path d="M 295 212 L 430 212" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="362" y="202" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" fill="#000000">HTTPS</text>
+<path d="M 295 357 L 362 357 L 362 232 L 430 232" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 660 260 L 660 290" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 660 475 L 660 445" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 295 845 L 430 845" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="362" y="834" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" fill="#000000">Push / PR</text>
+<path d="M 430 785 L 362 785 L 362 535 L 405 535" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="352" y="642" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" text-anchor="end" fill="#000000">Deploy</text>
+<path d="M 890 315 L 952 315 L 952 212 L 1035 212" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="980" y="202" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Auth</text>
+<path d="M 890 367 L 1035 367" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="974" y="355" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">SQL / RPC</text>
+<path d="M 890 420 L 952 420 L 952 520 L 1035 520" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="980" y="508" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">S3 API</text>
+<path d="M 890 395 L 932 395 L 932 635 L 984 635 L 984 795 L 1035 795" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="906" y="625" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle" fill="#000000">HTTPS</text>
+<path d="M 984 795 L 984 922 L 1035 922" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 984 860 L 1462 860 L 1462 875" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 890 815 L 964 815 L 964 550 L 1035 550" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="956" y="696" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="end" fill="#000000">Verify /</text>
+<text x="956" y="710.5" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="end" fill="#000000">Backup</text>
+</svg>

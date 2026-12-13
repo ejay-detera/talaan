@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1170" viewBox="0 0 1680 1170">
+  <rect width="1680" height="1170" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000000" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text x="840" y="40" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#000000">Talaan — Software Component Flow Diagram</text>
+<text x="840" y="64" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#000000">Two-Phase Bookkeeping (Prepare -&gt; Human Confirm -&gt; Act), failover paths, and admin oversight</text>
+<rect x="30" y="90" width="1620" height="305" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="44" y="114" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Phase 1: Capture &amp; Prepare (Unconfirmed Staging)</text>
+<text x="44" y="132" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">AI parses handwriting; deterministic code checks every centavo; balances remain untouched</text>
+<rect x="60" y="175" width="195" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="157.5" y="213.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Store Owner UI</text>
+<text x="157.5" y="231.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Capture / Upload Photo</text>
+<text x="157.5" y="248.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">or Offline Scan Queue</text>
+<rect x="305" y="175" width="210" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="410" y="204.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Image Pre-Processor</text>
+<text x="410" y="222.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Magic-Byte &amp; MIME Check</text>
+<text x="410" y="239.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">25MP Pixel-Bomb Guard</text>
+<text x="410" y="256.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">sharp Optimize</text>
+<rect x="565" y="125" width="210" height="85" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="670" y="153.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Photo Crypto Service</text>
+<text x="670" y="171.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">AES-256-GCM (TLN1)</text>
+<text x="670" y="188.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Save to Private Storage</text>
+<rect x="565" y="240" width="210" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="670" y="269.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">AI Model Client</text>
+<text x="670" y="287.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Google Gemini API</text>
+<text x="670" y="304.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">3.1 Primary -&gt; 2.5 Backup</text>
+<text x="670" y="321.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Zod Schema Validation</text>
+<rect x="840" y="290" width="200" height="85" rx="6" fill="none" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="940" y="318.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Retake Requested</text>
+<text x="940" y="336.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Unreadable Image Flagged</text>
+<text x="940" y="353.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Owner Retake Prompt</text>
+<rect x="840" y="165" width="240" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="960" y="194.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Deterministic Ledger</text>
+<text x="960" y="212.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Row Math (Qty x Price)</text>
+<text x="960" y="229.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Page Sum Discrepancy</text>
+<text x="960" y="246.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Fuzzy Customer Match</text>
+<rect x="1140" y="165" width="230" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1255" y="194.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Staged Database</text>
+<text x="1255" y="212.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Page: Needs Review</text>
+<text x="1255" y="229.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Entries: Unconfirmed</text>
+<text x="1255" y="246.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">(Zero Balance Impact)</text>
+<rect x="1420" y="165" width="200" height="105" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1520" y="203.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Private Photo Storage</text>
+<text x="1520" y="221.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Blob Stored</text>
+<text x="1520" y="238.4" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Served via Auth Proxy</text>
+<path d="M 255 227 L 305 227" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 515 200 L 540 200 L 540 167 L 565 167" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 515 255 L 540 255 L 540 292 L 565 292" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 775 167 L 1110 167 L 1110 130 L 1520 130 L 1520 165" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1320" y="120" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Encrypted Blob</text>
+<path d="M 775 265 L 810 265 L 810 217 L 840 217" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="805" y="205" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Valid JSON</text>
+<path d="M 775 325 L 840 335" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="803" y="355" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Unreadable</text>
+<path d="M 1080 217 L 1140 217" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="30" y="445" width="1620" height="260" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="44" y="469" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Phase 2: Human-in-the-Loop Review &amp; Confirm</text>
+<text x="44" y="487" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Store owner inspects red-margin flags and two-ply proof bar before immutable commit</text>
+<rect x="110" y="520" width="290" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="255" y="554.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Review Workspace UI</text>
+<text x="255" y="572.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Red Margin Discrepancy Gutter</text>
+<text x="255" y="589.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Two-Ply Proof Bar (Written vs Calc)</text>
+<text x="255" y="606.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Customer Link / Create · Edit Rows</text>
+<rect x="490" y="520" width="250" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="615" y="554.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Confirm Validation Gate</text>
+<text x="615" y="572.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Zod Payload &amp; UUID Check</text>
+<text x="615" y="589.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Overpayment &amp; Credit Limit Check</text>
+<text x="615" y="606.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Recompute Centavos</text>
+<rect x="830" y="520" width="270" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="965" y="554.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Atomic Confirm RPC</text>
+<text x="965" y="572.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Row Lock (Double-Tap Safe)</text>
+<text x="965" y="589.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Authoritative SQL Total Recomputation</text>
+<text x="965" y="606.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Mark Confirmed &amp; Immutable</text>
+<rect x="1200" y="520" width="360" height="115" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1380" y="554.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Confirmed Ledger &amp; Audit Trail</text>
+<text x="1380" y="572.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Entries Confirmed (Immutable Triggers)</text>
+<text x="1380" y="589.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">FIFO Aging &amp; Net Utang Balances</text>
+<text x="1380" y="606.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Append-Only Security Audit Logs</text>
+<path d="M 1255 270 L 1255 422 L 255 422 L 255 520" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="740" y="414" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Load Staged Rows</text>
+<path d="M 400 577 L 490 577" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="445" y="565" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Submit</text>
+<path d="M 740 577 L 830 577" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="785" y="565" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Validated</text>
+<path d="M 490 615 L 445 615 L 445 665 L 255 665 L 255 635" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="350" y="685" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Discrepancy / Overpayment Review</text>
+<path d="M 1100 577 L 1200 577" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1150" y="565" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle" fill="#000000">Commit</text>
+<rect x="30" y="755" width="1620" height="355" rx="8" fill="none" stroke="#000000" stroke-width="1.6" stroke-dasharray="9 5"/>
+<text x="44" y="779" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#000000">Phase 3: Act, Backup &amp; Administrative Oversight</text>
+<text x="44" y="797" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#000000">Post-confirmation analytics, guarded AI outputs, encrypted backups, and read-only governance</text>
+<rect x="60" y="855" width="330" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="225" y="908.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Ledger Analytics &amp; Payments</text>
+<text x="225" y="926.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Customer Utang Balances &amp; E-Resibo</text>
+<text x="225" y="943.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Direct Counter Payments</text>
+<text x="225" y="960.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Liquidity Health &amp; Wholesale Margins</text>
+<text x="225" y="977.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Pamalengke Restock &amp; CSV Export</text>
+<rect x="440" y="855" width="350" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="615" y="908.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Reminder &amp; Messaging Flow</text>
+<text x="615" y="926.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Taglish Draft via Gemini API</text>
+<text x="615" y="943.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Deterministic Number Guard + Clamp</text>
+<text x="615" y="960.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Encrypted Draft Storage (AES-256-GCM)</text>
+<text x="615" y="977.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">SMS Gateway / Email Relay / Copy Share</text>
+<rect x="840" y="855" width="360" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1020" y="908.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Conversational Ledger Agent</text>
+<text x="1020" y="926.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Deterministic Tool Queries (No LLM Math)</text>
+<text x="1020" y="943.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Gemini API Response Synthesis</text>
+<text x="1020" y="960.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Hallucination Number Guard</text>
+<text x="1020" y="977.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">(Rejects Fabricated Peso -&gt; Fallback)</text>
+<rect x="1250" y="855" width="370" height="170" rx="6" fill="none" stroke="#000000" stroke-width="1.8"/>
+<text x="1435" y="908.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#000000">Backup &amp; Admin Oversight</text>
+<text x="1435" y="926.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Monthly Full + Daily Diff Archives (TLBK)</text>
+<text x="1435" y="943.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Backup Storage + GitHub Artifacts</text>
+<text x="1435" y="960.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Admin Console (Read-Only Ledgers &amp; Logs)</text>
+<text x="1435" y="977.9" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Step-Up Auth Backup Download</text>
+<path d="M 1380 635 L 1380 822 L 225 822 L 225 855" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 615 822 L 615 855" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1020 822 L 1020 855" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M 1435 822 L 1435 855" fill="none" stroke="#000000" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="30" y="1125" width="1620" height="30" rx="4" fill="none" stroke="#000000" stroke-width="1.2"/>
+<text x="840" y="1139.7" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000000">Solid Arrow = Primary Control / Data Flow     |     Dashed Arrow = Exception / Fallback / Review Loop</text>
+</svg>
