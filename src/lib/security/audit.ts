@@ -30,7 +30,12 @@ export type AuditAction =
   | "backup_verified"
   | "backup_restored"
   | "backup_pruned"
-  | "backup_failed";
+  | "backup_failed"
+  | "admin_access_denied"
+  | "admin_audit_viewed"
+  | "admin_backup_downloaded"
+  | "admin_backup_download_denied"
+  | "admin_store_viewed";
 
 export interface AuditEventInput {
   action: AuditAction;

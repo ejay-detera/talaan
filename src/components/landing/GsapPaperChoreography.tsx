@@ -65,19 +65,6 @@ export function GsapPaperChoreography({
         },
         "-=0.6"
       );
-
-      // 3. Tactile Stamp Press Physics (springy stamp hit)
-      tl.from(
-        ".gsap-stamp",
-        {
-          scale: 1.35,
-          opacity: 0,
-          rotation: -10,
-          duration: 0.5,
-          ease: "back.out(2.2)",
-        },
-        "-=0.3"
-      );
     }, containerRef);
 
     return () => ctx.revert();

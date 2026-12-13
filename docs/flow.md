@@ -126,6 +126,8 @@ Kept in lockstep with [`prd.md`](prd.md) §3:
 | FIFO aging, reviewed overpayments, and credit utilization | Owner bookkeeping | 🟡 Local code and database checks | `0007`, `aging.ts`, Customer Detail, Page Review | Vitest and local Postgres |
 | Brevo email and shared SMS/email limits | Owner bookkeeping | 🟡 Hosted relay verification pending | `0008`, `POST /api/reminders/send-email`, Customer Detail | Mocked transport and local Postgres |
 | Wholesale catalog, actual margins, and restock budget | Owner bookkeeping | 🟡 Local code and database checks | `0007`, `margin.ts`, Store Summary | Vitest and local Postgres |
+| Admin Oversight Console (`/admin`, Audit Logs, Step-Up `.talaan.enc` Download, Read-Only All-User Ledgers) | System Admin (`ADR-0009`) | ✅ (unit/route/build verified; live E2E pending `SUPABASE_SERVICE_ROLE_KEY`) | `src/app/admin/*`, `src/app/api/admin/*`, `src/services/admin/*`, `src/lib/security/admin-auth.ts`, `0009_admin_audit_indexes.sql` | `npm test` (`T-021`–`T-024`), `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| Synthetic 50-Record System Seeder (`npm run seed`, `npm run seed:admin`) | Dev / Staging | ✅ (builder verified; live DB execution pending `SUPABASE_SERVICE_ROLE_KEY`) | `scripts/lib/seed-data.ts`, `scripts/seed-system.ts`, `scripts/seed-admin.ts` | `npm test` (`T-025`) |
 | 19. Shelf Photo Stock Count (Experimental) | Could | ⬜ roadmap | Deferred (`US-08`) | — |
 | 20–23. Voice input, Auto-SMS sending, External payment rails, Credit scoring, Native app | Won't | ❌ out of scope | Excluded by `S-01` §3, §8 | — |
 

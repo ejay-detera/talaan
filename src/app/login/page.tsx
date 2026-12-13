@@ -81,7 +81,7 @@ function LoginForm({
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -92,7 +92,8 @@ function LoginForm({
           "Invalid email or password, or email not yet verified."
         );
       } else {
-        router.push("/dashboard");
+        const isAdmin = data.user?.app_metadata?.role === "admin";
+        router.push(isAdmin ? "/admin" : "/dashboard");
         router.refresh();
       }
     } catch {
@@ -149,13 +150,14 @@ function LoginForm({
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({
+      const verifyRes = await supabase.auth.verifyOtp({
         email: email.trim(),
         token,
         type: "signup",
       });
 
-      if (error) {
+      let verifiedUser = verifyRes.data?.user ?? null;
+      if (verifyRes.error) {
         // Try fallback with type: 'email'
         const fallbackRes = await supabase.auth.verifyOtp({
           email: email.trim(),
@@ -169,9 +171,11 @@ function LoginForm({
           );
           return;
         }
+        verifiedUser = fallbackRes.data?.user ?? null;
       }
 
-      router.push("/dashboard");
+      const isAdmin = verifiedUser?.app_metadata?.role === "admin";
+      router.push(isAdmin ? "/admin" : "/dashboard");
       router.refresh();
     } catch {
       setErrorMessage("Verification error. Please check your code or retry.");

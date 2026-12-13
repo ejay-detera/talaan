@@ -44,6 +44,7 @@ Do **not** write one for reversible implementation detail.
 | `ADR-0006` | Migrate AI Engine to Google Gemini API (`gemini-3.1-flash-lite` Primary + `gemini-2.5-flash` Backup) | Accepted | 2026-12-03 | Foundation `Q6` (SAM Phase 3) | `ADR-0003` (b) | `foundation.md`, `sad.md`, `sdd.md`, `modules/ai-component.md`, `api.md`, `build.md`, `ops.md`, `security.md`, `evidence.md`, `flow.md`, `test-plan.md`, `sprint.md` |
 | [`ADR-0007`](ADR-0007-owner-ledger-aging-and-costs.md) | FIFO aging, unapplied credit, and wholesale cost recognition | Accepted | 2026-12-03 | Owner bookkeeping | — | `foundation.md`, `data-model.md`, `api.md`, `modules/payments-ledger.md` |
 | [`ADR-0008`](ADR-0008-owner-reminder-dispatch.md) | Shared SMS and email reminders | Accepted | 2026-12-03 | Owner reminder delivery and retention | — | `foundation.md`, `security.md`, `api.md`, `ops.md` |
+| [`ADR-0009`](ADR-0009-admin-read-only-oversight.md) | Read-Only System Administration Oversight & Step-Up Backup Download | Accepted | 2026-12-08 | SAM System Administration Oversight | — | `security.md`, `api.md`, `data-model.md`, `flow.md`, `ops.md` |
 
 ## 4. Decision Ownership
 

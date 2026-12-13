@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   export: { limit: 10, windowSeconds: 600 },
   demo_auth: { limit: 5, windowSeconds: 3600 },
   image_read: { limit: 60, windowSeconds: 60 },
+  admin_read: { limit: 60, windowSeconds: 60 },
+  admin_backup_download: { limit: 5, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export interface RateLimitResult {

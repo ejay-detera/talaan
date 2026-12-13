@@ -226,7 +226,7 @@ Policy source: `supabase/migrations/0001_initial_schema.sql` + `0004_security_ha
 
 | Topic | Rule |
 |---|---|
-| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0006` in repo; unique monotonic prefixes) |
+| Location and naming | `supabase/migrations/NNNN_description.sql` (`0001`–`0009` in repo; unique monotonic prefixes) |
 | Direction | Forward-only SQL migrations |
 | Who runs them | Developer via Supabase CLI (`npx supabase db push` / SQL Editor) |
 | Edited after merge? | Never. Add a new migration file |
