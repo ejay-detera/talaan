@@ -2,6 +2,8 @@ export type EntryType = "credit" | "payment" | "cash_sale";
 
 export interface ExtractedRow {
   customer: string;
+  customer_phone?: string;
+  customer_email?: string;
   item: string;
   quantity?: number;
   unit_price?: number;
@@ -51,6 +53,8 @@ export interface ReviewEntry {
   id?: string;
   customer_id?: string | null;
   extracted_customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   customer_name: string;
   item: string;
   quantity?: number | null;
@@ -66,6 +70,8 @@ export interface ReviewEntry {
 export interface ReviewCustomerCandidate {
   id: string;
   name: string;
+  phone_optional?: string | null;
+  email_optional?: string | null;
   credit_limit?: number | null;
   current_balance?: number;
   recent_payments?: Array<{ amount: number; created_at: string }>;
@@ -76,6 +82,8 @@ export interface ConfirmEntryInput {
   id?: string | null;
   customer_id?: string | null;
   new_customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   item: string;
   quantity?: number | null;
   unit_price?: number | null;

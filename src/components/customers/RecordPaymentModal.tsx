@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Check, HandCoins, AlertCircle, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
@@ -30,6 +31,8 @@ export function RecordPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<{ amount: number; excess: number } | null>(null);
+
+  useLockBodyScroll(isOpen);
 
   if (!isOpen) return null;
 
@@ -65,8 +68,11 @@ export function RecordPaymentModal({
       }
 
       onSuccess?.(data.balance);
-      router.refresh();
       onClose();
+      if (Number(data.balance ?? 0) <= 0) {
+        router.push("/customers");
+      }
+      router.refresh();
     } catch (err: unknown) {
       setError((err as Error)?.message || "Network error. Please try again.");
     } finally {
@@ -79,13 +85,13 @@ export function RecordPaymentModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-payment-title"
-      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-hidden"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="relative w-full max-w-sm my-auto bg-sheet rounded-sheet border border-rule shadow-paper-lg overflow-hidden text-pencil font-sans select-none"
+        className="relative w-full max-w-sm bg-sheet rounded-sheet border border-rule shadow-paper-lg overflow-hidden text-pencil font-sans select-none"
       >
         {/* Header Strip */}
         <div className="px-4 py-3 bg-paper border-b border-rule flex items-center justify-between">

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Download, Eye, EyeOff, Lock, X } from "lucide-react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 interface BackupDownloadModalProps {
   filename: string | null;
@@ -13,6 +14,8 @@ export function BackupDownloadModal({ filename, onClose }: BackupDownloadModalPr
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useLockBodyScroll(Boolean(filename));
 
   if (!filename) return null;
 
@@ -70,7 +73,7 @@ export function BackupDownloadModal({ filename, onClose }: BackupDownloadModalPr
       role="dialog"
       aria-modal="true"
       aria-labelledby="backup-download-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-pencil/45 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-pencil/60 px-4 overflow-hidden"
     >
       <div className="w-full max-w-md rounded-sheet bg-sheet border border-rule shadow-paper-lg p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">

@@ -16,8 +16,8 @@ export interface Database {
         Relationships: [];
       };
       store_items: {
-        Row: { store_id: string; normalized_name: string; name: string; unit_price: number; cost_price: number };
-        Insert: Database["public"]["Tables"]["store_items"]["Row"];
+        Row: { store_id: string; normalized_name: string; name: string; unit_price: number; cost_price: number; stock_qty: number };
+        Insert: { store_id: string; normalized_name: string; name: string; unit_price: number; cost_price: number; stock_qty?: number };
         Update: Partial<Database["public"]["Tables"]["store_items"]["Row"]>;
         Relationships: [];
       };
@@ -136,6 +136,8 @@ export interface Database {
           store_id: string;
           customer_id: string | null;
           extracted_customer_name: string | null;
+          extracted_customer_phone: string | null;
+          extracted_customer_email: string | null;
           item: string;
           quantity: number | null;
           unit_price: number | null;
@@ -156,6 +158,8 @@ export interface Database {
           store_id: string;
           customer_id?: string | null;
           extracted_customer_name?: string | null;
+          extracted_customer_phone?: string | null;
+          extracted_customer_email?: string | null;
           item: string;
           quantity?: number | null;
           unit_price?: number | null;
@@ -176,6 +180,8 @@ export interface Database {
           store_id?: string;
           customer_id?: string | null;
           extracted_customer_name?: string | null;
+          extracted_customer_phone?: string | null;
+          extracted_customer_email?: string | null;
           item?: string;
           quantity?: number | null;
           unit_price?: number | null;

@@ -105,3 +105,22 @@ export function formatPamalengkeListText({
 
   return `${header}\n${lines.join("\n")}`;
 }
+
+/** Strips a trailing "Store" word (case-insensitive) and collapses inner whitespace. */
+export function stripStoreSuffix(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(?:\s+|^)store$/i, "")
+    .trim();
+}
+
+/**
+ * Formats a user-entered store name so it always ends with " Store" once.
+ * Returns null when the prefix is empty or exceeds 80 characters.
+ */
+export function formatStoreName(raw: string): string | null {
+  const prefix = stripStoreSuffix(raw);
+  if (!prefix || prefix.length > 80) return null;
+  return `${prefix} Store`;
+}

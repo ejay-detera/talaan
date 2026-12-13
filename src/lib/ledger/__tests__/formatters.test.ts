@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   formatResiboText,
   formatPamalengkeListText,
+  stripStoreSuffix,
+  formatStoreName,
 } from "../formatters";
 import type { CustomerLedgerEntry } from "@/types/ledger";
 import type { RestockItemSummary } from "../summary";
@@ -110,5 +112,21 @@ describe("formatPamalengkeListText", () => {
     });
 
     expect(text).toContain("No fast-moving items recorded for this period.");
+  });
+});
+
+describe("formatStoreName / stripStoreSuffix", () => {
+  it("appends 'Store' once and preserves inner words", () => {
+    expect(formatStoreName("Aling Rosa's Sari-Sari")).toBe("Aling Rosa's Sari-Sari Store");
+    expect(formatStoreName("Aling Rosa's Sari-Sari Store")).toBe("Aling Rosa's Sari-Sari Store");
+    expect(formatStoreName("  Mang   Berto   store  ")).toBe("Mang Berto Store");
+    expect(stripStoreSuffix("Talaan Store")).toBe("Talaan");
+  });
+
+  it("returns null for empty or bare 'Store' names", () => {
+    expect(formatStoreName("")).toBeNull();
+    expect(formatStoreName("   ")).toBeNull();
+    expect(formatStoreName("Store")).toBeNull();
+    expect(formatStoreName("  store ")).toBeNull();
   });
 });

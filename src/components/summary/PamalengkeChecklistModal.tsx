@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Copy, Share2, Printer, Check, ShoppingBag, CheckSquare, RotateCcw } from "lucide-react";
+import { X, Copy, Share2, Printer, Check, ShoppingBag, CheckSquare, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import type { RestockItemSummary } from "@/lib/ledger/summary";
 import { formatPamalengkeListText } from "@/lib/ledger/formatters";
 import { Amount } from "@/components/shared/Amount";
@@ -44,6 +45,14 @@ export function PamalengkeChecklistModal({
   const [listRef] = useAutoAnimate<HTMLDivElement>();
   const [copied, setCopied] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [pageIdx, setPageIdx] = useState(0);
+
+  useLockBodyScroll(isOpen);
+
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(pageIdx, totalPages - 1);
+  const pagedItems = items.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
   function toggleItem(itemKey: string) {
     setCheckedItems((prev) => {
@@ -125,13 +134,13 @@ export function PamalengkeChecklistModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="pamalengke-modal-title"
-      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-pencil/60 flex items-center justify-center p-3 sm:p-4 overflow-hidden print:static print:bg-transparent print:p-0"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="relative w-full max-w-lg my-auto space-y-4"
+        className="relative w-full max-w-md space-y-3"
       >
         {/* Main Paper Sheet Card */}
         <div className="bg-sheet rounded-sheet border border-rule shadow-paper-lg overflow-hidden text-pencil font-sans">
@@ -154,9 +163,9 @@ export function PamalengkeChecklistModal({
           </div>
 
           {/* Main Paper Content Area */}
-          <div className="p-4 sm:p-6 space-y-4 select-none print:p-0">
+          <div className="p-4 sm:p-5 space-y-3 select-none print:p-0">
             {/* Header: Store Name, Subtitle, and Fixed Single-Line Progress Stamp */}
-            <div className="flex items-center justify-between gap-3 border-b border-rule/70 pb-3">
+            <div className="flex items-center justify-between gap-3 border-b border-rule/70 pb-2.5">
               <div className="min-w-0">
                 <h2 className="font-display font-bold text-lg sm:text-xl text-pencil tracking-tight truncate">
                   Wholesale Restock List
@@ -222,27 +231,27 @@ export function PamalengkeChecklistModal({
                   aria-hidden="true"
                 />
 
-                {/* Ruled Notebook Rows */}
-                <div ref={listRef} className="divide-y divide-[#E2E9D8] min-h-[220px] max-h-[360px] overflow-y-auto">
+                {/* Ruled Notebook Rows (Paginated on screen, full on print) */}
+                <div ref={listRef} className="divide-y divide-[#E2E9D8] print:hidden">
                   {items.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-muted font-sans pl-14">
+                    <div className="py-10 text-center text-xs text-muted font-sans pl-14">
                       No confirmed sales transactions in this period.
                     </div>
                   ) : (
-                    items.map((item, idx) => {
+                    pagedItems.map((item, idx) => {
                       const isChecked = !!checkedItems[item.item];
+                      const itemNumber = safePage * pageSize + idx + 1;
                       return (
                         <button
                           key={item.item}
                           type="button"
                           onClick={() => toggleItem(item.item)}
-                          className={`w-full min-h-[50px] flex items-center transition-colors cursor-pointer text-left group ${
+                          className={`w-full min-h-[48px] flex items-center transition-colors cursor-pointer text-left group ${
                             isChecked
                               ? "bg-paper/30"
                               : "hover:bg-white/60"
                           }`}
                         >
-                          {/* Left Gutter (Left of Red Margin): Index / Checkbox */}
                           <div className="w-12 sm:w-14 flex items-center justify-center shrink-0 pr-1">
                             <div
                               className={`w-5 h-5 rounded-xs border-2 flex items-center justify-center transition-all ${
@@ -255,14 +264,13 @@ export function PamalengkeChecklistModal({
                                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                               ) : (
                                 <span className="text-[11px] font-bold text-muted font-sans">
-                                  {idx + 1}
+                                  {itemNumber}
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          {/* Content Area (Right of Red Margin) */}
-                          <div className="flex-1 pl-3 sm:pl-4 pr-3 sm:pr-4 py-2.5 flex items-center justify-between gap-3 min-w-0">
+                          <div className="flex-1 pl-3 sm:pl-4 pr-3 sm:pr-4 py-2 flex items-center justify-between gap-3 min-w-0">
                             <div className="min-w-0">
                               <p
                                 className={`font-bold text-xs sm:text-sm truncate transition-all ${
@@ -274,25 +282,64 @@ export function PamalengkeChecklistModal({
                                 {item.item}
                               </p>
                               <p className="text-[11px] text-muted font-sans">
-                                Need: <strong className="font-bold text-pencil">{item.totalQuantity} pcs</strong> &bull; {item.occurrenceCount} transactions
+                                Need: <strong className="font-bold text-pencil">{item.totalQuantity} pcs</strong> &bull; {item.occurrenceCount} tx
                               </p>
                             </div>
 
-                            {/* Right: Estimated Capital Needed */}
                             <div className="text-right flex-shrink-0">
-                              {item.wholesaleSubtotal == null ? <span className="text-sm text-margin">{item.quantityIncomplete ? "Quantity incomplete" : "Cost missing"}</span> : <Amount
-                                amount={item.wholesaleSubtotal}
-                                size="sm"
-                                className={`font-bold block tabular-nums ${
-                                  isChecked ? "text-muted line-through" : "text-pencil"
-                                }`}
-                              />}
+                              {item.wholesaleSubtotal == null ? (
+                                <span className="text-xs font-semibold text-margin">
+                                  {item.quantityIncomplete ? "Qty incomplete" : "Cost missing"}
+                                </span>
+                              ) : (
+                                <Amount
+                                  amount={item.wholesaleSubtotal}
+                                  size="sm"
+                                  className={`font-bold block tabular-nums ${
+                                    isChecked ? "text-muted line-through" : "text-pencil"
+                                  }`}
+                                />
+                              )}
                             </div>
                           </div>
                         </button>
                       );
                     })
                   )}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="print:hidden px-3 py-1.5 bg-[#F4F7EC] border-t border-[#D5DEC6] flex items-center justify-between text-xs font-sans">
+                    <button
+                      type="button"
+                      onClick={() => setPageIdx((p) => Math.max(0, p - 1))}
+                      disabled={safePage === 0}
+                      className="inline-flex items-center gap-1 min-h-[36px] px-2 font-bold text-pencil disabled:opacity-30 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                    </button>
+                    <span className="font-semibold text-muted tabular-nums">
+                      Page {safePage + 1} of {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPageIdx((p) => Math.min(totalPages - 1, p + 1))}
+                      disabled={safePage >= totalPages - 1}
+                      className="inline-flex items-center gap-1 min-h-[36px] px-2 font-bold text-pencil disabled:opacity-30 cursor-pointer"
+                    >
+                      Next <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Full printable list */}
+                <div className="hidden print:block divide-y divide-[#E2E9D8]">
+                  {items.map((item, idx) => (
+                    <div key={item.item} className="py-2 pl-14 pr-4 flex items-center justify-between gap-3">
+                      <span>{idx + 1}. {item.item} ({item.totalQuantity} pcs)</span>
+                      <span>{item.wholesaleSubtotal == null ? "Cost missing" : `₱${item.wholesaleSubtotal.toFixed(2)}`}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -311,7 +358,7 @@ export function PamalengkeChecklistModal({
           </div>
 
           {/* Action Footer (Hidden on print) */}
-          <div className="print:hidden p-4 bg-paper/80 border-t border-rule grid grid-cols-3 gap-2">
+          <div className="print:hidden p-3 sm:p-3.5 bg-paper/80 border-t border-rule grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={handleCopy}

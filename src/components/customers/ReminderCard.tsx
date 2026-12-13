@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Copy, Share2, Check, RefreshCw, Send, Loader2, Phone, ExternalLink } from "lucide-react";
+import { Copy, Share2, Check, RefreshCw, Send, Loader2, Phone, ExternalLink, Mail, MessageSquare } from "lucide-react";
 import type { ReminderDraft, ReminderTone } from "@/types/ledger";
 import { CustomerPhoneModal } from "./CustomerPhoneModal";
 import { EmailReminder } from "./EmailReminder";
@@ -47,6 +47,7 @@ export function ReminderCard({
   const [pendingSendAfterPhone, setPendingSendAfterPhone] = useState(false);
 
   const [tone, setTone] = useState<ReminderTone>(initialDraft?.tone || "friendly");
+  const [channel, setChannel] = useState<"sms" | "email">("sms");
   const hasDebt = balance > 0;
 
   const [message, setMessage] = useState<string>(() => {
@@ -219,47 +220,88 @@ export function ReminderCard({
           </span>
         </div>
 
-        {/* Note Header: Title & Tone Selector */}
+        {/* Note Header: Title, Channel Tabs & Tone Selector */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="font-display font-bold text-base sm:text-lg text-[#383318] tracking-tight">
               Reminder for {customerName}
             </h2>
-            {phone && (
-              <span className="text-[11px] font-semibold text-[#6E5D1E] font-sans flex items-center gap-1">
-                <Phone className="w-3 h-3" />
-                <span>{phone}</span>
-              </span>
-            )}
+            <div className="inline-flex items-center rounded-row bg-sheet/75 border border-[#EADB85] p-0.5" role="tablist" aria-label="Reminder channel">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={channel === "sms"}
+                onClick={() => setChannel("sms")}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xs text-xs font-bold transition-colors cursor-pointer ${
+                  channel === "sms"
+                    ? "bg-ink text-sheet"
+                    : "text-[#383318] hover:bg-sheet"
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>SMS</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={channel === "email"}
+                onClick={() => setChannel("email")}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xs text-xs font-bold transition-colors cursor-pointer ${
+                  channel === "email"
+                    ? "bg-ink text-sheet"
+                    : "text-[#383318] hover:bg-sheet"
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Email</span>
+              </button>
+            </div>
           </div>
 
-          {/* Tone Selector Pills */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleToneChange("friendly")}
-              className={`px-3.5 py-1.5 rounded-row text-xs font-bold transition-all cursor-pointer paper-press ${
-                tone === "friendly"
-                  ? "bg-ink text-sheet shadow-xs"
-                  : "bg-sheet/80 text-[#383318] border border-[#EADB85] hover:bg-sheet"
-              }`}
-            >
-              Friendly
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToneChange("firm")}
-              className={`px-3.5 py-1.5 rounded-row text-xs font-bold transition-all cursor-pointer paper-press ${
-                tone === "firm"
-                  ? "bg-ink text-sheet shadow-xs"
-                  : "bg-sheet/80 text-[#383318] border border-[#EADB85] hover:bg-sheet"
-              }`}
-            >
-              Firm
-            </button>
-          </div>
+          {channel === "sms" && (
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToneChange("friendly")}
+                  className={`px-3.5 py-1.5 rounded-row text-xs font-bold transition-all cursor-pointer paper-press ${
+                    tone === "friendly"
+                      ? "bg-ink text-sheet shadow-xs"
+                      : "bg-sheet/80 text-[#383318] border border-[#EADB85] hover:bg-sheet"
+                  }`}
+                >
+                  Friendly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToneChange("firm")}
+                  className={`px-3.5 py-1.5 rounded-row text-xs font-bold transition-all cursor-pointer paper-press ${
+                    tone === "firm"
+                      ? "bg-ink text-sheet shadow-xs"
+                      : "bg-sheet/80 text-[#383318] border border-[#EADB85] hover:bg-sheet"
+                  }`}
+                >
+                  Firm
+                </button>
+              </div>
+              {phone && (
+                <span className="text-[11px] font-semibold text-[#6E5D1E] font-sans flex items-center gap-1">
+                  <Phone className="w-3 h-3" aria-hidden="true" />
+                  <span>{phone}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
+        {channel === "email" ? (
+          <EmailReminder
+            customerId={customerId}
+            customerName={customerName}
+            email={emailOptional}
+          />
+        ) : (
+        <>
         {/* Note Instruction & Ruled Handwriting Textarea */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -407,9 +449,12 @@ export function ReminderCard({
             </button>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* Helper Guidance & Edit Phone Trigger Below Note */}
+      {channel === "sms" && (
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-1 text-xs text-muted font-sans">
         <p className="leading-relaxed">
           {phone ? (
@@ -433,9 +478,9 @@ export function ReminderCard({
           <span>{phone ? "Edit Phone" : "Add Phone"}</span>
         </button>
       </div>
+      )}
 
       {/* Customer Phone Modal */}
-      <EmailReminder customerId={customerId} customerName={customerName} email={emailOptional} />
       <CustomerPhoneModal
         isOpen={isPhoneModalOpen}
         onClose={() => {

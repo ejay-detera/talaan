@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listCustomersWithBalances } from "@/services/customers";
 import { AppHeaderNav } from "@/components/shared/AppHeaderNav";
+import { StoreNameHeader } from "@/components/shared/StoreNameHeader";
 import { TotalUtangCard } from "@/components/dashboard/TotalUtangCard";
 import { CustomerList } from "@/components/customers/CustomerList";
 import { AskDrawer } from "@/components/dashboard/AskDrawer";
@@ -21,6 +22,8 @@ export default async function CustomersPage() {
       .from("stores")
       .select("id, name")
       .eq("owner_id", authData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle(),
     listCustomersWithBalances(supabase),
   ]);
@@ -43,14 +46,11 @@ export default async function CustomersPage() {
       {/* Main Content Area: 2-Column Responsive Layout matching Dashboard max-w-5xl */}
       <main className="paper-enter max-w-5xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 space-y-6">
         {/* Store Title & Date Sub-Header */}
-        <header className="space-y-1 select-none">
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-pencil tracking-tight">
-            {storeName}
-          </h1>
-          <p className="text-xs sm:text-sm text-muted font-sans font-medium">
-            Counter Ledger &bull; Customer Credit Directory &bull; {todayFormatted}
-          </p>
-        </header>
+        <StoreNameHeader
+          storeId={storeRes.data?.id}
+          storeName={storeName}
+          subtitle={`Counter Ledger • Customer Credit Directory • ${todayFormatted}`}
+        />
 
         {/* 2-Column Grid: Left Summary Sticky Memo & Guide, Right Customer Directory */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

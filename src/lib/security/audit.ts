@@ -9,33 +9,58 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type AuditAction =
-  | "page_extracted"
-  | "page_confirmed"
-  | "page_image_viewed"
-  | "direct_payment_recorded"
-  | "customer_phone_updated"
-  | "customer_email_updated"
-  | "email_sent"
-  | "email_failed"
-  | "reminder_drafted"
-  | "sms_sent"
-  | "sms_failed"
-  | "ledger_exported"
-  | "demo_auth_used"
-  | "demo_cleanup_run"
-  | "rate_limit_exceeded"
-  | "auth_confirm_failed"
-  | "backup_created"
-  | "backup_verified"
-  | "backup_restored"
-  | "backup_pruned"
-  | "backup_failed"
-  | "admin_access_denied"
-  | "admin_audit_viewed"
-  | "admin_backup_downloaded"
-  | "admin_backup_download_denied"
-  | "admin_store_viewed";
+export const AUDIT_ACTIONS = [
+  "auth_login_succeeded",
+  "auth_login_failed",
+  "auth_signup_requested",
+  "auth_signup_failed",
+  "auth_otp_verified",
+  "auth_otp_failed",
+  "auth_password_reset_requested",
+  "auth_password_updated",
+  "auth_logout",
+  "auth_confirm_succeeded",
+  "auth_confirm_failed",
+  "store_name_updated",
+  "page_extracted",
+  "page_extract_retake",
+  "page_extract_failed",
+  "page_confirmed",
+  "page_confirm_failed",
+  "page_image_viewed",
+  "direct_payment_recorded",
+  "customer_phone_updated",
+  "customer_email_updated",
+  "customer_credit_limit_updated",
+  "inventory_item_saved",
+  "inventory_item_deleted",
+  "entry_cost_recorded",
+  "email_sent",
+  "email_failed",
+  "reminder_drafted",
+  "sms_sent",
+  "sms_failed",
+  "ask_queried",
+  "ask_failed",
+  "ledger_exported",
+  "demo_auth_used",
+  "demo_cleanup_run",
+  "rate_limit_exceeded",
+  "backup_created",
+  "backup_verified",
+  "backup_restored",
+  "backup_pruned",
+  "backup_failed",
+  "admin_access_denied",
+  "admin_audit_viewed",
+  "admin_backup_downloaded",
+  "admin_backup_download_denied",
+  "admin_backups_listed",
+  "admin_stores_listed",
+  "admin_store_viewed",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface AuditEventInput {
   action: AuditAction;

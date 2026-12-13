@@ -2,35 +2,9 @@
 
 import React from "react";
 import { RotateCcw } from "lucide-react";
+import { AUDIT_ACTIONS } from "@/lib/security/audit";
 
-const ACTION_OPTIONS = [
-  "page_extracted",
-  "page_confirmed",
-  "page_image_viewed",
-  "direct_payment_recorded",
-  "customer_phone_updated",
-  "customer_email_updated",
-  "email_sent",
-  "email_failed",
-  "reminder_drafted",
-  "sms_sent",
-  "sms_failed",
-  "ledger_exported",
-  "demo_auth_used",
-  "demo_cleanup_run",
-  "rate_limit_exceeded",
-  "auth_confirm_failed",
-  "backup_created",
-  "backup_verified",
-  "backup_restored",
-  "backup_pruned",
-  "backup_failed",
-  "admin_access_denied",
-  "admin_audit_viewed",
-  "admin_backup_downloaded",
-  "admin_backup_download_denied",
-  "admin_store_viewed",
-];
+const ACTION_OPTIONS = AUDIT_ACTIONS;
 
 interface AuditLogFiltersProps {
   action: string;

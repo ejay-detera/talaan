@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Phone, Loader2, AlertCircle, Check } from "lucide-react";
+import { X, Phone, Mail, Loader2, AlertCircle, Check } from "lucide-react";
+import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
 interface CustomerPhoneModalProps {
   field?: "email" | "phone";
@@ -34,6 +35,8 @@ function CustomerPhoneModalDialog({
   const [phone, setPhone] = useState(initialPhone || "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useLockBodyScroll(true);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,7 +76,7 @@ function CustomerPhoneModalDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="phone-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pencil/40 backdrop-blur-xs animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pencil/60 animate-in fade-in duration-150 select-none overflow-hidden"
     >
       <div className="relative w-full max-w-md bg-[#FFFEF8] rounded-row border border-rule border-l-4 border-l-margin shadow-paper-lg overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header Strip with Binder Holes */}
@@ -129,7 +132,11 @@ function CustomerPhoneModalDialog({
               {field === "email" ? "Email address" : "Mobile phone number"}
             </label>
             <div className="relative">
-              <Phone className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              {field === "email" ? (
+                <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              ) : (
+                <Phone className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              )}
               <input
                 id="customer-phone-input"
                 type={field === "email" ? "email" : "tel"}
@@ -166,7 +173,7 @@ function CustomerPhoneModalDialog({
               ) : (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>Save Phone</span>
+                  <span>{field === "email" ? "Save Email" : "Save Phone"}</span>
                 </>
               )}
             </button>

@@ -32,6 +32,8 @@ export default async function CustomerDetailPage({
       .from("stores")
       .select("name")
       .eq("owner_id", authData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle(),
     getCustomerBalanceDetail(supabase, id),
   ]);

@@ -3,6 +3,55 @@ import { z } from "zod";
 const MAX_MONEY = 99_999_999.99;
 const MAX_ENTRIES_PER_PAGE = 200;
 
+function normalizePhPhoneOrUndefined(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const cleaned = raw.replace(/[\s\-\(\)\.]/g, "");
+  if (/^09\d{9}$/.test(cleaned)) return cleaned;
+  if (/^639\d{9}$/.test(cleaned)) return `0${cleaned.slice(2)}`;
+  if (/^\+639\d{9}$/.test(cleaned)) return `0${cleaned.slice(3)}`;
+  return undefined;
+}
+
+const optionalOcrPhoneSchema = z
+  .unknown()
+  .optional()
+  .transform((val) => normalizePhPhoneOrUndefined(val));
+
+const optionalOcrEmailSchema = z
+  .unknown()
+  .optional()
+  .transform((val) => {
+    if (typeof rawString(val) !== "string") return undefined;
+    const trimmed = String(val).trim().toLowerCase();
+    const res = z.string().email().max(254).safeParse(trimmed);
+    return res.success ? res.data : undefined;
+  });
+
+function rawString(v: unknown): string | undefined {
+  return typeof v === "string" ? v : undefined;
+}
+
+const optionalEditablePhoneSchema = z
+  .string()
+  .trim()
+  .max(32)
+  .optional()
+  .nullable()
+  .transform((val) => (!val ? null : normalizePhPhoneOrUndefined(val) ?? "__INVALID__"))
+  .refine((val) => val !== "__INVALID__", "Invalid Philippine mobile number (09XXXXXXXXX)");
+
+const optionalEditableEmailSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .optional()
+  .nullable()
+  .transform((val) => (!val ? null : val.toLowerCase()))
+  .refine(
+    (val) => val === null || z.string().email().safeParse(val).success,
+    "Invalid email address"
+  );
+
 const optionalUuidSchema = z
   .string()
   .trim()
@@ -23,6 +72,8 @@ export const ExtractedRowRawSchema = z.object({
     .min(1, "Customer name is required")
     .max(100, "Customer name too long")
     .default("Unknown"),
+  customer_phone: optionalOcrPhoneSchema,
+  customer_email: optionalOcrEmailSchema,
   item: z
     .string()
     .trim()
@@ -82,6 +133,8 @@ export const ConfirmEntryInputSchema = z.object({
     .max(100, "Customer name too long")
     .optional()
     .nullable(),
+  customer_phone: optionalEditablePhoneSchema,
+  customer_email: optionalEditableEmailSchema,
   item: z.string().trim().min(1, "Item is required").max(160, "Item too long"),
   quantity: z
     .number()
