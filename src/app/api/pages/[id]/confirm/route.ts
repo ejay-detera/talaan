@@ -60,11 +60,21 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const parseResult = ConfirmPageSchema.safeParse(rawBody);
 
     if (!parseResult.success) {
+      const firstIssue = parseResult.error.issues[0];
+      let friendlyMessage = "Invalid confirmation payload.";
+      if (firstIssue) {
+        if (firstIssue.path[0] === "entries" && typeof firstIssue.path[1] === "number") {
+          const rowNum = firstIssue.path[1] + 2;
+          friendlyMessage = `Row ${rowNum}: ${firstIssue.message}`;
+        } else {
+          friendlyMessage = firstIssue.message;
+        }
+      }
       return NextResponse.json(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Invalid confirmation payload.",
+            message: friendlyMessage,
             details: parseResult.error.flatten(),
           },
         },
