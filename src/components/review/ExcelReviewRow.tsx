@@ -27,6 +27,19 @@ interface ExcelReviewRowProps {
  * Supports inline editing, auto-calculation of Qty * Price, customer matching,
  * credit limit exceedance badges, 24h duplicate payment checks, and deterministic math mismatch resolution.
  */
+export function isValidEditablePhone(raw?: string | null): boolean {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return true;
+  const cleaned = trimmed.replace(/[\s\-\(\)\.]/g, "");
+  return /^(09\d{9}|639\d{9}|\+639\d{9})$/.test(cleaned);
+}
+
+export function isValidEditableEmail(raw?: string | null): boolean {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
 export function ExcelReviewRow({
   index,
   entry,
@@ -46,6 +59,8 @@ export function ExcelReviewRow({
   const isMismatch = checkRowDiscrepancy(qty, price, entry.amount);
   const isPayment = entry.entry_type === "payment";
   const isCredit = entry.entry_type === "credit";
+  const hasInvalidPhone = entry.entry_type !== "cash_sale" && !isValidEditablePhone(entry.customer_phone);
+  const hasInvalidEmail = entry.entry_type !== "cash_sale" && !isValidEditableEmail(entry.customer_email);
   const unusualPrice = !isPayment && price != null && catalogPrice != null && priceAnomaly(price, catalogPrice);
 
   // Match customer candidate to evaluate credit limits and recent 24h counter payments
@@ -138,10 +153,13 @@ export function ExcelReviewRow({
   return (
     <>
       <tr
+        data-row-index={index}
         onClick={onSelect}
         className={`paper-row transition-colors cursor-pointer ${
           isSelected ? "bg-paper/40" : "hover:bg-paper/20"
-        } ${isMismatch && !entry.accept_written ? "bg-[#FFF5F5]" : ""}`}
+        } ${isMismatch && !entry.accept_written ? "bg-[#FFF5F5]" : ""} ${
+          hasInvalidPhone || hasInvalidEmail ? "bg-[#FFF5F5]" : ""
+        }`}
       >
         {/* Row Number Coordinate */}
         <td
@@ -153,8 +171,8 @@ export function ExcelReviewRow({
         </td>
 
         {/* Column A: Customer */}
-        <td className="py-1.5 px-2 border-r border-rule min-w-[230px]">
-          <div className="space-y-1">
+        <td className="py-1.5 px-2 border-r border-rule min-w-[260px]">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               {entry.customer_id ? (
                 <User className="w-3.5 h-3.5 text-ink flex-shrink-0" />
@@ -218,46 +236,86 @@ export function ExcelReviewRow({
             </div>
 
             {entry.entry_type !== "cash_sale" && (
-              <div className="grid grid-cols-2 gap-1 pl-5">
-                <label className="relative flex items-center rounded-row border border-rule bg-paper/40 px-1.5">
-                  <Phone className="h-3 w-3 shrink-0 text-sage" aria-hidden="true" />
-                  <input
-                    type="tel"
-                    value={entry.customer_phone ?? ""}
-                    onFocus={onSelect}
-                    onChange={(e) =>
-                      onUpdate({ ...entry, customer_phone: e.target.value })
-                    }
-                    placeholder="No SMS"
-                    aria-label={`Customer SMS row ${rowNumber}`}
-                    className="h-7 w-full bg-transparent px-1 text-[11px] text-pencil placeholder:text-sage focus:outline-none"
-                  />
-                </label>
-
-                <label
-                  className={`relative flex items-center gap-1 rounded-row border px-1.5 ${
-                    !entry.customer_email?.trim()
-                      ? "border-marker bg-marker/35 text-[#744210]"
-                      : "border-rule bg-paper/40 text-pencil"
-                  }`}
-                >
-                  {!entry.customer_email?.trim() ? (
-                    <AlertTriangle className="h-3 w-3 shrink-0 text-[#B45309]" aria-hidden="true" />
-                  ) : (
-                    <Mail className="h-3 w-3 shrink-0 text-sage" aria-hidden="true" />
+              <div className="space-y-1 pl-5">
+                <div>
+                  <label
+                    className={`flex items-center gap-1.5 rounded-row border px-2 transition-colors ${
+                      hasInvalidPhone
+                        ? "border-2 border-margin bg-[#FFF2F2] ring-2 ring-margin/20"
+                        : "border-rule bg-sheet focus-within:border-ink"
+                    }`}
+                  >
+                    <Phone
+                      className={`h-3.5 w-3.5 shrink-0 ${hasInvalidPhone ? "text-margin" : "text-sage"}`}
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="tel"
+                      value={entry.customer_phone ?? ""}
+                      onFocus={onSelect}
+                      onChange={(e) =>
+                        onUpdate({ ...entry, customer_phone: e.target.value })
+                      }
+                      placeholder="SMS (09XXXXXXXXX)"
+                      aria-invalid={hasInvalidPhone}
+                      aria-label={`Customer SMS row ${rowNumber}`}
+                      className={`h-7 w-full bg-transparent text-[11px] font-medium focus:outline-none ${
+                        hasInvalidPhone ? "text-margin font-bold" : "text-pencil placeholder:text-sage"
+                      }`}
+                    />
+                  </label>
+                  {hasInvalidPhone && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-margin">
+                      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Use 11-digit PH mobile (09XXXXXXXXX)</span>
+                    </p>
                   )}
-                  <input
-                    type="email"
-                    value={entry.customer_email ?? ""}
-                    onFocus={onSelect}
-                    onChange={(e) =>
-                      onUpdate({ ...entry, customer_email: e.target.value })
-                    }
-                    placeholder="No email"
-                    aria-label={`Customer email row ${rowNumber}`}
-                    className="h-7 w-full bg-transparent px-0.5 text-[11px] font-medium placeholder:font-bold placeholder:text-[#744210] focus:outline-none"
-                  />
-                </label>
+                </div>
+
+                <div>
+                  <label
+                    className={`flex items-center gap-1.5 rounded-row border px-2 transition-colors ${
+                      hasInvalidEmail
+                        ? "border-2 border-margin bg-[#FFF2F2] ring-2 ring-margin/20"
+                        : !entry.customer_email?.trim()
+                        ? "border-marker border-l-4 bg-sheet focus-within:border-ink"
+                        : "border-rule bg-sheet focus-within:border-ink"
+                    }`}
+                  >
+                    {hasInvalidEmail ? (
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-margin" aria-hidden="true" />
+                    ) : !entry.customer_email?.trim() ? (
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
+                    ) : (
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-sage" aria-hidden="true" />
+                    )}
+                    <input
+                      type="email"
+                      value={entry.customer_email ?? ""}
+                      onFocus={onSelect}
+                      onChange={(e) =>
+                        onUpdate({ ...entry, customer_email: e.target.value })
+                      }
+                      placeholder="Enter email (optional)..."
+                      aria-invalid={hasInvalidEmail}
+                      aria-label={`Customer email row ${rowNumber}`}
+                      className={`h-7 w-full bg-transparent text-[11px] font-medium focus:outline-none ${
+                        hasInvalidEmail ? "text-margin font-bold" : "text-pencil placeholder:text-sage"
+                      }`}
+                    />
+                    {!entry.customer_email?.trim() && !hasInvalidEmail && (
+                      <span className="shrink-0 rounded-row bg-marker/45 px-1.5 py-0.5 text-[10px] font-bold text-[#744210]">
+                        No email
+                      </span>
+                    )}
+                  </label>
+                  {hasInvalidEmail && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-margin">
+                      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>Enter a valid email address</span>
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>

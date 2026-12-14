@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import { useConfirmLedgerPage } from "@/hooks/useConfirmLedgerPage";
-import { Plus, CheckCircle2, AlertTriangle, PackagePlus, X } from "lucide-react";
+import { Plus, CheckCircle2, AlertCircle, AlertTriangle, PackagePlus, X } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { NotebookStrip } from "./NotebookStrip";
-import { ExcelReviewRow } from "./ExcelReviewRow";
+import { ExcelReviewRow, isValidEditableEmail, isValidEditablePhone } from "./ExcelReviewRow";
 import { TwoPlyProofBar } from "./TwoPlyProofBar";
 import { InventoryItemModal, type InventoryItemRecord } from "@/components/inventory/InventoryItemModal";
 import { MissingContactConfirmModal, type MissingContactCustomer } from "./MissingContactConfirmModal";
@@ -53,6 +53,7 @@ export function ReviewSheet({
     unit_price: number | null;
   } | null>(null);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
 
   const {
@@ -173,7 +174,29 @@ export function ReviewSheet({
     }
   }
 
-  const { confirm, submitting, submitError } = useConfirmLedgerPage(page.id, clearDraft);
+  const { confirm, submitting, submitError, clearSubmitError } = useConfirmLedgerPage(page.id, clearDraft);
+  const activeToastError = clientError || submitError;
+
+  const findFirstInvalidContact = () => {
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (e.entry_type === "cash_sale") continue;
+      const name = (e.customer_name || e.extracted_customer_name || `Row ${i + 2}`).trim();
+      if (!isValidEditablePhone(e.customer_phone)) {
+        return {
+          index: i,
+          message: `Row ${i + 2} (${name}): Phone "${e.customer_phone?.trim()}" must be an 11-digit PH mobile (09XXXXXXXXX).`,
+        };
+      }
+      if (!isValidEditableEmail(e.customer_email)) {
+        return {
+          index: i,
+          message: `Row ${i + 2} (${name}): "${e.customer_email?.trim()}" is not a valid email address.`,
+        };
+      }
+    }
+    return null;
+  };
 
   const handleAddRow = () => {
     updateEntries((prev) => [
@@ -195,6 +218,34 @@ export function ReviewSheet({
 
   return (
     <div className="relative space-y-4 w-full max-w-full min-w-0">
+      {activeToastError && (
+        <div
+          role="alert"
+          className="fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-md flex items-start gap-2.5 rounded-sheet border-2 border-margin bg-sheet px-4 py-3.5 shadow-paper-lg"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-margin" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-margin">
+              Unable to Save Page
+            </p>
+            <p className="mt-0.5 text-xs font-semibold text-pencil break-words">
+              {activeToastError}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setClientError(null);
+              clearSubmitError();
+            }}
+            aria-label="Dismiss error toast"
+            className="flex min-h-10 min-w-10 -my-1.5 -mr-1.5 items-center justify-center rounded-row text-sage hover:bg-paper hover:text-pencil"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Collapsible Notebook Preview Strip */}
       <NotebookStrip imageUrl={imageUrl} />
 
@@ -364,11 +415,13 @@ export function ReviewSheet({
                       })
                     }
                     onSelect={() => setSelectedIdx(idx)}
-                    onUpdate={(updated) =>
+                    onUpdate={(updated) => {
+                      setClientError(null);
+                      clearSubmitError();
                       updateEntries((prev) =>
                         prev.map((item, i) => (i === idx ? updated : item))
-                      )
-                    }
+                      );
+                    }}
                     onRemove={() =>
                       updateEntries((prev) => prev.filter((_, i) => i !== idx))
                     }
@@ -466,6 +519,15 @@ export function ReviewSheet({
         disabledReason={disabledReason}
         onConfirm={() => {
           if (isConfirmDisabled || submitting) return;
+          const invalidContact = findFirstInvalidContact();
+          if (invalidContact) {
+            setClientError(invalidContact.message);
+            setSelectedIdx(invalidContact.index);
+            const rowEl = document.querySelector(`[data-row-index="${invalidContact.index}"]`);
+            rowEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          setClientError(null);
           if (missingContactCustomers.length > 0) {
             setMissingModalOpen(true);
             return;

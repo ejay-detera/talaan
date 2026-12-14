@@ -19,7 +19,7 @@ export function useConfirmLedgerPage(pageId: string, clearDraft: () => void) {
       const res = await fetch(`/api/pages/${pageId}/confirm`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ written_total: writtenTotal, entries: entries.map((entry, index) => ({
-          ...entry, new_customer_name: entry.customer_id ? null : entry.extracted_customer_name,
+          ...entry, new_customer_name: entry.customer_id ? null : (entry.extracted_customer_name || entry.customer_name || null),
           unapplied_amount: amounts[index],
         })) }),
       });
@@ -43,5 +43,5 @@ export function useConfirmLedgerPage(pageId: string, clearDraft: () => void) {
     }
   }
 
-  return { confirm, submitting, submitError };
+  return { confirm, submitting, submitError, clearSubmitError: () => setSubmitError(null) };
 }
