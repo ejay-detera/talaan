@@ -7,6 +7,7 @@ import { BackupsPanel } from "@/components/admin/BackupsPanel";
 export default function AdminBackupsPage() {
   const [summary, setSummary] = useState<SystemBackupsSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +29,7 @@ export default function AdminBackupsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadTick]);
 
   return (
     <div className="space-y-5">
@@ -37,7 +38,7 @@ export default function AdminBackupsPage() {
           Encrypted System Backups
         </h1>
         <p className="text-sm text-muted">
-          Inspect the most recent backup timestamp and download raw .talaan.enc archives stored in private bucket system-backups.
+          Create, inspect, and download encrypted .talaan.enc archives stored in private bucket system-backups.
         </p>
       </header>
 
@@ -53,7 +54,12 @@ export default function AdminBackupsPage() {
         </div>
       )}
 
-      {summary && <BackupsPanel summary={summary} />}
+      {summary && (
+        <BackupsPanel
+          summary={summary}
+          onBackupCreated={() => setReloadTick((n) => n + 1)}
+        />
+      )}
     </div>
   );
 }

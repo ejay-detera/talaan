@@ -303,4 +303,41 @@ describe("POST /api/pages/[id]/confirm (API-02 / T-005)", () => {
     expect(updateArg.phone_optional).toMatch(/^enc:v1:/);
     expect(updateArg.email_optional).toMatch(/^enc:v1:/);
   });
+
+  it("returns 422 with exact spreadsheet row number when a row has an invalid 10-digit phone number", async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValueOnce({
+            data: { id: pageId, status: "needs_review", store_id: "store-1" },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    const req = new NextRequest(`http://localhost/api/pages/${pageId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({
+        written_total: 100,
+        entries: [
+          { item: "Lucky Me", amount: 36, entry_type: "credit", new_customer_name: "Aling Nena", customer_phone: "09215252476" },
+          { item: "Coke", amount: 40, entry_type: "credit", new_customer_name: "Kuya Jun", customer_phone: "09062263620" },
+          { item: "Bayad", amount: 50, entry_type: "payment", new_customer_name: "Mang Jose", customer_phone: "0912345678" },
+        ],
+      }),
+    });
+
+    const res = await POST(req, { params: routeParams });
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.error.code).toBe("VALIDATION_ERROR");
+    expect(json.error.message).toContain("Row 4");
+    expect(json.error.message).toContain("Invalid Philippine mobile number");
+  });
 });

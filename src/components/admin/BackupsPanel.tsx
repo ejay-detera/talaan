@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarClock, Download, HardDrive, ShieldCheck } from "lucide-react";
+import { CalendarClock, DatabaseBackup, Download, HardDrive, ShieldCheck } from "lucide-react";
 import type { BackupArchiveItem, SystemBackupsSummary } from "@/services/admin/backups";
 import { BackupDownloadModal } from "@/components/admin/BackupDownloadModal";
+import { BackupCreateModal } from "@/components/admin/BackupCreateModal";
 
 function formatPht(iso: string): string {
   return new Intl.DateTimeFormat("en-PH", {
@@ -20,12 +21,26 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function BackupsPanel({ summary }: { summary: SystemBackupsSummary }) {
+export function BackupsPanel({
+  summary,
+  onBackupCreated,
+}: {
+  summary: SystemBackupsSummary;
+  onBackupCreated?: () => void;
+}) {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createdBanner, setCreatedBanner] = useState<string | null>(null);
   const { latest, backups, lastBackedUpAt } = summary;
 
   return (
     <div className="space-y-6">
+      {createdBanner && (
+        <div role="status" className="p-4 rounded-sheet bg-sheet border border-paid/40 text-sm font-semibold text-paid">
+          {createdBanner}
+        </div>
+      )}
+
       <section className="rounded-sheet bg-sheet border border-rule shadow-paper p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
@@ -41,21 +56,32 @@ export function BackupsPanel({ summary }: { summary: SystemBackupsSummary }) {
             </p>
           ) : (
             <p className="text-sm text-muted">
-              Private bucket system-backups holds zero .talaan.enc files yet. Run npm run backup or trigger /api/cron/backup to create one.
+              Private bucket system-backups holds zero .talaan.enc files yet. Click Backup Now or run npm run backup.
             </p>
           )}
         </div>
 
-        {latest && (
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => setSelectedFile(latest.filename)}
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-row bg-ink text-sheet text-sm font-semibold shrink-0 cursor-pointer"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-row border border-ink bg-sheet text-ink text-sm font-semibold hover:bg-paper cursor-pointer"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>Download Latest (.talaan.enc)</span>
+            <DatabaseBackup className="w-4 h-4" aria-hidden="true" />
+            <span>Backup Now</span>
           </button>
-        )}
+
+          {latest && (
+            <button
+              type="button"
+              onClick={() => setSelectedFile(latest.filename)}
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-row bg-ink text-sheet text-sm font-semibold cursor-pointer"
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>Download Latest (.talaan.enc)</span>
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="rounded-sheet bg-sheet border border-rule shadow-paper overflow-hidden">
@@ -124,6 +150,16 @@ export function BackupsPanel({ summary }: { summary: SystemBackupsSummary }) {
       <BackupDownloadModal
         filename={selectedFile}
         onClose={() => setSelectedFile(null)}
+      />
+
+      <BackupCreateModal
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(filename) => {
+          setCreateOpen(false);
+          setCreatedBanner(`Encrypted backup created and verified: ${filename}`);
+          onBackupCreated?.();
+        }}
       />
     </div>
   );
