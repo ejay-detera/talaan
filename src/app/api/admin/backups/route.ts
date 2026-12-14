@@ -135,7 +135,10 @@ export async function POST(request: Request) {
     );
   } catch (err: unknown) {
     const rawMsg = err instanceof Error ? err.message : "";
-    const userMessage = rawMsg.includes("BACKUP_ENCRYPTION_KEY")
+    const firstZodIssue = err instanceof z.ZodError ? err.issues[0] : null;
+    const userMessage = firstZodIssue
+      ? `Backup schema validation failed at ${firstZodIssue.path.join(".")}: ${firstZodIssue.message}`
+      : rawMsg.includes("BACKUP_ENCRYPTION_KEY")
       ? "Server backup encryption key is missing or invalid in environment configuration."
       : rawMsg.includes("Failed to upload backup archive")
       ? "Failed to upload encrypted archive to private storage bucket system-backups."

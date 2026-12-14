@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+const pgUuid = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Valid UUID required");
+
 export const BackupTypeSchema = z.enum(["full", "differential"]);
 export type BackupType = z.infer<typeof BackupTypeSchema>;
 
@@ -13,15 +17,15 @@ export const LedgerChecksumSchema = z.object({
 export type LedgerChecksum = z.infer<typeof LedgerChecksumSchema>;
 
 export const StoreBackupRowSchema = z.object({
-  id: z.string().uuid(),
-  owner_id: z.string().uuid(),
+  id: pgUuid,
+  owner_id: pgUuid,
   name: z.string().min(1),
   created_at: z.string(),
 });
 
 export const CustomerBackupRowSchema = z.object({
-  id: z.string().uuid(),
-  store_id: z.string().uuid(),
+  id: pgUuid,
+  store_id: pgUuid,
   name: z.string().min(1),
   normalized_name: z.string(),
   phone_optional: z.string().nullable(),
@@ -31,8 +35,8 @@ export const CustomerBackupRowSchema = z.object({
 });
 
 export const PageBackupRowSchema = z.object({
-  id: z.string().uuid(),
-  store_id: z.string().uuid(),
+  id: pgUuid,
+  store_id: pgUuid,
   image_path: z.string(),
   page_date: z.string().nullable(),
   written_total: z.number().nullable(),
@@ -47,10 +51,10 @@ export const PageBackupRowSchema = z.object({
 });
 
 export const EntryBackupRowSchema = z.object({
-  id: z.string().uuid(),
-  page_id: z.string().uuid().nullable(),
-  store_id: z.string().uuid(),
-  customer_id: z.string().uuid().nullable(),
+  id: pgUuid,
+  page_id: pgUuid.nullable(),
+  store_id: pgUuid,
+  customer_id: pgUuid.nullable(),
   extracted_customer_name: z.string().nullable(),
   extracted_customer_phone: z.string().nullable().optional(),
   extracted_customer_email: z.string().nullable().optional(),
@@ -59,7 +63,7 @@ export const EntryBackupRowSchema = z.object({
   unit_price: z.number().nullable(),
   amount: z.number().nonnegative(),
   unapplied_amount: z.number().nullable().optional(),
-  application_source_id: z.string().uuid().nullable().optional(),
+  application_source_id: pgUuid.nullable().optional(),
   cost_price: z.number().nullable().optional(),
   entry_type: z.enum(["credit", "payment", "cash_sale"]),
   line_discrepancy: z.boolean(),
@@ -70,9 +74,9 @@ export const EntryBackupRowSchema = z.object({
 });
 
 export const ReminderBackupRowSchema = z.object({
-  id: z.string().uuid(),
-  store_id: z.string().uuid(),
-  customer_id: z.string().uuid(),
+  id: pgUuid,
+  store_id: pgUuid,
+  customer_id: pgUuid,
   tone: z.enum(["friendly", "firm"]),
   message: z.string().min(1),
   model: z.string(),
@@ -80,10 +84,10 @@ export const ReminderBackupRowSchema = z.object({
 });
 
 export const AuditLogBackupRowSchema = z.object({
-  id: z.string().uuid(),
+  id: pgUuid,
   occurred_at: z.string(),
-  actor_id: z.string().uuid().nullable(),
-  store_id: z.string().uuid().nullable(),
+  actor_id: pgUuid.nullable(),
+  store_id: pgUuid.nullable(),
   action: z.string().min(1),
   target_type: z.string().nullable(),
   target_id: z.string().nullable(),
@@ -104,18 +108,18 @@ export const BackupTablesSchema = z.object({
   entries: z.array(EntryBackupRowSchema),
   reminders: z.array(ReminderBackupRowSchema),
   audit_logs: z.array(AuditLogBackupRowSchema),
-  store_items: z.array(z.object({ store_id: z.string().uuid(), normalized_name: z.string(), name: z.string(), unit_price: z.number(), cost_price: z.number(), stock_qty: z.number().optional() })).optional(),
-  entry_costs: z.array(z.object({ entry_id: z.string().uuid(), cost_price: z.number(), receipt_reference: z.string() })).optional(),
-  reminder_dispatches: z.array(z.object({ customer_id: z.string().uuid(), id: z.string().uuid(), balance_cycle: z.string(),
+  store_items: z.array(z.object({ store_id: pgUuid, normalized_name: z.string(), name: z.string(), unit_price: z.number(), cost_price: z.number(), stock_qty: z.number().optional() })).optional(),
+  entry_costs: z.array(z.object({ entry_id: pgUuid, cost_price: z.number(), receipt_reference: z.string() })).optional(),
+  reminder_dispatches: z.array(z.object({ customer_id: pgUuid, id: pgUuid, balance_cycle: z.string(),
     channel: z.enum(["sms", "email"]), status: z.enum(["reserved", "submitted", "failed", "unknown"]), created_at: z.string() })).optional(),
 });
 export type BackupTables = z.infer<typeof BackupTablesSchema>;
 
 export const BackupManifestSchema = z.object({
   version: z.literal(1),
-  backup_id: z.string().uuid(),
+  backup_id: pgUuid,
   backup_type: BackupTypeSchema,
-  base_backup_id: z.string().uuid().nullable(),
+  base_backup_id: pgUuid.nullable(),
   base_backup_at: z.string().nullable(),
   created_at: z.string(),
   include_storage: z.boolean(),
