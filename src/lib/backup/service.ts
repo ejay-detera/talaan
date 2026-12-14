@@ -138,29 +138,52 @@ async function exportAllTables(admin: SupabaseClient<Database>): Promise<BackupT
 
   return BackupTablesSchema.parse({
     stores,
-    customers,
+    customers: customers.map((c) => {
+      const row = c as Record<string, unknown>;
+      return {
+        ...row,
+        credit_limit: row.credit_limit != null ? Number(row.credit_limit) : null,
+      };
+    }),
     pages: pages.map((p) => {
       const row = p as Record<string, unknown>;
       return {
         ...row,
-        written_total: row.written_total !== null ? Number(row.written_total) : null,
+        written_total: row.written_total != null ? Number(row.written_total) : null,
         computed_total: Number(row.computed_total),
+        latency_ms: row.latency_ms != null ? Number(row.latency_ms) : null,
       };
     }),
     entries: entries.map((e) => {
       const row = e as Record<string, unknown>;
       return {
         ...row,
-        quantity: row.quantity !== null ? Number(row.quantity) : null,
-        unit_price: row.unit_price !== null ? Number(row.unit_price) : null,
+        quantity: row.quantity != null ? Number(row.quantity) : null,
+        unit_price: row.unit_price != null ? Number(row.unit_price) : null,
         amount: Number(row.amount),
+        unapplied_amount: row.unapplied_amount != null ? Number(row.unapplied_amount) : null,
+        cost_price: row.cost_price != null ? Number(row.cost_price) : null,
         confidence: Number(row.confidence),
       };
     }),
     reminders: [],
     audit_logs,
-    store_items,
-    entry_costs,
+    store_items: store_items.map((item) => {
+      const row = item as Record<string, unknown>;
+      return {
+        ...row,
+        unit_price: Number(row.unit_price),
+        cost_price: Number(row.cost_price),
+        stock_qty: row.stock_qty != null ? Number(row.stock_qty) : undefined,
+      };
+    }),
+    entry_costs: entry_costs.map((ec) => {
+      const row = ec as Record<string, unknown>;
+      return {
+        ...row,
+        cost_price: Number(row.cost_price),
+      };
+    }),
     reminder_dispatches,
   });
 }
