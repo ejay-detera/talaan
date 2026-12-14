@@ -180,9 +180,9 @@ describe("Monthly Full + Daily Differential Backup & Restore Service (SAM Phase 
   });
 
   it("coerces PostgREST stringified numeric columns across customers, entries, store_items, and entry_costs during backup export", async () => {
-    const storeId = "11111111-1111-4111-8111-111111111111";
-    const custId = "22222222-2222-4222-8222-222222222222";
-    const entryId = "33333333-3333-4333-8333-333333333333";
+    const storeId = "00000000-0000-0000-0000-000000000001";
+    const custId = "00000000-0000-0000-0000-000000000002";
+    const entryId = "00000000-0000-0000-0000-000000000003";
 
     const tableData: Record<string, unknown[]> = {
       stores: [{ id: storeId, owner_id: custId, name: "Store A", created_at: "2026-12-01T00:00:00Z" }],
