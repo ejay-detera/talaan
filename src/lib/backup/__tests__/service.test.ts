@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import crypto from "node:crypto";
 import {
+  createSystemBackup,
   resolveBackupPlan,
   selectBackupChainObjectsToPrune,
   restoreSystemBackup,
@@ -176,5 +177,51 @@ describe("Monthly Full + Daily Differential Backup & Restore Service (SAM Phase 
         dryRun: true,
       })
     ).rejects.toThrow(/base_backup_id/);
+  });
+
+  it("coerces PostgREST stringified numeric columns across customers, entries, store_items, and entry_costs during backup export", async () => {
+    const storeId = "11111111-1111-4111-8111-111111111111";
+    const custId = "22222222-2222-4222-8222-222222222222";
+    const entryId = "33333333-3333-4333-8333-333333333333";
+
+    const tableData: Record<string, unknown[]> = {
+      stores: [{ id: storeId, owner_id: custId, name: "Store A", created_at: "2026-12-01T00:00:00Z" }],
+      customers: [{ id: custId, store_id: storeId, name: "Aling Nena", normalized_name: "aling nena", phone_optional: null, email_optional: null, credit_limit: "500.00", created_at: "2026-12-01T00:00:00Z" }],
+      pages: [],
+      entries: [{ id: entryId, page_id: null, store_id: storeId, customer_id: custId, extracted_customer_name: "Aling Nena", extracted_customer_phone: null, extracted_customer_email: null, item: "Sardinas", quantity: "2", unit_price: "25.00", amount: "50.00", unapplied_amount: "0.00", cost_price: "21.00", entry_type: "credit", line_discrepancy: false, confidence: "1.0", needs_review: false, confirmed_by_user: true, created_at: "2026-12-01T00:00:00Z" }],
+      audit_logs: [],
+      store_items: [{ store_id: storeId, normalized_name: "sardinas", name: "Sardinas", unit_price: "25.00", cost_price: "21.00", stock_qty: "10" }],
+      entry_costs: [{ entry_id: entryId, cost_price: "21.00", receipt_reference: "OR-1" }],
+      reminder_dispatches: [],
+    };
+
+    const mockAdmin = {
+      rpc: async () => ({ error: null }),
+      from: (table: string) => {
+        const chain = {
+          select: () => chain,
+          order: () => chain,
+          range: async () => ({ data: tableData[table] ?? [], error: null }),
+          insert: async () => ({ error: null }),
+        };
+        return chain;
+      },
+      storage: {
+        from: () => ({
+          list: async () => ({ data: [], error: null }),
+          upload: async () => ({ error: null }),
+        }),
+      },
+    };
+
+    const res = await createSystemBackup({
+      admin: mockAdmin as never,
+      requestedType: "full",
+      includeStorage: false,
+      uploadToBucket: false,
+    });
+
+    expect(res.verified).toBe(true);
+    expect(res.manifest.ledger_checksum.confirmed_credit_centavos).toBe(5000);
   });
 });
