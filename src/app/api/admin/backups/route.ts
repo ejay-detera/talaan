@@ -134,9 +134,20 @@ export async function POST(request: Request) {
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
+    const rawMsg = err instanceof Error ? err.message : "";
+    const userMessage = rawMsg.includes("BACKUP_ENCRYPTION_KEY")
+      ? "Server backup encryption key is missing or invalid in environment configuration."
+      : rawMsg.includes("Failed to upload backup archive")
+      ? "Failed to upload encrypted archive to private storage bucket system-backups."
+      : rawMsg.includes("Failed exporting table")
+      ? "Failed to read store ledger tables during backup export."
+      : rawMsg.includes("Failed expiring reminders")
+      ? "Failed running reminder retention cleanup before backup."
+      : "Unable to create encrypted backup archive.";
+
     return safeErrorResponse(
       "SERVER_ERROR",
-      "Unable to create encrypted backup archive.",
+      userMessage,
       500,
       { route: "/api/admin/backups", err }
     );

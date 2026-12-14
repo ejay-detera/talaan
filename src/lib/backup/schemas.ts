@@ -52,6 +52,8 @@ export const EntryBackupRowSchema = z.object({
   store_id: z.string().uuid(),
   customer_id: z.string().uuid().nullable(),
   extracted_customer_name: z.string().nullable(),
+  extracted_customer_phone: z.string().nullable().optional(),
+  extracted_customer_email: z.string().nullable().optional(),
   item: z.string().min(1),
   quantity: z.number().nullable(),
   unit_price: z.number().nullable(),
