@@ -211,4 +211,67 @@ describe("/api/catalog", () => {
       expect.anything()
     );
   });
+
+  it("POST kind=items bulk upserts deduplicated items and logs inventory_item_saved", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "owner-1" } } });
+    const returnedItems = [
+      {
+        store_id: STORE_ID,
+        name: "Lucky Me",
+        normalized_name: "lucky me",
+        unit_price: 12,
+        cost_price: 9.5,
+        stock_qty: 20,
+      },
+      {
+        store_id: STORE_ID,
+        name: "Coke Mismo",
+        normalized_name: "coke mismo",
+        unit_price: 20,
+        cost_price: 16,
+        stock_qty: 12,
+      },
+    ];
+    const upsertChain = {
+      upsert: vi.fn().mockReturnThis(),
+      select: vi.fn().mockResolvedValue({ data: returnedItems, error: null }),
+    };
+    mocks.from.mockReturnValueOnce(upsertChain);
+
+    const req = new NextRequest("http://localhost/api/catalog", {
+      method: "POST",
+      body: JSON.stringify({
+        kind: "items",
+        store_id: STORE_ID,
+        items: [
+          { name: "Lucky Me", unit_price: 12, cost_price: 9.5, stock_qty: 20 },
+          { name: "lucky me", unit_price: 12, cost_price: 9.5, stock_qty: 20 },
+          { name: "Coke Mismo", unit_price: 20, cost_price: 16, stock_qty: 12 },
+        ],
+      }),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.success).toBe(true);
+    expect(json.items).toHaveLength(2);
+    expect(upsertChain.upsert).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ normalized_name: "lucky me" }),
+        expect.objectContaining({ normalized_name: "coke mismo" }),
+      ],
+      expect.objectContaining({ onConflict: "store_id,normalized_name" })
+    );
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "inventory_item_saved",
+        actorId: "owner-1",
+        storeId: STORE_ID,
+        status: "success",
+      }),
+      expect.anything()
+    );
+  });
 });

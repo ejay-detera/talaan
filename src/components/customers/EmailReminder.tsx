@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Mail, Send, Eye, Loader2, Check, ReceiptText } from "lucide-react";
 import { CustomerPhoneModal } from "./CustomerPhoneModal";
+import { toast } from "@/lib/toast";
 import type { ReceiptEmailItem } from "@/lib/ledger/reminder";
 
 interface ReceiptPreview {
@@ -51,7 +52,9 @@ export function EmailReminder({
       const result = await response.json();
       setQuota(result);
       if (!response.ok) {
-        setStatus(result.error?.message || "Email reminder is unavailable.");
+        const msg = result.error?.message || "Email reminder is unavailable.";
+        setStatus(msg);
+        toast.error(msg);
         if (result.error?.code === "PREVIEW_CHANGED" || result.error?.code === "FAILED") {
           key.current = undefined;
           setPreview(null);
@@ -60,15 +63,19 @@ export function EmailReminder({
         key.current = undefined;
         setPreview(null);
         setStatus("Receipt email submitted.");
+        toast.success(`Email receipt sent to ${customerName}.`);
       } else {
         setPreview({
           message: result.message,
           receipt: result.receipt,
           token: result.preview_token,
         });
+        toast.info("Receipt preview ready. Click Send Email to send.");
       }
     } catch {
-      setStatus("Unable to reach Talaan. Check the send status before retrying.");
+      const msg = "Unable to reach Talaan. Check the send status before retrying.";
+      setStatus(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }

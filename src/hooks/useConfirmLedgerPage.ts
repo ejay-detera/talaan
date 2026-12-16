@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/lib/toast";
 import type { ReviewEntry } from "@/types/ledger";
 
 interface Overpayment { row: number; unapplied_amount: number }
@@ -29,15 +30,24 @@ export function useConfirmLedgerPage(pageId: string, clearDraft: () => void) {
           const excess: Overpayment = error;
           setReview({ snapshot, amounts: { ...amounts, [excess.row]: excess.unapplied_amount } });
           const paid = entries[excess.row].amount - excess.unapplied_amount;
-          setSubmitError(`Row ${excess.row + 2} applies ₱${paid.toFixed(2)} and holds ₱${excess.unapplied_amount.toFixed(2)} as unapplied credit. Review the split, then confirm again to save.`);
-        } else setSubmitError(error?.message || "Failed to confirm page.");
+          const msg = `Row ${excess.row + 2} applies ₱${paid.toFixed(2)} and holds ₱${excess.unapplied_amount.toFixed(2)} as unapplied credit. Review the split, then confirm again to save.`;
+          setSubmitError(msg);
+          toast.warning(msg);
+        } else {
+          const msg = error?.message || "Failed to confirm page.";
+          setSubmitError(msg);
+          toast.error(msg);
+        }
         return;
       }
       clearDraft();
+      toast.success("Page confirmed and saved to ledger.");
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setSubmitError("Network error while confirming. Please try again.");
+      const msg = "Network error while confirming. Please try again.";
+      setSubmitError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

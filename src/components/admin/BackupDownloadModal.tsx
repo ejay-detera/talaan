@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Download, Eye, EyeOff, Lock, X } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { toast } from "@/lib/toast";
 
 interface BackupDownloadModalProps {
   filename: string | null;
@@ -47,7 +48,9 @@ export function BackupDownloadModal({ filename, onClose }: BackupDownloadModalPr
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
-        setError(errJson?.error?.message || "Verification failed. Please retry.");
+        const msg = errJson?.error?.message || "Verification failed. Please retry.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -60,9 +63,12 @@ export function BackupDownloadModal({ filename, onClose }: BackupDownloadModalPr
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
+      toast.success(`Downloaded encrypted backup ${filename}`);
       handleClose();
     } catch {
-      setError("Network error while downloading archive.");
+      const msg = "Network error while downloading archive.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

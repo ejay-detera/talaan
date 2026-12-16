@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import type { SystemBackupsSummary } from "@/services/admin/backups";
 import { BackupsPanel } from "@/components/admin/BackupsPanel";
+import { toast } from "@/lib/toast";
 
 export default function AdminBackupsPage() {
   const [summary, setSummary] = useState<SystemBackupsSummary | null>(null);
@@ -16,14 +17,20 @@ export default function AdminBackupsPage() {
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setError(data?.error?.message || "Unable to load backups.");
+          const msg = data?.error?.message || "Unable to load backups.";
+          setError(msg);
+          toast.error(msg);
         } else {
           setError(null);
           setSummary(data);
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Network error while loading backup history.");
+        if (!cancelled) {
+          const msg = "Network error while loading backup history.";
+          setError(msg);
+          toast.error(msg);
+        }
       });
 
     return () => {

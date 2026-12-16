@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { Copy, Share2, Check, RefreshCw, Send, Loader2, Phone, ExternalLink, Mail, MessageSquare } from "lucide-react";
 import type { ReminderDraft, ReminderTone } from "@/types/ledger";
+import { toast } from "@/lib/toast";
 import { CustomerPhoneModal } from "./CustomerPhoneModal";
 import { EmailReminder } from "./EmailReminder";
 
@@ -83,13 +84,16 @@ export function ReminderCard({
       if (!res.ok) {
         // Fallback to local deterministic draft template if backend error
         setMessage(getDefaultDraft(customerName, balance, targetTone));
+        toast.info("Loaded offline reminder template.");
         return;
       }
 
       setMessage(data.reminder.message);
+      toast.success("Reminder draft updated.");
     } catch {
       // Fallback cleanly without blocking user
       setMessage(getDefaultDraft(customerName, balance, targetTone));
+      toast.info("Loaded offline reminder template.");
     } finally {
       setIsGenerating(false);
     }
@@ -106,9 +110,10 @@ export function ReminderCard({
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
+      toast.info("Reminder message copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      toast.error("Unable to copy message.");
     }
   }
 
@@ -131,9 +136,10 @@ export function ReminderCard({
   async function triggerSmsSend(targetPhone: string) {
     if (!message) return;
     if (message.length > 160) {
-      setSmsError(
-        "Message exceeds maximum length of 160 characters. Please trim the message or open your phone's text app."
-      );
+      const msg =
+        "Message exceeds maximum length of 160 characters. Please trim the message or open your phone's text app.";
+      setSmsError(msg);
+      toast.warning(msg);
       return;
     }
     setIsSendingSms(true);
@@ -155,15 +161,21 @@ export function ReminderCard({
       const data = await res.json();
       if (!res.ok) {
         if (data.error?.code === "SMS_GATEWAY_ERROR" || data.error?.code === "FAILED") smsRequest.current = undefined;
-        setSmsError(data?.error?.message || "Failed to dispatch SMS.");
+        const msg = data?.error?.message || "Failed to dispatch SMS.";
+        setSmsError(msg);
+        toast.error(msg);
         return;
       }
 
       smsRequest.current = undefined;
-      setSmsSentSuccess(`SMS submitted to ${targetPhone}. ${data.remaining ?? ""} sends remaining.`);
+      const msg = `SMS submitted to ${targetPhone}. ${data.remaining ?? ""} sends remaining.`;
+      setSmsSentSuccess(msg);
+      toast.success(msg);
       setTimeout(() => setSmsSentSuccess(null), 6000);
     } catch {
-      setSmsError("Network issue dispatching SMS. You can open your phone text app below.");
+      const msg = "Network issue dispatching SMS. You can open your phone text app below.";
+      setSmsError(msg);
+      toast.error(msg);
     } finally {
       setIsSendingSms(false);
     }

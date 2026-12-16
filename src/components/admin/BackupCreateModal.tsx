@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { DatabaseBackup, Eye, EyeOff, Lock, X } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { toast } from "@/lib/toast";
 
 interface BackupCreateModalProps {
   isOpen: boolean;
@@ -49,14 +50,20 @@ export function BackupCreateModal({
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(json?.error?.message || "Backup creation failed. Please retry.");
+        const msg = json?.error?.message || "Backup creation failed. Please retry.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setPassword("");
       setError(null);
-      onCreated(json?.filename || "encrypted backup");
+      const name = json?.filename || "encrypted backup";
+      toast.success(`Encrypted backup created: ${name}`);
+      onCreated(name);
     } catch {
-      setError("Network error while creating encrypted backup.");
+      const msg = "Network error while creating encrypted backup.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

@@ -40,6 +40,7 @@ export const metadata: Metadata = {
 
 import { SystemBackground } from "@/components/shared/SystemBackground";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
+import { ToastViewport } from "@/components/shared/ToastViewport";
 
 export default function RootLayout({
   children,
@@ -58,6 +59,7 @@ export default function RootLayout({
           <div className="relative z-10 flex-1 flex flex-col w-full max-w-full min-w-0">
             {children}
           </div>
+          <ToastViewport />
         </SmoothScrollProvider>
       </body>
     </html>

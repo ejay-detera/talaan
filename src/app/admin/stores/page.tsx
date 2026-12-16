@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import type { AdminStoreSummary } from "@/services/admin/ledgers";
 import { StoresTable } from "@/components/admin/StoresTable";
+import { toast } from "@/lib/toast";
 
 export default function AdminStoresPage() {
   const [stores, setStores] = useState<AdminStoreSummary[] | null>(null);
@@ -15,14 +16,20 @@ export default function AdminStoresPage() {
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setError(data?.error?.message || "Unable to load stores.");
+          const msg = data?.error?.message || "Unable to load stores.";
+          setError(msg);
+          toast.error(msg);
         } else {
           setError(null);
           setStores(data.stores ?? []);
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Network error while loading user stores.");
+        if (!cancelled) {
+          const msg = "Network error while loading user stores.";
+          setError(msg);
+          toast.error(msg);
+        }
       });
 
     return () => {

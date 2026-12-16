@@ -2,13 +2,15 @@
 
 import React, { useState } from "react";
 import { useConfirmLedgerPage } from "@/hooks/useConfirmLedgerPage";
-import { Plus, CheckCircle2, AlertCircle, AlertTriangle, PackagePlus, X } from "lucide-react";
+import { Plus, CheckCircle2, AlertTriangle, PackagePlus, X } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { NotebookStrip } from "./NotebookStrip";
 import { ExcelReviewRow, isValidEditableEmail, isValidEditablePhone } from "./ExcelReviewRow";
 import { TwoPlyProofBar } from "./TwoPlyProofBar";
 import { InventoryItemModal, type InventoryItemRecord } from "@/components/inventory/InventoryItemModal";
 import { MissingContactConfirmModal, type MissingContactCustomer } from "./MissingContactConfirmModal";
+import { BulkAddInventoryModal, type BulkSaveItemPayload } from "./BulkAddInventoryModal";
+import { toast } from "@/lib/toast";
 import { useReviewDraft } from "@/hooks/useReviewDraft";
 import { computePageTotals, checkRowDiscrepancy, toCentavos, toPesos } from "@/lib/ledger/math";
 import { normalizeItemName } from "@/lib/ledger/margin";
@@ -53,7 +55,8 @@ export function ReviewSheet({
     unit_price: number | null;
   } | null>(null);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
-  const [clientError, setClientError] = useState<string | null>(null);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
 
   const {
@@ -88,6 +91,25 @@ export function ReviewSheet({
     },
     []
   );
+
+  const missingInventoryForConfirm = entries.reduce<
+    Array<{ key: string; name: string; unit_price: number | null }>
+  >((acc, entry) => {
+    if (entry.entry_type === "payment") return acc;
+    const trimmed = entry.item.trim();
+    if (!trimmed) return acc;
+    const key = normalizeItemName(trimmed);
+    if (prices.has(key) || acc.some((item) => item.key === key)) return acc;
+    const derivedPrice =
+      entry.unit_price ??
+      (entry.quantity && entry.quantity > 0
+        ? Number((entry.amount / entry.quantity).toFixed(2))
+        : entry.amount > 0
+        ? Number(entry.amount.toFixed(2))
+        : null);
+    acc.push({ key, name: trimmed, unit_price: derivedPrice });
+    return acc;
+  }, []);
 
   const missingContactCustomers: MissingContactCustomer[] = Array.from(
     entries
@@ -174,8 +196,52 @@ export function ReviewSheet({
     }
   }
 
-  const { confirm, submitting, submitError, clearSubmitError } = useConfirmLedgerPage(page.id, clearDraft);
-  const activeToastError = clientError || submitError;
+  const { confirm, submitting } = useConfirmLedgerPage(page.id, clearDraft);
+
+  const proceedToInventoryOrConfirm = () => {
+    if (missingInventoryForConfirm.length > 0) {
+      setBulkModalOpen(true);
+      return;
+    }
+    void confirm(entries, writtenTotal);
+  };
+
+  const handleBulkSaveAndConfirm = async (itemsToSave: BulkSaveItemPayload[]) => {
+    setBulkSaving(true);
+    try {
+      const res = await fetch("/api/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "items",
+          store_id: page.store_id,
+          items: itemsToSave,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(json?.error?.message || "Could not add items to inventory.");
+        return;
+      }
+      if (Array.isArray(json?.items)) {
+        const saved = json.items as InventoryItemRecord[];
+        setCatalogItems((prev) => {
+          const map = new Map(prev.map((i) => [i.normalized_name, i]));
+          for (const item of saved) map.set(item.normalized_name, item);
+          return Array.from(map.values());
+        });
+      }
+      toast.success(
+        `Added ${itemsToSave.length} ${itemsToSave.length === 1 ? "item" : "items"} to inventory.`
+      );
+      setBulkModalOpen(false);
+      await confirm(entries, writtenTotal);
+    } catch {
+      toast.error("Network error while adding items to inventory.");
+    } finally {
+      setBulkSaving(false);
+    }
+  };
 
   const findFirstInvalidContact = () => {
     for (let i = 0; i < entries.length; i++) {
@@ -218,34 +284,6 @@ export function ReviewSheet({
 
   return (
     <div className="relative space-y-4 w-full max-w-full min-w-0">
-      {activeToastError && (
-        <div
-          role="alert"
-          className="fixed top-4 right-4 left-4 sm:left-auto z-50 sm:max-w-md flex items-start gap-2.5 rounded-sheet border-2 border-margin bg-sheet px-4 py-3.5 shadow-paper-lg"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-margin" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-margin">
-              Unable to Save Page
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-pencil break-words">
-              {activeToastError}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setClientError(null);
-              clearSubmitError();
-            }}
-            aria-label="Dismiss error toast"
-            className="flex min-h-10 min-w-10 -my-1.5 -mr-1.5 items-center justify-center rounded-row text-sage hover:bg-paper hover:text-pencil"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       {/* Collapsible Notebook Preview Strip */}
       <NotebookStrip imageUrl={imageUrl} />
 
@@ -294,15 +332,6 @@ export function ReviewSheet({
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        </div>
-      )}
-
-      {submitError && (
-        <div
-          role="alert"
-          className="p-3.5 rounded-row bg-[#FDF2F2] border border-margin text-margin text-xs font-bold"
-        >
-          {submitError}
         </div>
       )}
 
@@ -416,8 +445,6 @@ export function ReviewSheet({
                     }
                     onSelect={() => setSelectedIdx(idx)}
                     onUpdate={(updated) => {
-                      setClientError(null);
-                      clearSubmitError();
                       updateEntries((prev) =>
                         prev.map((item, i) => (i === idx ? updated : item))
                       );
@@ -515,24 +542,23 @@ export function ReviewSheet({
         discrepancyDiff={totals.discrepancyDiff}
         missingContactsCount={missingContactCustomers.length}
         isConfirmDisabled={isConfirmDisabled}
-        isSubmitting={submitting}
+        isSubmitting={submitting || bulkSaving}
         disabledReason={disabledReason}
         onConfirm={() => {
-          if (isConfirmDisabled || submitting) return;
+          if (isConfirmDisabled || submitting || bulkSaving) return;
           const invalidContact = findFirstInvalidContact();
           if (invalidContact) {
-            setClientError(invalidContact.message);
+            toast.error(invalidContact.message);
             setSelectedIdx(invalidContact.index);
             const rowEl = document.querySelector(`[data-row-index="${invalidContact.index}"]`);
             rowEl?.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
-          setClientError(null);
           if (missingContactCustomers.length > 0) {
             setMissingModalOpen(true);
             return;
           }
-          void confirm(entries, writtenTotal);
+          proceedToInventoryOrConfirm();
         }}
       />
 
@@ -574,11 +600,25 @@ export function ReviewSheet({
       <MissingContactConfirmModal
         isOpen={missingModalOpen}
         customers={missingContactCustomers}
-        isSubmitting={submitting}
+        isSubmitting={submitting || bulkSaving}
         onClose={() => setMissingModalOpen(false)}
         onConfirmAnyway={() => {
           setMissingModalOpen(false);
+          proceedToInventoryOrConfirm();
+        }}
+      />
+
+      <BulkAddInventoryModal
+        isOpen={bulkModalOpen}
+        items={missingInventoryForConfirm}
+        busy={submitting || bulkSaving}
+        onClose={() => setBulkModalOpen(false)}
+        onSkip={() => {
+          setBulkModalOpen(false);
           void confirm(entries, writtenTotal);
+        }}
+        onConfirmAdd={(itemsToSave) => {
+          void handleBulkSaveAndConfirm(itemsToSave);
         }}
       />
     </div>

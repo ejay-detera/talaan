@@ -4,6 +4,7 @@ import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ReadOnlyStoreLedger } from "@/services/admin/ledgers";
 import { ReadOnlyLedgerView } from "@/components/admin/ReadOnlyLedgerView";
+import { toast } from "@/lib/toast";
 
 export default function AdminStoreDetailPage({
   params,
@@ -21,14 +22,20 @@ export default function AdminStoreDetailPage({
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setError(data?.error?.message || "Unable to load store ledger.");
+          const msg = data?.error?.message || "Unable to load store ledger.";
+          setError(msg);
+          toast.error(msg);
         } else {
           setError(null);
           setLedger(data);
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Network error while loading store ledger.");
+        if (!cancelled) {
+          const msg = "Network error while loading store ledger.";
+          setError(msg);
+          toast.error(msg);
+        }
       });
 
     return () => {
