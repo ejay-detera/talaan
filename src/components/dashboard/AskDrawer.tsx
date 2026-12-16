@@ -396,7 +396,7 @@ export function AskDrawer() {
                     <button
                       type="button"
                       onClick={handleCloseAll}
-                      className="h-9 px-3 rounded-sm bg-red-margin/10 hover:bg-red-margin/20 text-red-margin border border-red-margin/30 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      className="h-9 px-3 rounded-sm bg-margin/10 hover:bg-margin/20 text-margin border border-margin/30 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                       aria-label="Isara ang buong chat"
                       title="Isara ang buong chat"
                     >
@@ -507,7 +507,7 @@ export function AskDrawer() {
 
                           {/* Render Error */}
                           {msg.error && (
-                            <div className="bg-[#FFF5F5] border border-red-margin/40 p-3 rounded-sm text-xs text-red-margin font-sans flex items-center gap-2">
+                            <div className="bg-[#FFF5F5] border border-margin/40 p-3 rounded-sm text-xs text-margin font-sans flex items-center gap-2">
                               <ShieldAlert className="w-4 h-4 shrink-0" />
                               <span>{msg.error}</span>
                             </div>

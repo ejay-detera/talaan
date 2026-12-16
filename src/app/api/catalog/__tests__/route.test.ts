@@ -274,4 +274,39 @@ describe("/api/catalog", () => {
       expect.anything()
     );
   });
+
+  it("POST kind=item rejects zero unit_price, cost_price, or stock_qty", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "owner-1" } } });
+    for (const bad of [
+      { unit_price: 0, cost_price: 10, stock_qty: 5 },
+      { unit_price: 12, cost_price: 0, stock_qty: 5 },
+      { unit_price: 12, cost_price: 10, stock_qty: 0 },
+    ]) {
+      const req = new NextRequest("http://localhost/api/catalog", {
+        method: "POST",
+        body: JSON.stringify({
+          kind: "item",
+          store_id: STORE_ID,
+          name: "Sardinas",
+          ...bad,
+        }),
+      });
+      const res = await POST(req);
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("POST kind=items rejects items with 0 cost_price or 0 stock_qty", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "owner-1" } } });
+    const req = new NextRequest("http://localhost/api/catalog", {
+      method: "POST",
+      body: JSON.stringify({
+        kind: "items",
+        store_id: STORE_ID,
+        items: [{ name: "Lucky Me", unit_price: 12, cost_price: 0, stock_qty: 0 }],
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
 });

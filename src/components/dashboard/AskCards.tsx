@@ -37,7 +37,7 @@ export function AskCards({ cards }: AskCardsProps) {
       {overdue_customers && overdue_customers.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs font-bold text-muted uppercase tracking-wider">
-            <span className="flex items-center gap-1.5 text-red-margin">
+            <span className="flex items-center gap-1.5 text-margin">
               <ShieldAlert className="w-3.5 h-3.5" />
               Suki na Dapat Singilin ({overdue_customers.length})
             </span>
@@ -52,14 +52,14 @@ export function AskCards({ cards }: AskCardsProps) {
               return (
                 <div
                   key={c.id}
-                  className="bg-white border border-[#D5DEC6] border-l-4 border-l-red-margin p-3.5 rounded-sm shadow-sm flex flex-col justify-between space-y-2 hover:border-pencil/40 transition-colors"
+                  className="bg-white border border-[#D5DEC6] border-l-4 border-l-margin p-3.5 rounded-sm shadow-sm flex flex-col justify-between space-y-2 hover:border-pencil/40 transition-colors"
                 >
                   <div>
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-display font-bold text-pencil text-sm truncate">
                         {c.name}
                       </span>
-                      <span className="font-sans font-bold text-red-margin text-sm tabular-nums shrink-0">
+                      <span className="font-sans font-bold text-margin text-sm tabular-nums shrink-0">
                         {c.balance}
                       </span>
                     </div>
@@ -129,7 +129,7 @@ export function AskCards({ cards }: AskCardsProps) {
       {/* 3. Discrepancy Pages Cards */}
       {discrepancy_pages && discrepancy_pages.length > 0 && (
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-red-margin uppercase tracking-wider">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-margin uppercase tracking-wider">
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>Pahina na may Discrepancy ({discrepancy_pages.length})</span>
           </div>
@@ -138,7 +138,7 @@ export function AskCards({ cards }: AskCardsProps) {
             {discrepancy_pages.map((p) => (
               <div
                 key={p.page_id}
-                className="bg-white border border-[#D5DEC6] border-l-4 border-l-red-margin p-3 rounded-sm shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="bg-white border border-[#D5DEC6] border-l-4 border-l-margin p-3 rounded-sm shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export function AskCards({ cards }: AskCardsProps) {
                   <div className="text-xs text-muted font-sans mt-1 space-x-3">
                     <span>Nakasulat: <strong className="text-pencil tabular-nums">{p.written_total}</strong></span>
                     <span>Kinalkula: <strong className="text-pencil tabular-nums">{p.computed_total}</strong></span>
-                    <span className="text-red-margin font-semibold">Agwat: <strong className="tabular-nums">{p.diff}</strong></span>
+                    <span className="text-margin font-semibold">Agwat: <strong className="tabular-nums">{p.diff}</strong></span>
                   </div>
                 </div>
 
@@ -204,7 +204,7 @@ export function AskCards({ cards }: AskCardsProps) {
       {/* 5. Customers by Payment Status (Non-PII) */}
       {payment_status_customers && payment_status_customers.customers.length > 0 && (
         <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-bold text-muted uppercase tracking-wider">
             <span className="flex items-center gap-1.5 text-pencil">
               <UserCheck className="w-3.5 h-3.5 text-paid" aria-hidden="true" />
               {payment_status_customers.status === "paid"
@@ -223,7 +223,7 @@ export function AskCards({ cards }: AskCardsProps) {
                 className="flex items-center justify-between gap-2 py-2 text-xs hover:bg-paper/60 px-1 rounded-row"
               >
                 <span className="font-bold text-pencil truncate">{c.name}</span>
-                <span className={`font-bold tabular-nums shrink-0 ${c.is_settled ? "text-paid" : "text-red"}`}>
+                <span className={`font-bold tabular-nums shrink-0 ${c.is_settled ? "text-paid" : "text-margin"}`}>
                   {c.is_settled ? `Settled · Paid ${c.total_paid}` : c.balance}
                 </span>
               </Link>
@@ -235,7 +235,7 @@ export function AskCards({ cards }: AskCardsProps) {
       {/* 6. Recent Transactions (Non-PII) */}
       {recent_transactions && recent_transactions.length > 0 && (
         <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-bold text-muted uppercase tracking-wider">
             <span className="flex items-center gap-1.5 text-pencil">
               <Receipt className="w-3.5 h-3.5 text-ink" aria-hidden="true" />
               Kamakailang Transaksyon
@@ -247,7 +247,7 @@ export function AskCards({ cards }: AskCardsProps) {
               <div key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
                 <div className="min-w-0">
                   <span className="font-bold text-pencil">{t.customer_name}</span>
-                  <span className="text-sage"> · {t.item}</span>
+                  <span className="text-muted"> · {t.item}</span>
                 </div>
                 <span className="font-bold tabular-nums text-pencil shrink-0">{t.amount}</span>
               </div>
@@ -259,18 +259,26 @@ export function AskCards({ cards }: AskCardsProps) {
       {/* 7. Inventory Snapshot */}
       {inventory_snapshot && inventory_snapshot.items.length > 0 && (
         <div className="bg-sheet border border-rule p-3.5 rounded-row shadow-sm space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-sage uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs font-bold text-muted uppercase tracking-wider">
             <span className="flex items-center gap-1.5 text-pencil">
               <Package className="w-3.5 h-3.5 text-ink" aria-hidden="true" />
               Inventory Snapshot
             </span>
-            <span>{inventory_snapshot.low_stock_count} low stock</span>
+            <span className="text-[#B45309]">{inventory_snapshot.low_stock_count} low stock</span>
           </div>
           <div className="divide-y divide-rule">
             {inventory_snapshot.items.slice(0, 6).map((item) => (
               <div key={item.name} className="flex items-center justify-between gap-2 py-1.5 text-xs">
                 <span className="font-bold text-pencil truncate">{item.name}</span>
-                <span className={`font-bold tabular-nums shrink-0 ${item.is_low_stock ? "text-red" : "text-pencil"}`}>
+                <span
+                  className={`font-bold tabular-nums shrink-0 ${
+                    item.stock_qty < 0
+                      ? "text-margin"
+                      : item.is_low_stock
+                      ? "rounded-row bg-marker/45 px-1.5 py-0.5 text-[#744210]"
+                      : "text-pencil"
+                  }`}
+                >
                   {item.stock_qty} pcs · {item.unit_price}
                 </span>
               </div>

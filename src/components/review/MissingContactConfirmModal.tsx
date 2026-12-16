@@ -69,7 +69,7 @@ export function MissingContactConfirmModal({
             type="button"
             onClick={onClose}
             aria-label="Close warning modal"
-            className="flex min-h-12 min-w-12 items-center justify-center rounded-row text-sage hover:bg-sheet hover:text-pencil"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-row text-muted hover:bg-sheet hover:text-pencil"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -98,7 +98,7 @@ export function MissingContactConfirmModal({
           </ul>
 
           {remaining > 0 && (
-            <p className="text-xs font-semibold text-sage">
+            <p className="text-xs font-semibold text-muted">
               And {remaining} more customer {remaining === 1 ? "account" : "accounts"} without complete contacts.
             </p>
           )}

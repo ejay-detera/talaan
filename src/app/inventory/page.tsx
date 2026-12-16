@@ -52,7 +52,7 @@ export default async function InventoryPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-pencil">
             Store Inventory
           </h1>
-          <p className="text-sm text-sage mt-1">
+          <p className="text-sm text-muted mt-1">
             Retail prices, wholesale costs, and stock counts for {store.name}.
           </p>
         </header>
