@@ -34,6 +34,7 @@ export const AUDIT_ACTIONS = [
   "customer_credit_limit_updated",
   "inventory_item_saved",
   "inventory_item_deleted",
+  "inventory_stock_deducted",
   "entry_cost_recorded",
   "email_sent",
   "email_failed",

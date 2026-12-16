@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Check, X, Loader2 } from "lucide-react";
 import { stripStoreSuffix } from "@/lib/ledger/formatters";
+import { ConfirmActionModal } from "@/components/shared/ConfirmActionModal";
 import { toast } from "@/lib/toast";
 
 interface StoreNameHeaderProps {
@@ -23,6 +24,7 @@ export function StoreNameHeader({
   const [prefix, setPrefix] = useState(() => stripStoreSuffix(storeName));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingName, setPendingName] = useState<string | null>(null);
 
   function startEdit() {
     setPrefix(stripStoreSuffix(currentName));
@@ -32,19 +34,11 @@ export function StoreNameHeader({
 
   function cancelEdit() {
     setError(null);
+    setPendingName(null);
     setEditing(false);
   }
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = stripStoreSuffix(prefix);
-    if (!cleaned) {
-      const msg = "Enter a store name before Store.";
-      setError(msg);
-      toast.error(msg);
-      return;
-    }
-
+  async function executeSave(cleaned: string) {
     setSaving(true);
     setError(null);
     try {
@@ -61,9 +55,11 @@ export function StoreNameHeader({
         const msg = data?.error?.message || "Unable to save store name.";
         setError(msg);
         toast.error(msg);
+        setPendingName(null);
         return;
       }
       setCurrentName(data.store.name);
+      setPendingName(null);
       setEditing(false);
       toast.success(`Store renamed to ${data.store.name}.`);
       router.refresh();
@@ -71,9 +67,22 @@ export function StoreNameHeader({
       const msg = "Network error saving store name.";
       setError(msg);
       toast.error(msg);
+      setPendingName(null);
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = stripStoreSuffix(prefix);
+    if (!cleaned) {
+      const msg = "Enter a store name before Store.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    setPendingName(cleaned);
   }
 
   return (
@@ -150,6 +159,22 @@ export function StoreNameHeader({
       <p className="text-xs sm:text-sm text-muted font-sans font-medium">
         {subtitle}
       </p>
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingName)}
+        title="Rename Store?"
+        message={
+          pendingName
+            ? `Are you sure you want to rename your store to "${pendingName} Store"?`
+            : ""
+        }
+        confirmLabel="Yes, Save Store Name"
+        busy={saving}
+        onCancel={() => setPendingName(null)}
+        onConfirm={() => {
+          if (pendingName) void executeSave(pendingName);
+        }}
+      />
     </header>
   );
 }

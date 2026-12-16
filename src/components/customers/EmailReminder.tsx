@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Mail, Send, Eye, Loader2, Check, ReceiptText } from "lucide-react";
 import { CustomerPhoneModal } from "./CustomerPhoneModal";
+import { ConfirmActionModal } from "@/components/shared/ConfirmActionModal";
 import { toast } from "@/lib/toast";
 import type { ReceiptEmailItem } from "@/lib/ledger/reminder";
 
@@ -33,6 +34,7 @@ export function EmailReminder({
   const [status, setStatus] = useState("");
   const [quota, setQuota] = useState<{ remaining?: number; retry_at?: string | null }>({});
   const [busy, setBusy] = useState(false);
+  const [confirmSendOpen, setConfirmSendOpen] = useState(false);
   const key = useRef<string | undefined>(undefined);
 
   async function dispatch() {
@@ -174,7 +176,13 @@ export function EmailReminder({
         <button
           type="button"
           disabled={busy || !email || Boolean(preview && quota.remaining === 0 && !status)}
-          onClick={dispatch}
+          onClick={() => {
+            if (preview) {
+              setConfirmSendOpen(true);
+            } else {
+              void dispatch();
+            }
+          }}
           className="min-h-[42px] px-4 rounded-row bg-ink hover:bg-ink/90 text-sheet text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
         >
           {busy ? (
@@ -209,6 +217,19 @@ export function EmailReminder({
           setEmail(updated);
           setPreview(null);
           key.current = undefined;
+        }}
+      />
+
+      <ConfirmActionModal
+        isOpen={confirmSendOpen}
+        title="Send Receipt Email?"
+        message={`Are you sure you want to send this E-Resibo receipt email (${preview?.receipt?.totalFormatted ?? "balance statement"}) to ${email}?`}
+        confirmLabel="Yes, Send Email"
+        busy={busy}
+        onCancel={() => setConfirmSendOpen(false)}
+        onConfirm={() => {
+          setConfirmSendOpen(false);
+          void dispatch();
         }}
       />
     </section>
