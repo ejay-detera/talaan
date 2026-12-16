@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PinnedStickyNote } from "@/components/landing/FloatingWidgets";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/toast";
 
 type AuthMode = "signin" | "signup" | "otp" | "forgot";
 
@@ -87,15 +88,18 @@ function LoginForm({
 
       if (!res.ok) {
         // Generic message avoids account enumeration (OWASP A07)
-        setErrorMessage(
-          json?.error?.message || "Invalid email or password, or email not yet verified."
-        );
+        const msg = json?.error?.message || "Invalid email or password, or email not yet verified.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
+        toast.success("Signed in.");
         router.push(json?.redirectTo || "/dashboard");
         router.refresh();
       }
     } catch {
-      setErrorMessage("Unable to connect to the authentication server. Please retry.");
+      const msg = "Unable to connect to the authentication server. Please retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -107,9 +111,9 @@ function LoginForm({
     setErrorMessage(null);
 
     if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-      setErrorMessage(
-        `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`
-      );
+      const msg = `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`;
+      setErrorMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -123,17 +127,21 @@ function LoginForm({
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setErrorMessage(
-          json?.error?.message || "Unable to create account. Check your email or password requirements."
-        );
+        const msg = json?.error?.message || "Unable to create account. Check your email or password requirements.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
         setMode("otp");
         setResendCooldown(60);
         setOtpDigits(Array(8).fill(""));
-        setSuccessMessage(`A verification code has been sent to ${email.trim()}.`);
+        const msg = `A verification code has been sent to ${email.trim()}.`;
+        setSuccessMessage(msg);
+        toast.info(msg);
       }
     } catch {
-      setErrorMessage("Unable to initiate account creation. Please retry.");
+      const msg = "Unable to initiate account creation. Please retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -146,7 +154,9 @@ function LoginForm({
 
     const token = otpDigits.join("").trim();
     if (token.length !== 8 && token.length !== 6) {
-      setErrorMessage("Please enter the verification code sent to your email.");
+      const msg = "Please enter the verification code sent to your email.";
+      setErrorMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -160,14 +170,19 @@ function LoginForm({
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setErrorMessage(json?.error?.message || "Invalid or expired verification code.");
+        const msg = json?.error?.message || "Invalid or expired verification code.";
+        setErrorMessage(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success("Account verified and signed in.");
       router.push(json?.redirectTo || "/dashboard");
       router.refresh();
     } catch {
-      setErrorMessage("Verification error. Please check your code or retry.");
+      const msg = "Verification error. Please check your code or retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -189,13 +204,19 @@ function LoginForm({
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setErrorMessage(json?.error?.message || "Failed to resend code. Please retry.");
+        const msg = json?.error?.message || "Failed to resend code. Please retry.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
         setResendCooldown(60);
-        setSuccessMessage(`New verification code sent to ${email.trim()}!`);
+        const msg = `New verification code sent to ${email.trim()}!`;
+        setSuccessMessage(msg);
+        toast.info(msg);
       }
     } catch {
-      setErrorMessage("Failed to resend code. Please retry.");
+      const msg = "Failed to resend code. Please retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -208,7 +229,9 @@ function LoginForm({
     setSuccessMessage(null);
 
     if (!email.trim()) {
-      setErrorMessage("Please enter your account email address.");
+      const msg = "Please enter your account email address.";
+      setErrorMessage(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -222,11 +245,13 @@ function LoginForm({
       const json = await res.json().catch(() => null);
 
       // Always show neutral success copy to prevent email enumeration (OWASP A07)
-      setSuccessMessage(
-        json?.message || "If an account matches that email, a password reset link has been sent."
-      );
+      const msg = json?.message || "If an account matches that email, a password reset link has been sent.";
+      setSuccessMessage(msg);
+      toast.info(msg);
     } catch {
-      setErrorMessage("Unable to send reset email. Please retry.");
+      const msg = "Unable to send reset email. Please retry.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Phone, Mail, Loader2, AlertCircle, Check } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { toast } from "@/lib/toast";
 
 interface CustomerPhoneModalProps {
   field?: "email" | "phone";
@@ -58,14 +59,23 @@ function CustomerPhoneModalDialog({
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message || "Failed to update contact.");
+        const msg = data?.error?.message || "Failed to update contact.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success(
+        field === "email"
+          ? `Saved email for ${customerName}.`
+          : `Saved phone number for ${customerName}.`
+      );
       onSuccess(data.customer[`${field}_optional`] ?? "");
       onClose();
     } catch {
-      setError("Network error updating contact. Please retry.");
+      const msg = "Network error updating contact. Please retry.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIsSaving(false);
     }

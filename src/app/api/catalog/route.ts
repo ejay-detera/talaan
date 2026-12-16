@@ -18,6 +18,21 @@ const catalogWrite = z.discriminatedUnion("kind", [
     stock_qty: stockQty.optional().default(0),
   }),
   z.object({
+    kind: z.literal("items"),
+    store_id: z.string().uuid(),
+    items: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(120),
+          unit_price: price,
+          cost_price: price.optional().default(0),
+          stock_qty: stockQty.optional().default(0),
+        })
+      )
+      .min(1)
+      .max(100),
+  }),
+  z.object({
     kind: z.literal("history"),
     entry_id: z.string().uuid(),
     cost_price: price,
@@ -110,6 +125,66 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json({ success: true, item }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  if (parsed.data.kind === "items") {
+    const { store_id, items } = parsed.data;
+    const deduped = Array.from(
+      items
+        .reduce(
+          (map, item) => {
+            const normalized_name = normalizeItemName(item.name);
+            if (!normalized_name || map.has(normalized_name)) return map;
+            map.set(normalized_name, {
+              store_id,
+              name: item.name,
+              normalized_name,
+              unit_price: item.unit_price,
+              cost_price: item.cost_price,
+              stock_qty: item.stock_qty,
+            });
+            return map;
+          },
+          new Map<
+            string,
+            {
+              store_id: string;
+              name: string;
+              normalized_name: string;
+              unit_price: number;
+              cost_price: number;
+              stock_qty: number;
+            }
+          >()
+        )
+        .values()
+    );
+
+    const { data: savedItems, error } = await supabase
+      .from("store_items")
+      .upsert(deduped, { onConflict: "store_id,normalized_name" })
+      .select("store_id, name, normalized_name, unit_price, cost_price, stock_qty");
+
+    if (error) {
+      return safeErrorResponse("SAVE_FAILED", "Unable to save scanned items to inventory.", 422);
+    }
+
+    void recordAuditEvent(
+      {
+        action: "inventory_item_saved",
+        actorId: user.id,
+        storeId: store_id,
+        targetType: "store_item",
+        status: "success",
+        metadata: { bulk_count: deduped.length },
+      },
+      supabase
+    );
+
+    return NextResponse.json(
+      { success: true, items: savedItems ?? [] },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   const { entry_id, cost_price, receipt_reference } = parsed.data;

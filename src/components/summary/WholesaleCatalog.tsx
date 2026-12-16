@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "@/lib/toast";
 import type { Database } from "@/types/database";
 import type { SummaryLedgerRow } from "@/lib/ledger/summary";
 
@@ -23,9 +24,12 @@ export function WholesaleCatalog({ storeId, items, rows }: { storeId: string; it
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Could not save the cost.");
       setStatus("Cost saved.");
+      toast.success("Wholesale cost saved.");
       router.refresh();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not save the cost.");
+      const msg = error instanceof Error ? error.message : "Could not save the cost.";
+      setStatus(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }

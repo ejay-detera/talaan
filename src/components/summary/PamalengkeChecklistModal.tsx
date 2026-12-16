@@ -9,6 +9,7 @@ import type { RestockItemSummary } from "@/lib/ledger/summary";
 import { formatPamalengkeListText } from "@/lib/ledger/formatters";
 import { Amount } from "@/components/shared/Amount";
 import { toCentavos } from "@/lib/ledger/math";
+import { toast } from "@/lib/toast";
 
 interface PamalengkeChecklistModalProps {
   isOpen: boolean;
@@ -104,9 +105,10 @@ export function PamalengkeChecklistModal({
     try {
       await navigator.clipboard.writeText(listText);
       setCopied(true);
+      toast.info("Pamalengke checklist copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      toast.error("Unable to copy checklist.");
     }
   }
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronLeft, ChevronRight, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { InventoryItemModal, type InventoryItemRecord } from "./InventoryItemModal";
+import { toast } from "@/lib/toast";
 
 function formatPeso(amount: number): string {
   return `₱${Number(amount).toFixed(2)}`;
@@ -68,14 +69,20 @@ export function InventoryManager({ storeId, initialItems }: InventoryManagerProp
         { method: "DELETE" }
       );
       if (!res.ok) {
-        setStatusMessage(`Could not remove ${item.name}.`);
+        const msg = `Could not remove ${item.name}.`;
+        setStatusMessage(msg);
+        toast.error(msg);
         return;
       }
       setItems((prev) => prev.filter((i) => i.normalized_name !== item.normalized_name));
-      setStatusMessage(`Removed ${item.name} from inventory.`);
+      const msg = `Removed ${item.name} from inventory.`;
+      setStatusMessage(msg);
+      toast.success(msg);
       router.refresh();
     } catch {
-      setStatusMessage(`Network error removing ${item.name}.`);
+      const msg = `Network error removing ${item.name}.`;
+      setStatusMessage(msg);
+      toast.error(msg);
     } finally {
       setDeletingId(null);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Package, X } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { toast } from "@/lib/toast";
 
 export interface InventoryItemRecord {
   store_id: string;
@@ -171,12 +172,17 @@ function InventoryItemForm({
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.item) {
-        setError(json?.error?.message || "Could not save inventory item.");
+        const msg = json?.error?.message || "Could not save inventory item.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
+      toast.success(`Saved ${json.item.name} to inventory.`);
       onSaved(json.item as InventoryItemRecord);
     } catch {
-      setError("Network error while saving item.");
+      const msg = "Network error while saving item.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }

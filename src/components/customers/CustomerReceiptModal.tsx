@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import type { CustomerLedgerEntry } from "@/types/ledger";
 import { formatResiboText } from "@/lib/ledger/formatters";
+import { toast } from "@/lib/toast";
 
 interface CustomerReceiptModalProps {
   isOpen: boolean;
@@ -84,9 +85,10 @@ export function CustomerReceiptModal({
     try {
       await navigator.clipboard.writeText(resiboText);
       setCopied(true);
+      toast.info("Receipt copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      toast.error("Unable to copy receipt.");
     }
   }
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/toast";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -40,18 +41,21 @@ export default function ResetPasswordPage() {
       const json = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setErrorMessage(
-          json?.error?.message || "Unable to update password. Please request a fresh recovery link."
-        );
+        const msg = json?.error?.message || "Unable to update password. Please request a fresh recovery link.";
+        setErrorMessage(msg);
+        toast.error(msg);
       } else {
         setSuccess(true);
+        toast.success("Password updated successfully.");
         setTimeout(() => {
           router.push("/dashboard");
           router.refresh();
         }, 1500);
       }
     } catch {
-      setErrorMessage("Unable to update password. Please request a new recovery link.");
+      const msg = "Unable to update password. Please request a new recovery link.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

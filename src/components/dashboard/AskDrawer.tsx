@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { AskCards } from "./AskCards";
+import { toast } from "@/lib/toast";
 import type { AskResultCards } from "@/lib/ask/schemas";
 import type { AskStreamEvent } from "@/lib/ask/agent";
 
@@ -51,26 +52,23 @@ export function AskDrawer() {
   const [currentStatus, setCurrentStatus] = useState<string | null>(null);
   const [toolTrace, setToolTrace] = useState<string | null>(null);
   const [streamingCards, setStreamingCards] = useState<AskResultCards | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Load chat messages from sessionStorage on mount (persists across navigation)
-  useEffect(() => {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (typeof window === "undefined") return [];
     try {
       const saved = sessionStorage.getItem("talaan_ask_messages");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {
       // Ignore sessionStorage quota/incognito errors
     }
-  }, []);
+    return [];
+  });
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Save chat messages to sessionStorage when messages change
   useEffect(() => {
@@ -147,8 +145,8 @@ export function AskDrawer() {
     const q = textToSend.trim();
     if (!q || isLoading) return;
 
-    const userMsgId = `user-${Date.now()}`;
-    const assistantMsgId = `asst-${Date.now()}`;
+    const userMsgId = `user-${crypto.randomUUID()}`;
+    const assistantMsgId = `asst-${crypto.randomUUID()}`;
 
     setMessages((prev) => [
       ...prev,
@@ -235,6 +233,10 @@ export function AskDrawer() {
         }
       }
 
+      if (streamError) {
+        toast.error(streamError);
+      }
+
       // Append assistant message once stream finishes
       setMessages((prev) => [
         ...prev,
@@ -250,12 +252,14 @@ export function AskDrawer() {
       ]);
     } catch (err: unknown) {
       if ((err as Error)?.name !== "AbortError") {
+        const msg = (err as Error)?.message || "Nagkaroon ng aberya sa pagsagot.";
+        toast.error(msg);
         setMessages((prev) => [
           ...prev,
           {
             id: assistantMsgId,
             role: "assistant",
-            error: (err as Error)?.message || "Nagkaroon ng aberya sa pagsagot.",
+            error: msg,
           },
         ]);
       }

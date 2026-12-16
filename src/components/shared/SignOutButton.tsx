@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Loader2 } from "lucide-react";
 import { clearOfflineScans } from "@/lib/offline-db";
+import { toast } from "@/lib/toast";
 
 interface SignOutButtonProps {
   className?: string;
@@ -49,10 +50,11 @@ export function SignOutButton({ className = "" }: SignOutButtonProps) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
       await clearClientSessionCaches();
+      toast.info("Signed out cleanly.");
       router.push("/");
       router.refresh();
     } catch {
-      // Ignore signOut errors
+      toast.error("Unable to sign out.");
     } finally {
       setLoading(false);
     }

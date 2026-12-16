@@ -5,6 +5,7 @@ import { X, Check, HandCoins, AlertCircle, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { toast } from "@/lib/toast";
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
@@ -62,6 +63,7 @@ export function RecordPaymentModal({
       if (!res.ok) {
         if (data.error?.code === "OVERPAYMENT_REVIEW") {
           setReview({ amount: parsedAmount, excess: data.error.unapplied_amount });
+          toast.warning("Payment exceeds balance. Review split and confirm again.");
           return;
         }
         throw new Error(data.error?.message || "Failed to record payment");
@@ -70,11 +72,16 @@ export function RecordPaymentModal({
       onSuccess?.(data.balance);
       onClose();
       if (Number(data.balance ?? 0) <= 0) {
+        toast.success(`Account settled for ${customerName}!`);
         router.push("/customers");
+      } else {
+        toast.success(`Recorded ₱${parsedAmount.toFixed(2)} payment for ${customerName}.`);
       }
       router.refresh();
     } catch (err: unknown) {
-      setError((err as Error)?.message || "Network error. Please try again.");
+      const msg = (err as Error)?.message || "Network error. Please try again.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
