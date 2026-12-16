@@ -340,4 +340,91 @@ describe("POST /api/pages/[id]/confirm (API-02 / T-005)", () => {
     expect(json.error.message).toContain("Row 4");
     expect(json.error.message).toContain("Invalid Philippine mobile number");
   });
+
+  it("deducts store_items stock_qty after confirm and returns low and negative stock_alerts", async () => {
+    const cust1 = "c1111111-2222-3333-4444-555555555555";
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+
+    const pageChain = {
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValueOnce({
+            data: { id: pageId, status: "needs_review", store_id: "store-1" },
+            error: null,
+          }),
+        }),
+      }),
+    };
+
+    const storeItemsLookupChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValueOnce({
+        data: [
+          { name: "Sardinas", normalized_name: "sardinas", stock_qty: 8 },
+          { name: "Lucky Me", normalized_name: "lucky me", stock_qty: 3 },
+        ],
+        error: null,
+      }),
+    };
+
+    const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+    const storeItemUpdate = vi.fn().mockReturnValue({ eq: updateEq1 });
+
+    mockFrom
+      .mockReturnValueOnce(pageChain)
+      .mockReturnValueOnce(storeItemsLookupChain)
+      .mockReturnValueOnce({ update: storeItemUpdate })
+      .mockReturnValueOnce({ update: storeItemUpdate });
+
+    mockRpc.mockResolvedValueOnce({
+      data: {
+        success: true,
+        page_id: pageId,
+        status: "confirmed",
+        computed_total: 160,
+        balances: [{ customer_id: cust1, net_balance: 100 }],
+      },
+      error: null,
+    });
+
+    const req = new NextRequest(`http://localhost/api/pages/${pageId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({
+        written_total: 160,
+        entries: [
+          {
+            item: "Sardinas",
+            quantity: 4,
+            unit_price: 25,
+            amount: 100,
+            entry_type: "credit",
+            customer_id: cust1,
+          },
+          {
+            item: "Lucky Me",
+            quantity: 5,
+            unit_price: 12,
+            amount: 60,
+            entry_type: "cash_sale",
+          },
+        ],
+      }),
+    });
+
+    const res = await POST(req, { params: routeParams });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(storeItemUpdate).toHaveBeenCalledWith({ stock_qty: 4 });
+    expect(storeItemUpdate).toHaveBeenCalledWith({ stock_qty: -2 });
+    expect(json.stock_alerts).toEqual({
+      low: [{ normalized_name: "sardinas", name: "Sardinas", stock_qty: 4 }],
+      negative: [{ normalized_name: "lucky me", name: "Lucky Me", stock_qty: -2 }],
+    });
+  });
 });

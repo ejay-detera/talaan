@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Phone, Mail, Loader2, AlertCircle, Check } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { ConfirmActionModal } from "@/components/shared/ConfirmActionModal";
 import { toast } from "@/lib/toast";
 
 interface CustomerPhoneModalProps {
@@ -36,19 +37,11 @@ function CustomerPhoneModalDialog({
   const [phone, setPhone] = useState(initialPhone || "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingValue, setPendingValue] = useState<string | null>(null);
 
   useLockBodyScroll(true);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const cleaned = phone.trim();
-
-    if (!cleaned && field === "phone") {
-      setError("Please enter a valid mobile number.");
-      return;
-    }
-
+  async function executeSave(cleaned: string) {
     setIsSaving(true);
     try {
       const res = await fetch(`/api/customers/${customerId}`, {
@@ -62,23 +55,41 @@ function CustomerPhoneModalDialog({
         const msg = data?.error?.message || "Failed to update contact.";
         setError(msg);
         toast.error(msg);
+        setPendingValue(null);
         return;
       }
 
       toast.success(
         field === "email"
-          ? `Saved email for ${customerName}.`
+          ? cleaned
+            ? `Saved email for ${customerName}.`
+            : `Removed email for ${customerName}.`
           : `Saved phone number for ${customerName}.`
       );
+      setPendingValue(null);
       onSuccess(data.customer[`${field}_optional`] ?? "");
       onClose();
     } catch {
       const msg = "Network error updating contact. Please retry.";
       setError(msg);
       toast.error(msg);
+      setPendingValue(null);
     } finally {
       setIsSaving(false);
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const cleaned = phone.trim();
+
+    if (!cleaned && field === "phone") {
+      setError("Please enter a valid mobile number.");
+      return;
+    }
+
+    setPendingValue(cleaned);
   }
 
   return (
@@ -190,6 +201,31 @@ function CustomerPhoneModalDialog({
           </div>
         </form>
       </div>
+
+      <ConfirmActionModal
+        isOpen={pendingValue !== null}
+        title={
+          field === "email"
+            ? pendingValue
+              ? "Save Customer Email?"
+              : "Remove Customer Email?"
+            : "Save Phone Number?"
+        }
+        message={
+          field === "email"
+            ? pendingValue
+              ? `Are you sure you want to save "${pendingValue}" as the email for ${customerName}?`
+              : `Are you sure you want to clear the saved email address for ${customerName}?`
+            : `Are you sure you want to save "${pendingValue}" as the mobile number for ${customerName}?`
+        }
+        confirmLabel={pendingValue === "" && field === "email" ? "Yes, Remove Email" : "Yes, Save"}
+        variant={pendingValue === "" && field === "email" ? "danger" : "default"}
+        busy={isSaving}
+        onCancel={() => setPendingValue(null)}
+        onConfirm={() => {
+          if (pendingValue !== null) void executeSave(pendingValue);
+        }}
+      />
     </div>
   );
 }

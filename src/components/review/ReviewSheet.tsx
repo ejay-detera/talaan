@@ -2,19 +2,27 @@
 
 import React, { useState } from "react";
 import { useConfirmLedgerPage } from "@/hooks/useConfirmLedgerPage";
-import { Plus, CheckCircle2, AlertTriangle, PackagePlus, X } from "lucide-react";
+import { Plus, CheckCircle2, AlertTriangle, PackagePlus } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { NotebookStrip } from "./NotebookStrip";
 import { ExcelReviewRow, isValidEditableEmail, isValidEditablePhone } from "./ExcelReviewRow";
 import { TwoPlyProofBar } from "./TwoPlyProofBar";
-import { InventoryItemModal, type InventoryItemRecord } from "@/components/inventory/InventoryItemModal";
-import { MissingContactConfirmModal, type MissingContactCustomer } from "./MissingContactConfirmModal";
 import { BulkAddInventoryModal, type BulkSaveItemPayload } from "./BulkAddInventoryModal";
+import { ConfirmActionModal, type ConfirmNoticeItem } from "@/components/shared/ConfirmActionModal";
+import { LOW_STOCK_THRESHOLD, projectPageStockImpact } from "@/lib/ledger/inventory";
 import { toast } from "@/lib/toast";
 import { useReviewDraft } from "@/hooks/useReviewDraft";
 import { computePageTotals, checkRowDiscrepancy, toCentavos, toPesos } from "@/lib/ledger/math";
 import { normalizeItemName } from "@/lib/ledger/margin";
 import type { ReviewEntry, ReviewCustomerCandidate } from "@/types/ledger";
+
+interface CatalogEntry {
+  name?: string;
+  normalized_name: string;
+  unit_price: number;
+  cost_price?: number;
+  stock_qty?: number;
+}
 
 interface ReviewSheetProps {
   page: {
@@ -27,7 +35,7 @@ interface ReviewSheetProps {
   };
   initialEntries: ReviewEntry[];
   customerCandidates: ReviewCustomerCandidate[];
-  catalog: { normalized_name: string; unit_price: number; cost_price?: number; stock_qty?: number }[];
+  catalog: CatalogEntry[];
   imageUrl?: string | null;
 }
 
@@ -36,7 +44,7 @@ interface ReviewSheetProps {
  *
  * Implements the interactive spreadsheet review ledger interface.
  * Features a live formula bar, Excel coordinate columns (A-G),
- * auto-recalculating cells, inline mismatch resolution, and atomic ledger commit.
+ * auto-recalculating cells, mandatory inventory mapping, stock projection alerts, and atomic ledger commit.
  */
 export function ReviewSheet({
   page,
@@ -46,17 +54,15 @@ export function ReviewSheet({
   imageUrl,
 }: ReviewSheetProps) {
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
-  const [catalogItems, setCatalogItems] = useState(catalog);
-  const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => new Set());
-  const [toastDismissed, setToastDismissed] = useState(false);
-  const [suggestedTarget, setSuggestedTarget] = useState<{
-    originalKey: string;
-    name: string;
-    unit_price: number | null;
-  } | null>(null);
-  const [missingModalOpen, setMissingModalOpen] = useState(false);
-  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [catalogItems, setCatalogItems] = useState<CatalogEntry[]>(catalog);
+  const [bulkModalState, setBulkModalState] = useState<{
+    open: boolean;
+    confirmAfterSave: boolean;
+    focusKey: string | null;
+  }>({ open: false, confirmAfterSave: false, focusKey: null });
   const [bulkSaving, setBulkSaving] = useState(false);
+  const [deleteRowIdx, setDeleteRowIdx] = useState<number | null>(null);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
 
   const {
@@ -66,31 +72,10 @@ export function ReviewSheet({
     clearDraft,
   } = useReviewDraft(page.id, initialEntries, page.written_total);
 
-  // Compute live deterministic totals
+  // Compute live deterministic totals and stock impact
   const totals = computePageTotals(entries, writtenTotal ?? undefined);
   const prices = new Map(catalogItems.map((item) => [item.normalized_name, item.unit_price]));
-
-  const uncataloguedItems = entries.reduce<Array<{ key: string; name: string; unit_price: number | null }>>(
-    (acc, entry) => {
-      if (entry.entry_type === "payment") return acc;
-      const trimmed = entry.item.trim();
-      if (!trimmed) return acc;
-      const key = normalizeItemName(trimmed);
-      if (prices.has(key) || dismissedKeys.has(key) || acc.some((item) => item.key === key)) {
-        return acc;
-      }
-      const derivedPrice =
-        entry.unit_price ??
-        (entry.quantity && entry.quantity > 0
-          ? Number((entry.amount / entry.quantity).toFixed(2))
-          : entry.amount > 0
-          ? Number(entry.amount.toFixed(2))
-          : null);
-      acc.push({ key, name: trimmed, unit_price: derivedPrice });
-      return acc;
-    },
-    []
-  );
+  const stockImpact = projectPageStockImpact(entries, catalogItems);
 
   const missingInventoryForConfirm = entries.reduce<
     Array<{ key: string; name: string; unit_price: number | null }>
@@ -105,13 +90,13 @@ export function ReviewSheet({
       (entry.quantity && entry.quantity > 0
         ? Number((entry.amount / entry.quantity).toFixed(2))
         : entry.amount > 0
-        ? Number(entry.amount.toFixed(2))
-        : null);
+          ? Number(entry.amount.toFixed(2))
+          : null);
     acc.push({ key, name: trimmed, unit_price: derivedPrice });
     return acc;
   }, []);
 
-  const missingContactCustomers: MissingContactCustomer[] = Array.from(
+  const missingContactCustomers = Array.from(
     entries
       .reduce<Map<string, { name: string; hasPhone: boolean; hasEmail: boolean }>>((map, entry) => {
         if (entry.entry_type === "cash_sale") return map;
@@ -134,14 +119,26 @@ export function ReviewSheet({
       missingPhone: !cust.hasPhone,
       missingEmail: !cust.hasEmail,
     }));
-  const projected = new Map(customerCandidates.map((candidate) => [candidate.id, toCentavos(candidate.current_balance ?? 0)]));
-  const customerNames = new Map(customerCandidates.map((candidate) => [candidate.name.trim().toLowerCase(), candidate.id]));
+
+  const projected = new Map(
+    customerCandidates.map((candidate) => [candidate.id, toCentavos(candidate.current_balance ?? 0)])
+  );
+  const customerNames = new Map(
+    customerCandidates.map((candidate) => [candidate.name.trim().toLowerCase(), candidate.id])
+  );
   const previousBalances = entries.map((entry) => {
     if (entry.entry_type === "cash_sale") return undefined;
-    const id = entry.customer_id ?? customerNames.get((entry.extracted_customer_name || entry.customer_name).trim().toLowerCase());
+    const id =
+      entry.customer_id ??
+      customerNames.get((entry.extracted_customer_name || entry.customer_name).trim().toLowerCase());
     if (!id) return undefined;
     const before = projected.get(id) ?? 0;
-    projected.set(id, entry.entry_type === "credit" ? before + toCentavos(entry.amount) : Math.max(0, before - toCentavos(entry.amount)));
+    projected.set(
+      id,
+      entry.entry_type === "credit"
+        ? before + toCentavos(entry.amount)
+        : Math.max(0, before - toCentavos(entry.amount))
+    );
     return toPesos(before);
   });
 
@@ -150,16 +147,24 @@ export function ReviewSheet({
     (e) => checkRowDiscrepancy(e.quantity ?? undefined, e.unit_price ?? undefined, e.amount) && !e.accept_written
   );
   const hasMissingCustomer = entries.some(
-    (e) => (e.entry_type === "credit" || e.entry_type === "payment") && !e.customer_id && !e.extracted_customer_name?.trim()
+    (e) =>
+      (e.entry_type === "credit" || e.entry_type === "payment") &&
+      !e.customer_id &&
+      !e.extracted_customer_name?.trim()
   );
+  const hasMissingItem = entries.some((e) => !e.item.trim());
+  const hasZeroAmount = entries.some((e) => !Number.isFinite(e.amount) || e.amount <= 0);
   const hasNoEntries = entries.length === 0;
 
   let disabledReason: string | null = null;
   if (hasNoEntries) disabledReason = "At least one transaction row is required.";
+  else if (hasMissingItem) disabledReason = "Enter an item description for every row.";
+  else if (hasZeroAmount) disabledReason = "Every row amount must be greater than ₱0.00.";
   else if (hasUnresolvedMismatch) disabledReason = "Choose 'Use Computed' or 'Keep Written' for each math mismatch.";
   else if (hasMissingCustomer) disabledReason = "Select or enter a customer for each Credit or Payment row.";
 
-  const isConfirmDisabled = hasNoEntries || hasUnresolvedMismatch || hasMissingCustomer;
+  const isConfirmDisabled =
+    hasNoEntries || hasMissingItem || hasZeroAmount || hasUnresolvedMismatch || hasMissingCustomer;
 
   // Active entry formula derivation
   const activeEntry = entries[selectedIdx] ?? entries[0];
@@ -198,16 +203,13 @@ export function ReviewSheet({
 
   const { confirm, submitting } = useConfirmLedgerPage(page.id, clearDraft);
 
-  const proceedToInventoryOrConfirm = () => {
-    if (missingInventoryForConfirm.length > 0) {
-      setBulkModalOpen(true);
-      return;
-    }
-    void confirm(entries, writtenTotal);
-  };
+  function openBulkInventory(confirmAfterSave: boolean, focusKey: string | null = null) {
+    setBulkModalState({ open: true, confirmAfterSave, focusKey });
+  }
 
-  const handleBulkSaveAndConfirm = async (itemsToSave: BulkSaveItemPayload[]) => {
+  async function handleBulkSave(itemsToSave: BulkSaveItemPayload[]) {
     setBulkSaving(true);
+    const shouldConfirmAfter = bulkModalState.confirmAfterSave;
     try {
       const res = await fetch("/api/catalog", {
         method: "POST",
@@ -219,31 +221,45 @@ export function ReviewSheet({
         }),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok) {
+      if (!res.ok || !Array.isArray(json?.items)) {
         toast.error(json?.error?.message || "Could not add items to inventory.");
         return;
       }
-      if (Array.isArray(json?.items)) {
-        const saved = json.items as InventoryItemRecord[];
-        setCatalogItems((prev) => {
-          const map = new Map(prev.map((i) => [i.normalized_name, i]));
-          for (const item of saved) map.set(item.normalized_name, item);
-          return Array.from(map.values());
-        });
-      }
+
+      const saved = json.items as CatalogEntry[];
+      const mergedMap = new Map(catalogItems.map((i) => [i.normalized_name, i]));
+      for (const item of saved) mergedMap.set(item.normalized_name, item);
+      const nextCatalog = Array.from(mergedMap.values());
+      setCatalogItems(nextCatalog);
+
       toast.success(
-        `Added ${itemsToSave.length} ${itemsToSave.length === 1 ? "item" : "items"} to inventory.`
+        `Added ${saved.length} ${saved.length === 1 ? "item" : "items"} to inventory.`
       );
-      setBulkModalOpen(false);
-      await confirm(entries, writtenTotal);
+      const lowSaved = saved.filter((i) => Number(i.stock_qty ?? 0) <= LOW_STOCK_THRESHOLD);
+      if (lowSaved.length > 0) {
+        toast.warning(
+          `Low stock warning: ${lowSaved.map((i) => `${i.name ?? i.normalized_name} (${i.stock_qty} pcs)`).join(", ")}`
+        );
+      }
+
+      setBulkModalState({ open: false, confirmAfterSave: false, focusKey: null });
+
+      if (shouldConfirmAfter) {
+        const nextImpact = projectPageStockImpact(entries, nextCatalog);
+        if (nextImpact.negative.length > 0 || nextImpact.low.length > 0 || missingContactCustomers.length > 0) {
+          setConfirmModalOpen(true);
+        } else {
+          await confirm(entries, writtenTotal);
+        }
+      }
     } catch {
       toast.error("Network error while adding items to inventory.");
     } finally {
       setBulkSaving(false);
     }
-  };
+  }
 
-  const findFirstInvalidContact = () => {
+  function findFirstInvalidContact() {
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
       if (e.entry_type === "cash_sale") continue;
@@ -262,16 +278,16 @@ export function ReviewSheet({
       }
     }
     return null;
-  };
+  }
 
-  const handleAddRow = () => {
+  function handleAddRow() {
     updateEntries((prev) => [
       ...prev,
       {
         customer_name: "",
         item: "",
         quantity: 1,
-        unit_price: 0,
+        unit_price: null,
         amount: 0,
         entry_type: "credit",
         confidence: 1.0,
@@ -280,58 +296,71 @@ export function ReviewSheet({
       },
     ]);
     setSelectedIdx(entries.length);
-  };
+  }
+
+  const confirmNotices: ConfirmNoticeItem[] = [
+    ...stockImpact.negative.map((item) => ({
+      id: `neg-${item.normalized_name}`,
+      text: `${item.name} will go negative after saving`,
+      badge: `${item.nextStock} pcs`,
+      tone: "danger" as const,
+    })),
+    ...stockImpact.low.map((item) => ({
+      id: `low-${item.normalized_name}`,
+      text: `${item.name} is near depletion after saving`,
+      badge: `${item.nextStock} pcs left`,
+      tone: "warning" as const,
+    })),
+    ...missingContactCustomers.map((cust) => ({
+      id: `contact-${cust.name}`,
+      text: `${cust.name} has no contact saved`,
+      badge: [cust.missingEmail ? "No email" : null, cust.missingPhone ? "No SMS" : null]
+        .filter(Boolean)
+        .join(" / "),
+      tone: "warning" as const,
+    })),
+  ];
+
+  const confirmVariant =
+    stockImpact.negative.length > 0
+      ? "danger"
+      : stockImpact.low.length > 0 || missingContactCustomers.length > 0
+      ? "warning"
+      : "default";
+
+  const deleteRowEntry = deleteRowIdx !== null ? entries[deleteRowIdx] : null;
 
   return (
     <div className="relative space-y-4 w-full max-w-full min-w-0">
       {/* Collapsible Notebook Preview Strip */}
       <NotebookStrip imageUrl={imageUrl} />
 
-      {!toastDismissed && uncataloguedItems.length > 0 && (
+      {missingInventoryForConfirm.length > 0 && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-row border border-ink/30 bg-sheet px-4 py-3 shadow-paper"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-row border border-marker bg-[#FFFBEB] px-4 py-3 shadow-paper"
         >
           <div className="flex items-start gap-2.5">
-            <PackagePlus className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
+            <PackagePlus className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
             <div className="text-xs">
               <p className="font-bold text-pencil">
-                {uncataloguedItems.length === 1
-                  ? `"${uncataloguedItems[0].name}" is not in inventory yet.`
-                  : `${uncataloguedItems.length} scanned items are not in inventory yet.`}
+                {missingInventoryForConfirm.length === 1
+                  ? `"${missingInventoryForConfirm[0].name}" must be added to inventory before saving.`
+                  : `${missingInventoryForConfirm.length} scanned items must be added to inventory before saving.`}
               </p>
-              <p className="text-sage">
-                Add cost per item and current stock so Pamalengke restock lists calculate margins automatically.
+              <p className="text-muted">
+                Set retail price, wholesale cost, and stock count for all missing items so stock deductions &amp; margins stay accurate.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const first = uncataloguedItems[0];
-                if (first) {
-                  setSuggestedTarget({
-                    originalKey: first.key,
-                    name: first.name,
-                    unit_price: first.unit_price,
-                  });
-                }
-              }}
-              className="min-h-10 rounded-row bg-ink px-3 text-xs font-bold text-sheet hover:bg-ink-hover"
-            >
-              Add {uncataloguedItems[0]?.name}
-            </button>
-            <button
-              type="button"
-              onClick={() => setToastDismissed(true)}
-              aria-label="Dismiss inventory suggestion toast"
-              className="flex min-h-10 min-w-10 items-center justify-center rounded-row text-sage hover:bg-paper hover:text-pencil"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => openBulkInventory(false, missingInventoryForConfirm[0]?.key ?? null)}
+            className="min-h-12 rounded-row bg-ink px-4 text-xs font-bold text-sheet hover:bg-ink/90 cursor-pointer"
+          >
+            Manage &amp; Add All ({missingInventoryForConfirm.length})
+          </button>
         </div>
       )}
 
@@ -341,22 +370,15 @@ export function ReviewSheet({
         <div className="margin-draw absolute left-0 top-0 bottom-0 w-[3px] bg-margin z-10 pointer-events-none" />
         {/* Formula Bar */}
         <div className="border-b border-rule bg-paper/30 flex items-stretch divide-x divide-rule w-full max-w-full min-w-0">
-          {/* Cell Address Coordinate */}
           <div className="w-12 sm:w-16 h-10 flex items-center justify-center font-sans font-bold text-xs sm:text-sm text-pencil bg-sheet flex-shrink-0">
             {activeRowCoordinate}
           </div>
-
-          {/* Function Symbol */}
           <div className="w-8 sm:w-10 h-10 flex items-center justify-center text-xs sm:text-sm font-serif italic text-muted flex-shrink-0 select-none">
             fx
           </div>
-
-          {/* Formula Expression */}
           <div className="flex-1 min-w-0 h-10 px-2 sm:px-3 flex items-center font-sans text-xs sm:text-sm text-pencil truncate">
             {formulaText}
           </div>
-
-          {/* Evaluated Value */}
           <div className="px-2.5 sm:px-4 h-10 flex items-center font-sans font-bold text-xs sm:text-sm text-pencil tabular-nums bg-sheet/80 flex-shrink-0">
             {activeEntry?.entry_type === "payment" ? "-" : ""}₱{activeAmount.toFixed(2)}
           </div>
@@ -372,31 +394,21 @@ export function ReviewSheet({
         <div className="overflow-x-auto w-full max-w-full min-w-0 touch-pan-x scrollbar-thin">
           <table className="w-full text-left border-collapse min-w-[760px] text-xs sm:text-sm font-sans">
             <thead>
-              {/* Coordinate Row: Blank + A, B, C, D, E, F, G */}
               <tr className="bg-paper/50 border-b border-rule text-xs text-muted text-center font-semibold">
-                <th scope="col" className="w-12 py-1.5 border-r border-rule bg-paper/80 font-normal">
-                  {/* corner */}
-                </th>
+                <th scope="col" className="w-12 py-1.5 border-r border-rule bg-paper/80 font-normal" />
                 <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal">A</th>
                 <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal">B</th>
                 <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal">C</th>
                 <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal">D</th>
                 <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal">E</th>
-                <th
-                  scope="col"
-                  className="py-1.5 px-3 border-r border-rule font-normal bg-[#E2E8D5] text-pencil font-bold"
-                >
+                <th scope="col" className="py-1.5 px-3 border-r border-rule font-normal bg-[#E2E8D5] text-pencil font-bold">
                   F
                 </th>
                 <th scope="col" className="py-1.5 px-3 font-normal">G</th>
               </tr>
 
-              {/* Header Label Row: Row 1 */}
               <tr className="bg-sheet border-b border-rule font-bold text-xs text-pencil">
-                <th
-                  scope="row"
-                  className="w-12 py-2.5 text-center border-r border-rule bg-paper/60 text-muted font-semibold"
-                >
+                <th scope="row" className="w-12 py-2.5 text-center border-r border-rule bg-paper/60 text-muted font-semibold">
                   1
                 </th>
                 <th scope="col" className="py-2.5 px-3 border-r border-rule">Customer</th>
@@ -417,15 +429,11 @@ export function ReviewSheet({
                 const isUncatalogued =
                   entry.entry_type !== "payment" &&
                   Boolean(entry.item.trim()) &&
-                  !prices.has(itemKey) &&
-                  !dismissedKeys.has(itemKey);
-                const derivedPrice =
-                  entry.unit_price ??
-                  (entry.quantity && entry.quantity > 0
-                    ? Number((entry.amount / entry.quantity).toFixed(2))
-                    : entry.amount > 0
-                    ? Number(entry.amount.toFixed(2))
-                    : null);
+                  !prices.has(itemKey);
+                const rowStockImpact =
+                  entry.entry_type === "credit" || entry.entry_type === "cash_sale"
+                    ? stockImpact.byNormalizedName.get(itemKey)
+                    : undefined;
                 return (
                   <ExcelReviewRow
                     key={entry.id || `row-${idx}`}
@@ -435,23 +443,16 @@ export function ReviewSheet({
                     customerCandidates={customerCandidates}
                     precedingBalance={previousBalances[idx]}
                     catalogPrice={prices.get(itemKey)}
+                    stockImpact={rowStockImpact}
                     isUncatalogued={isUncatalogued}
-                    onSuggestCatalog={() =>
-                      setSuggestedTarget({
-                        originalKey: itemKey,
-                        name: entry.item.trim(),
-                        unit_price: derivedPrice,
-                      })
-                    }
+                    onSuggestCatalog={() => openBulkInventory(false, itemKey)}
                     onSelect={() => setSelectedIdx(idx)}
                     onUpdate={(updated) => {
                       updateEntries((prev) =>
                         prev.map((item, i) => (i === idx ? updated : item))
                       );
                     }}
-                    onRemove={() =>
-                      updateEntries((prev) => prev.filter((_, i) => i !== idx))
-                    }
+                    onRemove={() => setDeleteRowIdx(idx)}
                   />
                 );
               })}
@@ -461,10 +462,7 @@ export function ReviewSheet({
                 <td className="w-12 py-2.5 text-center border-r border-rule bg-paper/60 text-xs font-semibold text-muted">
                   {entries.length + 2}
                 </td>
-                <td
-                  colSpan={5}
-                  className="py-2.5 px-4 border-r border-rule text-right font-medium text-muted text-xs sm:text-sm"
-                >
+                <td colSpan={5} className="py-2.5 px-4 border-r border-rule text-right font-medium text-muted text-xs sm:text-sm">
                   Written total in notebook
                 </td>
                 <td className="py-2.5 px-3 border-r border-rule text-right font-bold text-pencil tabular-nums bg-paper/10">
@@ -480,10 +478,7 @@ export function ReviewSheet({
                 <td className="w-12 py-2.5 text-center border-r border-rule bg-paper/60 text-xs font-semibold text-muted">
                   {entries.length + 3}
                 </td>
-                <td
-                  colSpan={5}
-                  className="py-2.5 px-4 border-r border-rule text-right font-bold text-pencil text-xs sm:text-sm"
-                >
+                <td colSpan={5} className="py-2.5 px-4 border-r border-rule text-right font-bold text-pencil text-xs sm:text-sm">
                   Computed by code
                 </td>
                 <td className="py-2.5 px-3 border-r border-rule text-right font-black text-pencil tabular-nums bg-sheet">
@@ -510,12 +505,10 @@ export function ReviewSheet({
         {/* Spreadsheet Sheet Tab Bar & Add Row Button */}
         <div className="border-t border-rule bg-paper/50 flex flex-wrap items-center justify-between gap-1.5 p-1 sm:p-0">
           <div className="flex items-center min-w-0">
-            {/* Sheet Tab */}
             <div className="px-3 sm:px-4 py-2 bg-sheet border-r border-rule border-b-2 border-b-ink font-bold text-xs sm:text-sm text-pencil shadow-sm truncate max-w-[140px] sm:max-w-none">
               {formattedDate}
             </div>
 
-            {/* Insert Row Action */}
             <button
               type="button"
               onClick={handleAddRow}
@@ -526,7 +519,6 @@ export function ReviewSheet({
             </button>
           </div>
 
-          {/* Right Summary Info */}
           <div className="px-3 sm:px-4 py-2 text-xs text-muted font-sans font-medium whitespace-nowrap">
             {entries.length} {entries.length === 1 ? "row" : "rows"} &bull; Total: ₱
             {totals.computedTotal.toFixed(2)}
@@ -541,6 +533,9 @@ export function ReviewSheet({
         hasPageDiscrepancy={totals.hasPageDiscrepancy}
         discrepancyDiff={totals.discrepancyDiff}
         missingContactsCount={missingContactCustomers.length}
+        missingInventoryCount={missingInventoryForConfirm.length}
+        lowStockAlerts={stockImpact.low}
+        negativeStockAlerts={stockImpact.negative}
         isConfirmDisabled={isConfirmDisabled}
         isSubmitting={submitting || bulkSaving}
         disabledReason={disabledReason}
@@ -554,71 +549,63 @@ export function ReviewSheet({
             rowEl?.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
-          if (missingContactCustomers.length > 0) {
-            setMissingModalOpen(true);
+          if (missingInventoryForConfirm.length > 0) {
+            toast.warning(
+              `Add ${missingInventoryForConfirm.length} scanned ${
+                missingInventoryForConfirm.length === 1 ? "item" : "items"
+              } to inventory before confirming.`
+            );
+            openBulkInventory(true, missingInventoryForConfirm[0]?.key ?? null);
             return;
           }
-          proceedToInventoryOrConfirm();
-        }}
-      />
-
-      <InventoryItemModal
-        isOpen={Boolean(suggestedTarget)}
-        storeId={page.store_id}
-        initialItem={
-          suggestedTarget
-            ? {
-                name: suggestedTarget.name,
-                unit_price: suggestedTarget.unit_price,
-                cost_price: null,
-                stock_qty: 0,
-              }
-            : null
-        }
-        title="Add Scanned Item to Inventory"
-        subtitle="Set the wholesale cost per item and current store stock."
-        onClose={() => {
-          if (suggestedTarget) {
-            setDismissedKeys((prev) => new Set(prev).add(suggestedTarget.originalKey));
-          }
-          setToastDismissed(true);
-          setSuggestedTarget(null);
-        }}
-        onSaved={(saved: InventoryItemRecord) => {
-          setCatalogItems((prev) => [
-            ...prev.filter((item) => item.normalized_name !== saved.normalized_name),
-            saved,
-          ]);
-          if (suggestedTarget) {
-            setDismissedKeys((prev) => new Set(prev).add(suggestedTarget.originalKey));
-          }
-          setToastDismissed(true);
-          setSuggestedTarget(null);
-        }}
-      />
-
-      <MissingContactConfirmModal
-        isOpen={missingModalOpen}
-        customers={missingContactCustomers}
-        isSubmitting={submitting || bulkSaving}
-        onClose={() => setMissingModalOpen(false)}
-        onConfirmAnyway={() => {
-          setMissingModalOpen(false);
-          proceedToInventoryOrConfirm();
+          setConfirmModalOpen(true);
         }}
       />
 
       <BulkAddInventoryModal
-        isOpen={bulkModalOpen}
+        isOpen={bulkModalState.open}
         items={missingInventoryForConfirm}
         busy={submitting || bulkSaving}
-        onClose={() => setBulkModalOpen(false)}
-        onSkip={() => {
-          setBulkModalOpen(false);
-          void confirm(entries, writtenTotal);
-        }}
+        confirmAfterSave={bulkModalState.confirmAfterSave}
+        initialFocusKey={bulkModalState.focusKey}
+        onClose={() => setBulkModalState({ open: false, confirmAfterSave: false, focusKey: null })}
         onConfirmAdd={(itemsToSave) => {
-          void handleBulkSaveAndConfirm(itemsToSave);
+          void handleBulkSave(itemsToSave);
+        }}
+      />
+
+      <ConfirmActionModal
+        isOpen={deleteRowIdx !== null}
+        title="Delete Ledger Row?"
+        message={
+          deleteRowEntry
+            ? `Are you sure you want to delete Row ${(deleteRowIdx ?? 0) + 2} (${deleteRowEntry.item || deleteRowEntry.customer_name || "entry"}) from this page?`
+            : ""
+        }
+        confirmLabel="Yes, Delete Row"
+        variant="danger"
+        onCancel={() => setDeleteRowIdx(null)}
+        onConfirm={() => {
+          if (deleteRowIdx === null) return;
+          const idxToRemove = deleteRowIdx;
+          updateEntries((prev) => prev.filter((_, i) => i !== idxToRemove));
+          setDeleteRowIdx(null);
+          toast.info(`Removed Row ${idxToRemove + 2}.`);
+        }}
+      />
+
+      <ConfirmActionModal
+        isOpen={confirmModalOpen}
+        title="Confirm & Save to Ledger?"
+        message={`Are you sure you want to commit ${entries.length} ${entries.length === 1 ? "entry" : "entries"} (₱${totals.computedTotal.toFixed(2)}) to the ledger?`}
+        confirmLabel="Yes, Save to Ledger"
+        variant={confirmVariant}
+        notices={confirmNotices}
+        busy={submitting}
+        onCancel={() => setConfirmModalOpen(false)}
+        onConfirm={() => {
+          setConfirmModalOpen(false);
+          void confirm(entries, writtenTotal);
         }}
       />
     </div>

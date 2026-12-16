@@ -4,6 +4,7 @@ import React from "react";
 import { Trash2, AlertCircle, AlertTriangle, CheckCircle2, Mail, PackagePlus, Phone, User, UserPlus } from "lucide-react";
 import { checkRowDiscrepancy, toPesos, toCentavos, checkCreditLimitExceeded } from "@/lib/ledger/math";
 import { priceAnomaly } from "@/lib/ledger/margin";
+import type { StockImpactItem } from "@/lib/ledger/inventory";
 import type { ReviewEntry, EntryType, ReviewCustomerCandidate } from "@/types/ledger";
 
 interface ExcelReviewRowProps {
@@ -13,6 +14,7 @@ interface ExcelReviewRowProps {
   customerCandidates: ReviewCustomerCandidate[];
   precedingBalance?: number;
   catalogPrice?: number;
+  stockImpact?: StockImpactItem;
   isUncatalogued?: boolean;
   onSuggestCatalog?: () => void;
   onSelect: () => void;
@@ -47,6 +49,7 @@ export function ExcelReviewRow({
   customerCandidates,
   precedingBalance,
   catalogPrice,
+  stockImpact,
   isUncatalogued = false,
   onSuggestCatalog,
   onSelect,
@@ -246,7 +249,7 @@ export function ExcelReviewRow({
                     }`}
                   >
                     <Phone
-                      className={`h-3.5 w-3.5 shrink-0 ${hasInvalidPhone ? "text-margin" : "text-sage"}`}
+                      className={`h-3.5 w-3.5 shrink-0 ${hasInvalidPhone ? "text-margin" : "text-muted"}`}
                       aria-hidden="true"
                     />
                     <input
@@ -260,7 +263,7 @@ export function ExcelReviewRow({
                       aria-invalid={hasInvalidPhone}
                       aria-label={`Customer SMS row ${rowNumber}`}
                       className={`h-7 w-full bg-transparent text-[11px] font-medium focus:outline-none ${
-                        hasInvalidPhone ? "text-margin font-bold" : "text-pencil placeholder:text-sage"
+                        hasInvalidPhone ? "text-margin font-bold" : "text-pencil placeholder:text-muted"
                       }`}
                     />
                   </label>
@@ -287,7 +290,7 @@ export function ExcelReviewRow({
                     ) : !entry.customer_email?.trim() ? (
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
                     ) : (
-                      <Mail className="h-3.5 w-3.5 shrink-0 text-sage" aria-hidden="true" />
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                     )}
                     <input
                       type="email"
@@ -300,7 +303,7 @@ export function ExcelReviewRow({
                       aria-invalid={hasInvalidEmail}
                       aria-label={`Customer email row ${rowNumber}`}
                       className={`h-7 w-full bg-transparent text-[11px] font-medium focus:outline-none ${
-                        hasInvalidEmail ? "text-margin font-bold" : "text-pencil placeholder:text-sage"
+                        hasInvalidEmail ? "text-margin font-bold" : "text-pencil placeholder:text-muted"
                       }`}
                     />
                     {!entry.customer_email?.trim() && !hasInvalidEmail && (
@@ -342,29 +345,43 @@ export function ExcelReviewRow({
 
         {/* Column C: Item */}
         <td className="py-1 px-2 border-r border-rule min-w-[180px]">
-          <div className="flex items-center gap-1">
-            <input
-              type="text"
-              value={entry.item}
-              onFocus={onSelect}
-              onChange={(e) => onUpdate({ ...entry, item: e.target.value })}
-              placeholder="Item description..."
-              className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
-              aria-label={`Item description row ${rowNumber}`}
-            />
-            {isUncatalogued && onSuggestCatalog && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSuggestCatalog();
-                }}
-                title={`Add "${entry.item}" to inventory`}
-                aria-label={`Add ${entry.item} to inventory`}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-row border border-ink/30 bg-ink/10 text-ink hover:bg-ink hover:text-sheet transition-colors"
-              >
-                <PackagePlus className="h-4 w-4" aria-hidden="true" />
-              </button>
+          <div className="space-y-1">
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                value={entry.item}
+                onFocus={onSelect}
+                onChange={(e) => onUpdate({ ...entry, item: e.target.value })}
+                placeholder="Item description..."
+                className="w-full h-8 px-2 text-xs font-semibold rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet font-sans"
+                aria-label={`Item description row ${rowNumber}`}
+              />
+              {isUncatalogued && onSuggestCatalog && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSuggestCatalog();
+                  }}
+                  title={`Add "${entry.item}" & missing items to inventory`}
+                  aria-label={`Add ${entry.item} to inventory`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-row border border-ink/30 bg-ink/10 text-ink hover:bg-ink hover:text-sheet transition-colors cursor-pointer"
+                >
+                  <PackagePlus className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {stockImpact && stockImpact.status === "negative" && (
+              <span className="inline-flex items-center gap-1 rounded-row border border-margin/40 bg-[#FFF5F5] px-1.5 py-0.5 text-[10px] font-bold text-margin tabular-nums">
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Stock after save: {stockImpact.nextStock} pcs</span>
+              </span>
+            )}
+            {stockImpact && stockImpact.status === "low" && (
+              <span className="inline-flex items-center gap-1 rounded-row border border-marker bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-bold text-[#744210] tabular-nums">
+                <AlertTriangle className="h-3 w-3 shrink-0 text-[#B45309]" aria-hidden="true" />
+                <span>Low stock after save: {stockImpact.nextStock} pcs</span>
+              </span>
             )}
           </div>
         </td>
@@ -377,7 +394,7 @@ export function ExcelReviewRow({
             value={entry.quantity ?? ""}
             onFocus={onSelect}
             onChange={(e) => handleQtyChange(e.target.value)}
-            placeholder="1"
+            placeholder="Qty"
             className="w-full h-8 px-2 text-xs font-bold text-right tabular-nums rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet"
             aria-label={`Quantity row ${rowNumber}`}
           />
@@ -388,10 +405,10 @@ export function ExcelReviewRow({
           <input
             type="number"
             step="0.01"
-            value={entry.unit_price ?? ""}
+            value={entry.unit_price && entry.unit_price > 0 ? entry.unit_price : ""}
             onFocus={onSelect}
             onChange={(e) => handlePriceChange(e.target.value)}
-            placeholder="0.00"
+            placeholder="Price"
             className="w-full h-8 px-2 text-xs font-bold text-right tabular-nums rounded-none bg-transparent border-0 text-pencil focus:ring-1 focus:ring-ink focus:bg-sheet"
             aria-label={`Price row ${rowNumber}`}
           />
@@ -402,7 +419,7 @@ export function ExcelReviewRow({
           className={`py-1 px-2 border-r border-rule min-w-[110px] ${
             isSelected ? "ring-2 ring-ink ring-inset bg-sheet" : "bg-paper/10"
           } ${
-            isMismatch && !entry.accept_written
+            (isMismatch && !entry.accept_written) || entry.amount <= 0
               ? "bg-[#FFF0F0] border-margin"
               : ""
           }`}
@@ -414,8 +431,9 @@ export function ExcelReviewRow({
             <input
               type="number"
               step="0.01"
-              value={entry.amount}
+              value={entry.amount > 0 ? entry.amount : ""}
               onFocus={onSelect}
+              placeholder="Amount"
               onChange={(e) => handleAmountChange(e.target.value)}
               className={`w-20 h-8 px-1 text-xs sm:text-sm font-extrabold text-right tabular-nums rounded-none bg-transparent border-0 focus:outline-none ${
                 isPayment ? "text-paid" : "text-pencil"

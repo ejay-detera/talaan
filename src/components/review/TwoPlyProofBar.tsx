@@ -4,6 +4,7 @@
 import React from "react";
 import { Loader2, ShieldCheck, AlertCircle, AlertTriangle } from "lucide-react";
 import { Amount } from "@/components/shared/Amount";
+import type { StockImpactItem } from "@/lib/ledger/inventory";
 
 interface TwoPlyProofBarProps {
   writtenTotal: number | null;
@@ -11,6 +12,9 @@ interface TwoPlyProofBarProps {
   hasPageDiscrepancy: boolean;
   discrepancyDiff: number;
   missingContactsCount?: number;
+  missingInventoryCount?: number;
+  lowStockAlerts?: StockImpactItem[];
+  negativeStockAlerts?: StockImpactItem[];
   isConfirmDisabled: boolean;
   isSubmitting: boolean;
   disabledReason?: string | null;
@@ -24,6 +28,9 @@ export function TwoPlyProofBar({
   hasPageDiscrepancy,
   discrepancyDiff,
   missingContactsCount = 0,
+  missingInventoryCount = 0,
+  lowStockAlerts = [],
+  negativeStockAlerts = [],
   isConfirmDisabled,
   isSubmitting,
   disabledReason,
@@ -62,8 +69,37 @@ export function TwoPlyProofBar({
           </div>
         )}
 
+        {negativeStockAlerts.length > 0 && (
+          <div className="flex items-start gap-2 rounded-row border border-margin/40 bg-[#FFF5F5] px-3 py-2 text-xs font-bold text-margin">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Negative stock after save:{" "}
+              {negativeStockAlerts.map((item) => `${item.name} (${item.nextStock} pcs)`).join(", ")}.
+            </span>
+          </div>
+        )}
+
+        {lowStockAlerts.length > 0 && (
+          <div className="flex items-start gap-2 rounded-row border border-marker bg-[#FFFBEB] px-3 py-2 text-xs font-bold text-[#744210]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+            <span>
+              Low stock after save (&le;5):{" "}
+              {lowStockAlerts.map((item) => `${item.name} (${item.nextStock} pcs left)`).join(", ")}.
+            </span>
+          </div>
+        )}
+
+        {missingInventoryCount > 0 && (
+          <div className="flex items-center gap-2 rounded-row border border-marker bg-[#FFFBEB] px-3 py-2 text-xs font-bold text-[#744210]">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+            <span>
+              {missingInventoryCount} scanned {missingInventoryCount === 1 ? "item must" : "items must"} be added to inventory before saving.
+            </span>
+          </div>
+        )}
+
         {missingContactsCount > 0 && (
-          <div className="flex items-center gap-2 rounded-row border border-marker bg-marker/25 px-3 py-2 text-xs font-bold text-[#744210]">
+          <div className="flex items-center gap-2 rounded-row border border-marker bg-[#FFFBEB] px-3 py-2 text-xs font-bold text-[#744210]">
             <AlertTriangle className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
             <span>
               {missingContactsCount} {missingContactsCount === 1 ? "customer has" : "customers have"} no email or SMS saved yet.

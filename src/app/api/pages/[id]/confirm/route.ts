@@ -6,6 +6,8 @@ import { isValidUuid, safeErrorResponse } from "@/lib/security/http";
 import { recordAuditEvent } from "@/lib/security/audit";
 import { encryptText } from "@/lib/security/crypto";
 import { normalizePhilippinePhone } from "@/lib/sms";
+import { projectPageStockImpact, type StockAlertsPayload } from "@/lib/ledger/inventory";
+import { normalizeItemName } from "@/lib/ledger/margin";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -281,6 +283,75 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    const stockAlerts: StockAlertsPayload = { low: [], negative: [] };
+    const deductedKeys = Array.from(
+      new Set(
+        entries
+          .filter((e) => e.entry_type === "credit" || e.entry_type === "cash_sale")
+          .map((e) => normalizeItemName(e.item))
+          .filter(Boolean)
+      )
+    );
+
+    if (deductedKeys.length > 0 && page.store_id) {
+      const storeItemsChain = supabase.from("store_items") as unknown as {
+        select?: (cols: string) => {
+          eq?: (col: string, val: string) => {
+            in?: (col: string, vals: string[]) => Promise<{
+              data: Array<{ name: string; normalized_name: string; stock_qty: number | null }> | null;
+              error: unknown;
+            }>;
+          };
+        };
+      };
+      const eqChain = storeItemsChain?.select?.("name, normalized_name, stock_qty")?.eq?.("store_id", page.store_id);
+      if (typeof eqChain?.in === "function") {
+        const { data: catalogRows } = await eqChain.in("normalized_name", deductedKeys);
+        if (Array.isArray(catalogRows) && catalogRows.length > 0) {
+          const impact = projectPageStockImpact(entries, catalogRows);
+          for (const item of impact.deductions) {
+            await supabase
+              .from("store_items")
+              .update({ stock_qty: item.nextStock })
+              .eq("store_id", page.store_id)
+              .eq("normalized_name", item.normalized_name);
+          }
+          for (const item of impact.low) {
+            stockAlerts.low.push({
+              normalized_name: item.normalized_name,
+              name: item.name,
+              stock_qty: item.nextStock,
+            });
+          }
+          for (const item of impact.negative) {
+            stockAlerts.negative.push({
+              normalized_name: item.normalized_name,
+              name: item.name,
+              stock_qty: item.nextStock,
+            });
+          }
+          if (impact.deductions.length > 0) {
+            void recordAuditEvent(
+              {
+                action: "inventory_stock_deducted",
+                actorId: authData.user.id,
+                storeId: page.store_id,
+                targetType: "page",
+                targetId: page.id,
+                status: "success",
+                metadata: {
+                  deducted_count: impact.deductions.length,
+                  low_count: stockAlerts.low.length,
+                  negative_count: stockAlerts.negative.length,
+                },
+              },
+              supabase
+            );
+          }
+        }
+      }
+    }
+
     void recordAuditEvent(
       {
         action: "page_confirmed",
@@ -297,7 +368,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       supabase
     );
 
-    return NextResponse.json(rpcResult, {
+    const responseBody =
+      rpcResult && typeof rpcResult === "object"
+        ? { ...(rpcResult as Record<string, unknown>), stock_alerts: stockAlerts }
+        : { result: rpcResult, stock_alerts: stockAlerts };
+
+    return NextResponse.json(responseBody, {
       status: 200,
       headers: { "Cache-Control": "no-store" },
     });

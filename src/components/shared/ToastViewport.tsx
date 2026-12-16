@@ -13,28 +13,32 @@ import {
 
 const VARIANT_STYLES: Record<
   ToastVariant,
-  { border: string; iconColor: string; label: string; Icon: typeof Info }
+  { border: string; surface: string; iconColor: string; label: string; Icon: typeof Info }
 > = {
   success: {
-    border: "border-l-paid",
+    border: "border-l-paid border-rule",
+    surface: "bg-sheet",
     iconColor: "text-paid",
     label: "Saved",
     Icon: CheckCircle2,
   },
   error: {
-    border: "border-l-margin",
+    border: "border-l-margin border-margin/40",
+    surface: "bg-[#FFF5F5]",
     iconColor: "text-margin",
     label: "Error",
     Icon: AlertCircle,
   },
   warning: {
-    border: "border-l-marker",
+    border: "border-l-marker border-marker",
+    surface: "bg-[#FFFBEB]",
     iconColor: "text-[#B45309]",
-    label: "Notice",
+    label: "Warning",
     Icon: AlertTriangle,
   },
   info: {
-    border: "border-l-ink",
+    border: "border-l-ink border-rule",
+    surface: "bg-sheet",
     iconColor: "text-ink",
     label: "Info",
     Icon: Info,
@@ -65,7 +69,7 @@ export function ToastViewport() {
           <div
             key={item.id}
             role={isAlert ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-sheet border border-rule border-l-4 ${cfg.border} bg-sheet px-3.5 py-3 shadow-paper-lg`}
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-sheet border border-l-4 ${cfg.border} ${cfg.surface} px-3.5 py-3 shadow-paper-lg`}
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${cfg.iconColor}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
@@ -80,7 +84,7 @@ export function ToastViewport() {
               type="button"
               onClick={() => dismissToast(item.id)}
               aria-label="Dismiss notification"
-              className="flex min-h-12 min-w-12 -my-2 -mr-2 items-center justify-center rounded-row text-sage hover:bg-paper hover:text-pencil cursor-pointer"
+              className="flex min-h-12 min-w-12 -my-2 -mr-2 items-center justify-center rounded-row text-muted hover:bg-paper hover:text-pencil cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

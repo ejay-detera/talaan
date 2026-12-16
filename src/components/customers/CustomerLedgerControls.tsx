@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmActionModal } from "@/components/shared/ConfirmActionModal";
 import { toast } from "@/lib/toast";
 import type { CustomerLedgerEntry } from "@/types/ledger";
 import { computeAging } from "@/lib/ledger/aging";
@@ -14,6 +15,9 @@ export function CustomerLedgerControls({ customerId, creditLimit, entries }: {
   const [limit, setLimit] = useState(creditLimit?.toString() ?? "");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    { credit_limit: number | null } | { apply_from: string; amount: number } | null
+  >(null);
   const aging = computeAging(entries);
   const applications = new Map<string, number>();
   for (const entry of entries) {
@@ -47,7 +51,7 @@ export function CustomerLedgerControls({ customerId, creditLimit, entries }: {
 
   function saveLimit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save({ credit_limit: limit === "" ? null : Number(limit) });
+    setPendingAction({ credit_limit: limit === "" ? null : Number(limit) });
   }
 
   return <section aria-label="Credit settings" className="space-y-4 rounded-sheet border border-rule bg-sheet p-4">
@@ -57,7 +61,7 @@ export function CustomerLedgerControls({ customerId, creditLimit, entries }: {
         <input type="number" step="0.01" min="0" max="99999999.99" placeholder="500.00" value={limit}
           onChange={(event) => setLimit(event.target.value)} className="min-h-12 w-full rounded-row border border-rule px-3" />
       </label>
-      <button disabled={busy} className="min-h-12 rounded-row bg-ink px-3 font-bold text-sheet">Save limit</button>
+      <button disabled={busy} className="min-h-12 rounded-row bg-ink px-3 font-bold text-sheet cursor-pointer">Save limit</button>
     </form>
     {entries.map((entry) => {
       const held = toCentavos(entry.unapplied_amount ?? 0) - (applications.get(entry.id) ?? 0);
@@ -65,10 +69,31 @@ export function CustomerLedgerControls({ customerId, creditLimit, entries }: {
       const available = Math.min(held, aging.totalCentavos);
       return <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2">
         <span>Unapplied credit <strong>₱{toPesos(held).toFixed(2)}</strong></span>
-        {available > 0 && <button type="button" disabled={busy} className="min-h-12 px-2 font-bold text-ink underline"
-          onClick={() => void save({ apply_from: entry.id, amount: toPesos(available) })}>Apply ₱{toPesos(available).toFixed(2)}</button>}
+        {available > 0 && <button type="button" disabled={busy} className="min-h-12 px-2 font-bold text-ink underline cursor-pointer"
+          onClick={() => setPendingAction({ apply_from: entry.id, amount: toPesos(available) })}>Apply ₱{toPesos(available).toFixed(2)}</button>}
       </div>;
     })}
     {status && <p role="status">{status}</p>}
+
+    <ConfirmActionModal
+      isOpen={pendingAction !== null}
+      title={pendingAction && "apply_from" in pendingAction ? "Apply Unapplied Credit?" : "Save Credit Limit?"}
+      message={
+        pendingAction && "apply_from" in pendingAction
+          ? `Are you sure you want to apply ₱${pendingAction.amount.toFixed(2)} from unapplied credit to this customer's balance?`
+          : pendingAction && pendingAction.credit_limit !== null
+          ? `Are you sure you want to set this customer's credit limit to ₱${pendingAction.credit_limit.toFixed(2)}?`
+          : "Are you sure you want to clear this customer's credit limit?"
+      }
+      confirmLabel="Yes, Save"
+      busy={busy}
+      onCancel={() => setPendingAction(null)}
+      onConfirm={() => {
+        if (!pendingAction) return;
+        const action = pendingAction;
+        setPendingAction(null);
+        void save(action);
+      }}
+    />
   </section>;
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
+import type { StockAlertsPayload } from "@/lib/ledger/inventory";
 import type { ReviewEntry } from "@/types/ledger";
 
 interface Overpayment { row: number; unapplied_amount: number }
@@ -40,8 +41,18 @@ export function useConfirmLedgerPage(pageId: string, clearDraft: () => void) {
         }
         return;
       }
+      const result = (await res.json().catch(() => null)) as { stock_alerts?: StockAlertsPayload } | null;
       clearDraft();
       toast.success("Page confirmed and saved to ledger.");
+      const alerts = result?.stock_alerts;
+      if (alerts?.negative?.length) {
+        const names = alerts.negative.map((i) => `${i.name} (${i.stock_qty} pcs)`).join(", ");
+        toast.error(`Negative inventory stock: ${names}`);
+      }
+      if (alerts?.low?.length) {
+        const names = alerts.low.map((i) => `${i.name} (${i.stock_qty} pcs left)`).join(", ");
+        toast.warning(`Low stock alert: ${names}`);
+      }
       router.push("/dashboard");
       router.refresh();
     } catch {

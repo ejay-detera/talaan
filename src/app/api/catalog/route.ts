@@ -5,17 +5,18 @@ import { normalizeItemName } from "@/lib/ledger/margin";
 import { recordAuditEvent } from "@/lib/security/audit";
 import { safeErrorResponse } from "@/lib/security/http";
 
-const price = z.number().finite().nonnegative().multipleOf(0.01).max(99999999.99);
-const stockQty = z.number().finite().int().min(0).max(1000000);
+const positivePrice = z.number().finite().positive().multipleOf(0.01).max(99999999.99);
+const historyCost = z.number().finite().nonnegative().multipleOf(0.01).max(99999999.99);
+const positiveStockQty = z.number().finite().int().min(1).max(1000000);
 
 const catalogWrite = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("item"),
     store_id: z.string().uuid(),
     name: z.string().trim().min(1).max(120),
-    unit_price: price,
-    cost_price: price,
-    stock_qty: stockQty.optional().default(0),
+    unit_price: positivePrice,
+    cost_price: positivePrice,
+    stock_qty: positiveStockQty,
   }),
   z.object({
     kind: z.literal("items"),
@@ -24,9 +25,9 @@ const catalogWrite = z.discriminatedUnion("kind", [
       .array(
         z.object({
           name: z.string().trim().min(1).max(120),
-          unit_price: price,
-          cost_price: price.optional().default(0),
-          stock_qty: stockQty.optional().default(0),
+          unit_price: positivePrice,
+          cost_price: positivePrice,
+          stock_qty: positiveStockQty,
         })
       )
       .min(1)
@@ -35,7 +36,7 @@ const catalogWrite = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("history"),
     entry_id: z.string().uuid(),
-    cost_price: price,
+    cost_price: historyCost,
     receipt_reference: z.string().trim().min(1).max(160),
   }),
 ]);

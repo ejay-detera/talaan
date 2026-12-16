@@ -31,7 +31,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
   const { page, entries, customers, imageUrl } = reviewData;
   const isAlreadyConfirmed = page.status === "confirmed";
   const catalog = isAlreadyConfirmed ? null : await supabase.from("store_items")
-    .select("normalized_name, unit_price, cost_price, stock_qty").eq("store_id", page.store_id);
+    .select("name, normalized_name, unit_price, cost_price, stock_qty").eq("store_id", page.store_id);
   if (catalog?.error) throw catalog.error;
 
   // Format notebook page date (e.g., "October 27, 2026")
