@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "@/lib/toast";
 import type { AuditLogRow } from "@/services/admin/audit-logs";
 import { AuditLogFilters } from "@/components/admin/AuditLogFilters";
 import { AuditLogsTable } from "@/components/admin/AuditLogsTable";
@@ -31,7 +32,9 @@ export default function AdminAuditLogsPage() {
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
-          setError(data?.error?.message || "Unable to load audit logs.");
+          const msg = data?.error?.message || "Unable to load audit logs.";
+          setError(msg);
+          toast.error(msg);
         } else {
           setError(null);
           setLogs(data.logs ?? []);
@@ -39,7 +42,11 @@ export default function AdminAuditLogsPage() {
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Network error while loading audit logs.");
+        if (!cancelled) {
+          const msg = "Network error while loading audit logs.";
+          setError(msg);
+          toast.error(msg);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

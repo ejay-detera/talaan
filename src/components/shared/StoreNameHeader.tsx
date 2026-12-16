@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Check, X, Loader2 } from "lucide-react";
 import { stripStoreSuffix } from "@/lib/ledger/formatters";
+import { toast } from "@/lib/toast";
 
 interface StoreNameHeaderProps {
   storeId?: string;
@@ -38,7 +39,9 @@ export function StoreNameHeader({
     e.preventDefault();
     const cleaned = stripStoreSuffix(prefix);
     if (!cleaned) {
-      setError("Enter a store name before Store.");
+      const msg = "Enter a store name before Store.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -55,14 +58,19 @@ export function StoreNameHeader({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message || "Unable to save store name.");
+        const msg = data?.error?.message || "Unable to save store name.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setCurrentName(data.store.name);
       setEditing(false);
+      toast.success(`Store renamed to ${data.store.name}.`);
       router.refresh();
     } catch {
-      setError("Network error saving store name.");
+      const msg = "Network error saving store name.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }

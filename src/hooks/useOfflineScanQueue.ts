@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
+import { toast } from "@/lib/toast";
 import {
   getOfflineScans,
   deleteOfflineScan,
@@ -126,9 +127,13 @@ export function useOfflineScanQueue() {
       if (newestPageId) {
         setLastSyncedPageId(newestPageId);
       }
+      if (successCount > 0) {
+        toast.success(`Synced ${successCount} queued ${successCount === 1 ? "scan" : "scans"} to cloud.`);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Network error during sync";
       setSyncError(msg);
+      toast.error(msg);
     } finally {
       syncingRef.current = false;
       setIsSyncing(false);

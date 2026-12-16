@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Camera, Image as ImageIcon, Loader2, AlertCircle, X, CheckCircle2 } from "lucide-react";
 import { downscaleImage } from "@/lib/image-client";
 import { saveOfflineScan } from "@/lib/offline-db";
+import { toast } from "@/lib/toast";
 
 interface ScanButtonProps {
   className?: string;
@@ -72,7 +73,9 @@ export function ScanButton({ className = "" }: ScanButtonProps) {
       // 2. Check offline status first
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         await saveOfflineScan(processedFile, file.name);
-        setNoticeMessage("Saved to offline queue. Will auto-upload when you reconnect.");
+        const msg = "Saved to offline queue. Will auto-upload when you reconnect.";
+        setNoticeMessage(msg);
+        toast.info(msg);
         return;
       }
 
@@ -89,29 +92,38 @@ export function ScanButton({ className = "" }: ScanButtonProps) {
         const data = await res.json();
 
         if (!res.ok) {
-          setErrorMessage(data.error?.message || "Could not read notebook page. Please try again.");
+          const msg = data.error?.message || "Could not read notebook page. Please try again.";
+          setErrorMessage(msg);
+          toast.error(msg);
           return;
         }
 
         if (data.status === "retake_requested") {
-          setErrorMessage(
-            `Photo is blurry: ${data.reason}. Please retake in brighter lighting.`
-          );
+          const msg = `Photo is blurry: ${data.reason}. Please retake in brighter lighting.`;
+          setErrorMessage(msg);
+          toast.warning(msg);
           return;
         }
 
         if (data.page_id) {
+          toast.success("Notebook page read. Review rows before saving.");
           router.push(`/pages/${data.page_id}/review`);
         } else {
-          setErrorMessage("Could not generate review page. Please try again.");
+          const msg = "Could not generate review page. Please try again.";
+          setErrorMessage(msg);
+          toast.error(msg);
         }
       } catch {
         // Network dropped mid-upload -> save to offline queue
         await saveOfflineScan(processedFile, file.name);
-        setNoticeMessage("Connection interrupted. Page saved to offline queue.");
+        const msg = "Connection interrupted. Page saved to offline queue.";
+        setNoticeMessage(msg);
+        toast.warning(msg);
       }
     } catch {
-      setErrorMessage("Could not process photo. Please try again.");
+      const msg = "Could not process photo. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
       if (cameraInputRef.current) cameraInputRef.current.value = "";
