@@ -19,7 +19,17 @@ export function StoreNameHeader({
   subtitle,
 }: StoreNameHeaderProps) {
   const router = useRouter();
-  const [currentName, setCurrentName] = useState(storeName);
+  const [nameOverride, setNameOverride] = useState<{
+    baseStoreId?: string;
+    baseName: string;
+    value: string;
+  } | null>(null);
+  const currentName =
+    nameOverride &&
+    nameOverride.baseStoreId === storeId &&
+    nameOverride.baseName === storeName
+      ? nameOverride.value
+      : storeName;
   const [editing, setEditing] = useState(false);
   const [prefix, setPrefix] = useState(() => stripStoreSuffix(storeName));
   const [saving, setSaving] = useState(false);
@@ -58,7 +68,11 @@ export function StoreNameHeader({
         setPendingName(null);
         return;
       }
-      setCurrentName(data.store.name);
+      setNameOverride({
+        baseStoreId: storeId,
+        baseName: storeName,
+        value: data.store.name,
+      });
       setPendingName(null);
       setEditing(false);
       toast.success(`Store renamed to ${data.store.name}.`);

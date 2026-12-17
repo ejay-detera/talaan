@@ -47,6 +47,7 @@ export default async function CustomersPage() {
       <main className="paper-enter max-w-5xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 space-y-6">
         {/* Store Title & Date Sub-Header */}
         <StoreNameHeader
+          key={storeRes.data?.id ?? storeName}
           storeId={storeRes.data?.id}
           storeName={storeName}
           subtitle={`Counter Ledger • Customer Credit Directory • ${todayFormatted}`}
