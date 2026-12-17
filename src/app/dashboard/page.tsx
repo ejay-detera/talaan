@@ -124,6 +124,7 @@ export default async function DashboardPage() {
       <main className="paper-enter max-w-5xl mx-auto px-4 sm:px-6 pt-2 sm:pt-4 space-y-6">
         {/* Store Title (Editable) & Date Header */}
         <StoreNameHeader
+          key={store?.id ?? storeName}
           storeId={store?.id}
           storeName={storeName}
           subtitle={todayFormatted}

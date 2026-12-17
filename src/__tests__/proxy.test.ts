@@ -78,6 +78,17 @@ describe("Next.js 16 proxy.ts perimeter (OWASP A01 / A07 — T-013)", () => {
     );
   });
 
+  it("redirects unauthenticated visitors on /inventory to /login?error=session_expired", async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null } });
+    const req = new NextRequest("https://talaan.vercel.app/inventory");
+
+    const res = await proxy(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "https://talaan.vercel.app/login?error=session_expired"
+    );
+  });
+
   it("blocks cross-origin POST requests to /api/admin/* with 403 ORIGIN_MISMATCH", async () => {
     const req = new NextRequest(
       "https://talaan.vercel.app/api/admin/backups/sample.talaan.enc/download",

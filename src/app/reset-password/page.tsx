@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -48,8 +46,7 @@ export default function ResetPasswordPage() {
         setSuccess(true);
         toast.success("Password updated successfully.");
         setTimeout(() => {
-          router.push("/dashboard");
-          router.refresh();
+          window.location.assign(new URL("/dashboard", window.location.origin).href);
         }, 1500);
       }
     } catch {
