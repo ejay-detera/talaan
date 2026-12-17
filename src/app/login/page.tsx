@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -38,7 +38,6 @@ function LoginForm({
   initialMode?: AuthMode;
   initialError?: string | null;
 }) {
-  const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   // Form states
@@ -93,8 +92,9 @@ function LoginForm({
         toast.error(msg);
       } else {
         toast.success("Signed in.");
-        router.push(json?.redirectTo || "/dashboard");
-        router.refresh();
+        window.location.assign(
+          new URL(json?.redirectTo || "/dashboard", window.location.origin).href
+        );
       }
     } catch {
       const msg = "Unable to connect to the authentication server. Please retry.";
@@ -177,8 +177,9 @@ function LoginForm({
       }
 
       toast.success("Account verified and signed in.");
-      router.push(json?.redirectTo || "/dashboard");
-      router.refresh();
+      window.location.assign(
+        new URL(json?.redirectTo || "/dashboard", window.location.origin).href
+      );
     } catch {
       const msg = "Verification error. Please check your code or retry.";
       setErrorMessage(msg);
