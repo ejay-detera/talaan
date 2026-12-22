@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, AlertTriangle, Loader2, ShieldCheck, X } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 
@@ -47,7 +48,7 @@ export function ConfirmActionModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, busy, onCancel]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const isDanger = variant === "danger";
   const isWarning = variant === "warning";
@@ -64,7 +65,7 @@ export function ConfirmActionModal({
   const preview = notices.slice(0, 5);
   const remaining = notices.length - preview.length;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[55] flex items-center justify-center bg-pencil/50 p-4 overflow-hidden"
       onClick={() => {
@@ -161,6 +162,7 @@ export function ConfirmActionModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
