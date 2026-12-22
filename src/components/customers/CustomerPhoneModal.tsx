@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Phone, Mail, Loader2, AlertCircle, Check } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import { ConfirmActionModal } from "@/components/shared/ConfirmActionModal";
@@ -92,7 +93,9 @@ function CustomerPhoneModalDialog({
     setPendingValue(cleaned);
   }
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -226,6 +229,7 @@ function CustomerPhoneModalDialog({
           if (pendingValue !== null) void executeSave(pendingValue);
         }}
       />
-    </div>
+    </div>,
+    document.body
   );
 }
