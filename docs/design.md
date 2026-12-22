@@ -508,3 +508,7 @@ When `src/components/landing/Hero.tsx` exists, it is the craft benchmark: match 
 ## Owner bookkeeping additions
 
 Use sheet and ink tokens for customer controls and the wholesale editor. Show the itemized preview before Send Email. Present an overpayment split before save. Pair price differences with an icon and text. Show the priced restock subtotal and identify missing costs.
+
+## Landing page: Manila Counter Editorial (Concept 2B)
+
+Approved for `src/app/page.tsx` only: full-bleed solid flat ink poster bands using existing Daylight tokens (`ink` `#1E3FAE` composition graph grid, `marker` `#FFE14D` reminder band, `paid` `#1F7A4D` restock/E-Resibo band, `pencil` `#23262B` ticker/footer, `sheet` `#FFFFFF` ruled paper hero panel, `slip` `#FFFEF8` torn-bottom proof receipts, `#FFF9D2` pinned counter memo notepad). App screens continue to obey the strict signal-only color rule. Strict bans remain active everywhere: zero decorative gradients (functional `.ruled-paper-bg` / `.ink-grid-bg` hairlines only), zero glassmorphism, zero dark mode, zero monospace, zero pill badges on status chips, zero raw Unicode emojis, and zero `FIG//` tags.
